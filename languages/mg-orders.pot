@@ -1,0 +1,2052 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nProject-Id-Version: MG Orders\nX-Domain: mg-orders\n"
+
+msgid " or "
+msgstr ""
+
+msgid "%1$d order: %2$s"
+msgid_plural "%1$d orders: %2$s"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d change"
+msgid_plural "%d changes"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d entry"
+msgid_plural "%d entries"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d order"
+msgid_plural "%d orders"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d order is waiting to be packed for too long."
+msgid_plural "%d orders are waiting to be packed for too long."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d order skipped (it already had this status or was changed in the meantime)."
+msgid_plural "%d orders skipped (they already had this status or were changed in the meantime)."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d order stays as it is (its status changed since then, or the status does not exist now)."
+msgid_plural "%d orders stay as they are (their status changed since then, or the status does not exist now)."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d order will change. Nothing is saved until you confirm."
+msgid_plural "%d orders will change. Nothing is saved until you confirm."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d orders are being changed in the background, in parts. Each order gets a note when it is done."
+msgstr ""
+
+msgid "%d packing slip"
+msgid_plural "%d packing slips"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d product"
+msgid_plural "%d products"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d rule turned on."
+msgid_plural "%d rules turned on."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d version so far."
+msgid_plural "%d versions so far."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%s (also subcategories)"
+msgstr ""
+
+msgid "%s ago"
+msgstr ""
+
+msgid "(text removed with the personal data)"
+msgstr ""
+
+msgid "A USB or Bluetooth barcode scanner works like a keyboard: no app or setup is needed. Products without a code are confirmed by hand with the + button."
+msgstr ""
+
+msgid "A backup was loaded on %s. The settings from before it were saved."
+msgstr ""
+
+msgid "A customer’s log entries are included in the personal data export (Tools → Export Personal Data), and erasing personal data removes the texts of notes from them."
+msgstr ""
+
+msgid "A form, no passwords or tokens."
+msgstr ""
+
+msgid "A free order fulfillment desk for WooCommerce: the queue, picking, packing and shipping in one place."
+msgstr ""
+
+msgid "A normal WooCommerce status change: WooCommerce sends its usual e-mails (e.g. “Completed order”)."
+msgstr ""
+
+msgid "A rule says: WHEN something happens to an order (new order, order paid, order gets a status) and IF the conditions match (source, shipping method, payment, country, products without shipping or to ship, product category, total), THEN change the status and add a note (internal or to the customer). Example: paid orders sent by courier go to “Packed”. You set rules in the Rules tab."
+msgstr ""
+
+msgid "About"
+msgstr ""
+
+msgid "Add InPost tracking number 620012345678 to order 1024"
+msgstr ""
+
+msgid "Add group"
+msgstr ""
+
+msgid "Add note"
+msgstr ""
+
+msgid "Add one by hand (no code)"
+msgstr ""
+
+msgid "Add or change an automation rule"
+msgstr ""
+
+msgid "Add or change an order status"
+msgstr ""
+
+msgid "Add order note"
+msgstr ""
+
+msgid "Add rule"
+msgstr ""
+
+msgid "Add status"
+msgstr ""
+
+msgid "Add two rules for the “Order paid” event. First: Products in the order “Only without shipping (digital, virtual)”, then change the status to “Completed”. Second: Products in the order “With products to ship”, then your status, e.g. “To pack”. A product is without shipping when the “Virtual” box is ticked in WooCommerce; an order with even one product to ship goes to packing. WooCommerce itself completes an order after an online payment only when all its products are both virtual and downloadable; the rule also covers virtual products that are not downloadable and payments you confirm by hand (e.g. a bank transfer). “Completed” sends the customer the usual “Completed order” e-mail. You can also narrow a rule to a product category: it matches when at least one product of the order is in that category or one of its subcategories."
+msgstr ""
+
+msgid "Add, and replace rules with the same name"
+msgstr ""
+
+msgid "Added"
+msgstr ""
+
+msgid "Admin"
+msgstr ""
+
+msgid "After packing set the status"
+msgstr ""
+
+msgid "All"
+msgstr ""
+
+msgid "All %d in the list →"
+msgstr ""
+
+msgid "All chosen conditions must match. Leave a field empty (or “Any”) where it does not matter. In lists you can choose several values with Ctrl (Cmd on a Mac) + click: any of them matches."
+msgstr ""
+
+msgid "All loaded rules come in turned off; after the load you can turn them on with one button."
+msgstr ""
+
+msgid "All orders"
+msgstr ""
+
+msgid "All rules"
+msgstr ""
+
+msgid "Also delete the data when the plugin is deleted"
+msgstr ""
+
+msgid "Any"
+msgstr ""
+
+msgid "Any USB or Bluetooth barcode scanner that works like a keyboard and sends Enter after the code (most do). No app or setup is needed. MG Orders compares the code with the EAN (GTIN) and the SKU of the products."
+msgstr ""
+
+msgid "Author: %1$s · Version %2$s · Release date: %3$s"
+msgstr ""
+
+msgid "Automatic backups"
+msgstr ""
+
+msgid "Automation rules"
+msgstr ""
+
+msgid "Automation rules for \"Tracking number added\" start as well (e.g. a note to the customer)."
+msgstr ""
+
+msgid "Automation rules for the status \"%s\" start as well."
+msgstr ""
+
+msgid "Back to the list"
+msgstr ""
+
+msgid "Back to the order list"
+msgstr ""
+
+msgid "Back up now"
+msgstr ""
+
+msgid "Backup & transfer"
+msgstr ""
+
+msgid "Backup file"
+msgstr ""
+
+msgid "Backup loaded (added or changed: statuses and groups %1$d, rules %2$d)"
+msgstr ""
+
+msgid "Backup saved."
+msgstr ""
+
+msgid "Billing address"
+msgstr ""
+
+msgid "Board"
+msgstr ""
+
+msgid "Bring back the statuses and rules from before the load?"
+msgstr ""
+
+msgid "Bug report"
+msgstr ""
+
+msgid "Bulk status change: preview"
+msgstr ""
+
+msgid "Can I change the status of many orders at once?"
+msgstr ""
+
+msgid "Can I save my filters?"
+msgstr ""
+
+msgid "Can I see the history of one order and download the Log?"
+msgstr ""
+
+msgid "Can I see the warehouse location of products?"
+msgstr ""
+
+msgid "Can I undo a status change?"
+msgstr ""
+
+msgid "Can a rule change past orders or start an endless loop?"
+msgstr ""
+
+msgid "Can a rule react to a tracking number?"
+msgstr ""
+
+msgid "Can a rule react to an order that waits too long or to a delivered parcel?"
+msgstr ""
+
+msgid "Can several people work at the same time?"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Carrier"
+msgstr ""
+
+msgid "Carrier; \"other\" needs the tracking link."
+msgstr ""
+
+msgid "Category “%s” no longer exists"
+msgstr ""
+
+msgid "Change order status"
+msgstr ""
+
+msgid "Change proposal"
+msgstr ""
+
+msgid "Change status"
+msgstr ""
+
+msgid "Change status to"
+msgstr ""
+
+msgid "Change status to…"
+msgstr ""
+
+msgid "Change the statuses"
+msgstr ""
+
+msgid "Changed"
+msgstr ""
+
+msgid "Changelog"
+msgstr ""
+
+msgid "Changes the status of the chosen orders with the normal WooCommerce function. The preview shows the e-mails to customers and the rules that will start. More than 20 orders are changed in the background."
+msgstr ""
+
+msgid "Check"
+msgstr ""
+
+msgid "Check a rule on an order"
+msgstr ""
+
+msgid "Check a rule on an order (no changes)"
+msgstr ""
+
+msgid "Check the e-mail, type and message (10–6000 characters)."
+msgstr ""
+
+msgid "Choose a backup file (.json) first."
+msgstr ""
+
+msgid "Choose at least one action: a status or a note."
+msgstr ""
+
+msgid "Choose at least one order."
+msgstr ""
+
+msgid "Choose at least one part to load."
+msgstr ""
+
+msgid "Choose at least one part."
+msgstr ""
+
+msgid "Choose some filters first."
+msgstr ""
+
+msgid "Choose the carrier."
+msgstr ""
+
+msgid "Choose the new status first."
+msgstr ""
+
+msgid "Choose the status that starts the rule."
+msgstr ""
+
+msgid "Choose…"
+msgstr ""
+
+msgid "Clear"
+msgstr ""
+
+msgid "Click a question to see the answer."
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Closed"
+msgstr ""
+
+msgid "Colour"
+msgstr ""
+
+msgid "Come in turned off"
+msgstr ""
+
+msgid "Confirm it by hand with the + button. The order note says how many items were scanned and how many confirmed by hand."
+msgstr ""
+
+msgid "Customer"
+msgstr ""
+
+msgid "Customers get the e-mail \"%1$s\" (%2$d orders). An e-mail cannot be taken back."
+msgstr ""
+
+msgid "Daily work"
+msgstr ""
+
+msgid "Dashboard numbers"
+msgstr ""
+
+msgid "Date"
+msgstr ""
+
+msgid "Date and time"
+msgstr ""
+
+msgid "Deactivating the plugin never deletes anything."
+msgstr ""
+
+msgid "Delete"
+msgstr ""
+
+msgid "Delete an automation rule"
+msgstr ""
+
+msgid "Delete an own order status"
+msgstr ""
+
+msgid "Delete the group “%s”?"
+msgstr ""
+
+msgid "Delete the rule “%s”?"
+msgstr ""
+
+msgid "Delete the status “%s”?"
+msgstr ""
+
+msgid "Delete the view “%s”"
+msgstr ""
+
+msgid "Delete the view “%s”?"
+msgstr ""
+
+msgid "Deleted (replace all)"
+msgstr ""
+
+msgid "Deleting the plugin"
+msgstr ""
+
+msgid "Deleting the plugin (Plugins → Delete) also keeps its data: your own statuses and groups, the automation rules, the Log and the automatic backups. After you install it again, MG Orders works as before. Only its scheduled background tasks and temporary data are removed."
+msgstr ""
+
+msgid "Deleting the plugin keeps these backups, unless you tick “Also delete the data when the plugin is deleted” below."
+msgstr ""
+
+msgid "Deleting the plugin will also delete its data"
+msgstr ""
+
+msgid "Deleting the plugin will keep its data"
+msgstr ""
+
+msgid "Details"
+msgstr ""
+
+msgid "Do not change"
+msgstr ""
+
+msgid "Does MG Orders change how orders are stored?"
+msgstr ""
+
+msgid "Does MG Orders connect with carriers?"
+msgstr ""
+
+msgid "Does MG Orders send data outside my shop?"
+msgstr ""
+
+msgid "Does MG Orders work with Furgonetka, InPost and Apaczka?"
+msgstr ""
+
+msgid "Does deleting the plugin delete my data?"
+msgstr ""
+
+msgid "Does packing change the stock?"
+msgstr ""
+
+msgid "Download CSV"
+msgstr ""
+
+msgid "Download a backup"
+msgstr ""
+
+msgid "Download backup"
+msgstr ""
+
+msgid "Drag an order to another column to change its status. Click the order number for the quick view."
+msgstr ""
+
+msgid "Drag the order card to another column on the board, or open the quick view and choose the new status. MG Orders uses the normal WooCommerce status change, so WooCommerce sends its usual e-mails. Before a change that sends an e-mail to the customer you see which e-mail will go out."
+msgstr ""
+
+msgid "E-mail to the customer"
+msgstr ""
+
+msgid "E-mail to the customer: %s"
+msgstr ""
+
+msgid "EAN"
+msgstr ""
+
+msgid "Edit"
+msgstr ""
+
+msgid "Edit rule"
+msgstr ""
+
+msgid "Edit statuses"
+msgstr ""
+
+msgid "Enter the carrier and the number in the quick view. The customer sees the number with a tracking link in the “Completed order” e-mail and on the order page in their account. Enter it before you move the order to “Completed”."
+msgstr ""
+
+msgid "Error"
+msgstr ""
+
+msgid "Event"
+msgstr ""
+
+msgid "Every order status change with the date and time and who did it (a person, a rule or the system, e.g. a payment), also changes made outside MG Orders. Also new and paid orders, notes and tracking numbers saved in MG Orders, rule runs and changes of statuses and rules. Entries are kept for 90 days."
+msgstr ""
+
+msgid "Every status change (also from WooCommerce, payments and rules), new and paid orders, notes, tracking numbers, rules and settings. Kept for %d days."
+msgstr ""
+
+msgid "Everything is packed. Check the parcel and finish."
+msgstr ""
+
+msgid "Everything the quick view shows: customer, addresses, products with location, payment, shipping, tracking numbers and the last notes."
+msgstr ""
+
+msgid "FAQ"
+msgstr ""
+
+msgid "File %1$s, made by MG Orders %2$s on %3$s."
+msgstr ""
+
+msgid "Filter"
+msgstr ""
+
+msgid "Find orders"
+msgstr ""
+
+msgid "Find the orders of Jan Kowalski"
+msgstr ""
+
+msgid "Finish packing"
+msgstr ""
+
+msgid "For days"
+msgstr ""
+
+msgid "Forget the old statuses? Orders keep their present status and this card disappears."
+msgstr ""
+
+msgid "Free plugin, data and connections"
+msgstr ""
+
+msgid "Free, licensed under GPL-2.0-or-later, without locked features and without a subscription."
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "From this day."
+msgstr ""
+
+msgid "Full history in the Log"
+msgstr ""
+
+msgid "Give the group a name."
+msgstr ""
+
+msgid "Give the number of days: from 1 to 365."
+msgstr ""
+
+msgid "Give the order number."
+msgstr ""
+
+msgid "Give the rule a name."
+msgstr ""
+
+msgid "Give the status a name."
+msgstr ""
+
+msgid "Give the statuses back"
+msgstr ""
+
+msgid "Give the tracking number, or choose to remove it."
+msgstr ""
+
+msgid "Give the view a name."
+msgstr ""
+
+msgid "Group"
+msgstr ""
+
+msgid "Group added."
+msgstr ""
+
+msgid "Group deleted."
+msgstr ""
+
+msgid "Group name"
+msgstr ""
+
+msgid "Group statuses, give them colours and choose the board columns. The order here is the order on the board and in the side panel."
+msgstr ""
+
+msgid "Group “%1$s” → “%2$s”"
+msgstr ""
+
+msgid "Group “%s”"
+msgstr ""
+
+msgid "Groups order the side panel, like folders. A group can be deleted when it has no statuses."
+msgstr ""
+
+msgid "Guest"
+msgstr ""
+
+msgid "Has a tracking number"
+msgstr ""
+
+msgid "Help: the contact form in the plugin and the support forum on WordPress.org, without a guaranteed reply time."
+msgstr ""
+
+msgid "History"
+msgstr ""
+
+msgid "How do I change the status of an order?"
+msgstr ""
+
+msgid "How do I check a parcel with a barcode scanner?"
+msgstr ""
+
+msgid "How do I complete digital orders at once and send the others to packing?"
+msgstr ""
+
+msgid "How do I move my way of working to a new shop?"
+msgstr ""
+
+msgid "How do I print a pick list?"
+msgstr ""
+
+msgid "How do I print packing slips?"
+msgstr ""
+
+msgid "How does MG Orders handle personal data (GDPR)?"
+msgstr ""
+
+msgid "How does the customer get the tracking number?"
+msgstr ""
+
+msgid "How many orders are waiting to be packed?"
+msgstr ""
+
+msgid "How many orders did we ship today?"
+msgstr ""
+
+msgid "I deleted MG Orders and installed it again. Do my own statuses come back?"
+msgstr ""
+
+msgid "If"
+msgstr ""
+
+msgid "In a protected folder of your shop (wp-content/uploads/mg-orders-kopie-…): once a day when something changed, and before every load. The last 14 are kept and can be downloaded in the Backup & transfer tab. Deleting the plugin keeps them, unless you tick “Also delete the data when the plugin is deleted”."
+msgstr ""
+
+msgid "In progress"
+msgstr ""
+
+msgid "In the background, usually within a minute after the event, so the checkout is not slowed down. Every run leaves a note in the order and an entry in the Log."
+msgstr ""
+
+msgid "In the file: your own statuses and groups, the colours, groups and board columns of all statuses, and the automation rules. Not in the file: orders, customers, notes, tracking numbers and the Log. They belong to the shop, and a normal backup of the whole site has them too."
+msgstr ""
+
+msgid "In the file: your own statuses and groups, the colours, groups and board columns of all statuses, and the automation rules. Not in the file: orders, customers, notes, tracking numbers and the Log; they belong to the shop and are in a normal site backup."
+msgstr ""
+
+msgid "In the old shop: Backup & transfer → Download backup. In the new shop: Load a backup, check the preview and click Load. Loaded rules come in turned off; turn them on after a check. Statuses and shipping or payment methods are matched by name and ID, product categories by their slug; a rule whose status, method or category is missing in the new shop stays off, and the preview says why. The last load can be undone with one button."
+msgstr ""
+
+msgid "Internal note"
+msgstr ""
+
+msgid "Internal note (only for the shop)"
+msgstr ""
+
+msgid "Invalid form fields."
+msgstr ""
+
+msgid "Is MG Orders really free?"
+msgstr ""
+
+msgid "It shows where the order came from: the shop checkout, the admin panel, the REST API or another plugin (for example “Allegro” for orders from MG Allegro). You can filter orders by source."
+msgstr ""
+
+msgid "Items"
+msgstr ""
+
+msgid "Keep the present statuses"
+msgstr ""
+
+msgid "Keep the status"
+msgstr ""
+
+msgid "Labels and sending stay in the shipping plugin; MG Orders shows the tracking number as soon as it is there."
+msgstr ""
+
+msgid "Last backup load undone"
+msgstr ""
+
+msgid "Last backup: %s."
+msgstr ""
+
+msgid "Last bulk change: %1$d order → %2$s (%3$s)."
+msgid_plural "Last bulk change: %1$d orders → %2$s (%3$s)."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Last load"
+msgstr ""
+
+msgid "List"
+msgstr ""
+
+msgid "Load"
+msgstr ""
+
+msgid "Load a backup"
+msgstr ""
+
+msgid "Loaded rules come in turned off. Check them (Rules tab → Check a rule on an order), then turn them on."
+msgstr ""
+
+msgid "Loading…"
+msgstr ""
+
+msgid "Location"
+msgstr ""
+
+msgid "Log"
+msgstr ""
+
+msgid "MG Agent, operation %s"
+msgstr ""
+
+msgid "MG OMS · WOOCOMMERCE PLUGINS"
+msgstr ""
+
+msgid "MG Orders"
+msgstr ""
+
+msgid "MG Orders (%s):"
+msgstr ""
+
+msgid "MG Orders keeps a log of work on orders in this shop’s database: status changes, notes, tracking numbers and who made them (the name of the shop employee). Notes may contain a customer’s data. Entries are deleted after %d days. The log is not sent anywhere."
+msgstr ""
+
+msgid "MG Orders log"
+msgstr ""
+
+msgid "MG Orders requires WooCommerce to be installed and active."
+msgstr ""
+
+msgid "MG Orders sections"
+msgstr ""
+
+msgid "MG Orders – Order Fulfillment Desk for WooCommerce"
+msgstr ""
+
+msgid "MG Orders, rule “%s”:"
+msgstr ""
+
+msgid "Make a pick list of the orders to pack"
+msgstr ""
+
+msgid "Mark yesterday's paid orders as completed"
+msgstr ""
+
+msgid "Message"
+msgstr ""
+
+msgid "Message accepted for sending. You will receive the reply at the e-mail you entered."
+msgstr ""
+
+msgid "Message limit reached. Your text is kept – try again in 15 minutes."
+msgstr ""
+
+msgid "Move the group down"
+msgstr ""
+
+msgid "Move the group up"
+msgstr ""
+
+msgid "Move the orders to another status first."
+msgstr ""
+
+msgid "Move “%s” down"
+msgstr ""
+
+msgid "Move “%s” up"
+msgstr ""
+
+msgid "Name"
+msgstr ""
+
+msgid "Name of the view"
+msgstr ""
+
+msgid "Name, SKU or EAN"
+msgstr ""
+
+msgid "Name, e.g. InPost to pack"
+msgstr ""
+
+msgid "New"
+msgstr ""
+
+msgid "New (24 h)"
+msgstr ""
+
+msgid "New group"
+msgstr ""
+
+msgid "New order"
+msgstr ""
+
+msgid "New orders (24 h), to pack, overdue, shipped today and the number of orders in each status."
+msgstr ""
+
+msgid "New rule"
+msgstr ""
+
+msgid "New shipment: %1$s (from %2$s)"
+msgstr ""
+
+msgid "New status"
+msgstr ""
+
+msgid "New status (without \"wc-\")."
+msgstr ""
+
+msgid "Next orders to pack"
+msgstr ""
+
+msgid "No answer found. Try a shorter word."
+msgstr ""
+
+msgid "No backup yet."
+msgstr ""
+
+msgid "No entries in the log yet."
+msgstr ""
+
+msgid "No entries yet."
+msgstr ""
+
+msgid "No notes yet."
+msgstr ""
+
+msgid "No orders are waiting to be packed."
+msgstr ""
+
+msgid "No orders match the filters."
+msgstr ""
+
+msgid "No orders."
+msgstr ""
+
+msgid "No rules yet. Example: when an order is paid and the shipping method is “Courier”, change the status to “Packed”."
+msgstr ""
+
+msgid "No tracking number yet"
+msgstr ""
+
+msgid "No, unless you want it to. Deactivating the plugin never deletes anything; while it is off, orders in your own statuses are not shown in the WooCommerce order lists and come back when you turn it on. Deleting the plugin (Plugins → Delete) keeps your own statuses and groups, the rules, the Log and the automatic backups, so after installing it again MG Orders works as before. Orders in your own statuses are always moved then, with an order note naming the old status: to “Processing” when the order was paid (WooCommerce saved its payment date), otherwise to “On hold”, because without the plugin WooCommerce does not know these statuses and would hide such orders. No e-mail goes to the customer for this change; if the stock of such an order was not reduced yet, WooCommerce reduces it now, as for every order in these statuses. If deleting the plugin should also delete its data, tick “Also delete the data when the plugin is deleted” at the bottom of the Backup & transfer tab (an administrator can do it). Orders, their notes and tracking numbers always stay."
+msgstr ""
+
+msgid "No. It works on normal WooCommerce orders, with the new order storage (HPOS) and with the older one. When you turn the plugin off, everything stays in WooCommerce; only the tracking number is kept as an extra field of the order."
+msgstr ""
+
+msgid "No. Nothing is sent by itself: no telemetry, no statistics. Only when you send a message with the contact form, its content goes to the author’s site mgoms.pl."
+msgstr ""
+
+msgid "No. Packing only checks the parcel. Stock is changed by WooCommerce (or a warehouse plugin) as usual."
+msgstr ""
+
+msgid "No. Rules work only for new events. A rule never starts itself again, and a chain of rules stops after 10 rules. Before you rely on a rule, check it on an existing order with “Check a rule on an order”: nothing is changed."
+msgstr ""
+
+msgid "No. Without a shipping plugin you type the tracking number yourself; MG Orders only builds the tracking link of the chosen carrier. For another carrier choose “Other carrier” and paste the full tracking link."
+msgstr ""
+
+msgid "Not chosen in the preview."
+msgstr ""
+
+msgid "Not everything is packed yet: %s."
+msgstr ""
+
+msgid "Not in this shop (skipped)"
+msgstr ""
+
+msgid "Note"
+msgstr ""
+
+msgid "Note from the customer"
+msgstr ""
+
+msgid "Note to the customer"
+msgstr ""
+
+msgid "Note to the customer (WooCommerce e-mails it)"
+msgstr ""
+
+msgid "Notes"
+msgstr ""
+
+msgid "Nothing is saved before you confirm the preview. Statuses are added or changed, never deleted. Before loading, the current settings are backed up, so the load can be undone."
+msgstr ""
+
+msgid "OK: %s"
+msgstr ""
+
+msgid "On the board"
+msgstr ""
+
+msgid "Once a day (when something changed) and before every load; the last %d are kept in a protected folder of the shop."
+msgstr ""
+
+msgid "Only an administrator can change what happens when the plugin is deleted."
+msgstr ""
+
+msgid "Only without shipping (digital, virtual)"
+msgstr ""
+
+msgid "Only your own statuses can be deleted. WooCommerce statuses stay."
+msgstr ""
+
+msgid "Open"
+msgstr ""
+
+msgid "Open the order"
+msgstr ""
+
+msgid "Open the “Packing” tab (or “Pack with a scanner” in the quick view) and scan or type the order number. Then scan every product: a high beep means OK, a low beep means a product that is not in the order or one too many. When everything is packed, “Finish packing” saves a note in the order and can set the next status."
+msgstr ""
+
+msgid "Operation"
+msgstr ""
+
+msgid "Operations log"
+msgstr ""
+
+msgid "Order"
+msgstr ""
+
+msgid "Order #%1$s: %2$s → %3$s. WooCommerce will send: %4$s. An e-mail cannot be taken back. Continue?"
+msgstr ""
+
+msgid "Order #%1$s: %2$s."
+msgstr ""
+
+msgid "Order #%s is packed."
+msgstr ""
+
+msgid "Order %d does not exist."
+msgstr ""
+
+msgid "Order %s does not exist."
+msgstr ""
+
+msgid "Order ID."
+msgstr ""
+
+msgid "Order IDs."
+msgstr ""
+
+msgid "Order details"
+msgstr ""
+
+msgid "Order fulfillment desk for WooCommerce: orders board by status, quick view, printable pick list, tracking numbers and order source badges."
+msgstr ""
+
+msgid "Order fulfillment desk: what to pack today, what to ship and what is waiting too long."
+msgstr ""
+
+msgid "Order gets the status “%s”"
+msgstr ""
+
+msgid "Order gets the status…"
+msgstr ""
+
+msgid "Order is in the status “%1$s” for %2$d day"
+msgid_plural "Order is in the status “%1$s” for %2$d days"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Order number"
+msgstr ""
+
+msgid "Order number or ID."
+msgstr ""
+
+msgid "Order number, customer name, e-mail or phone."
+msgstr ""
+
+msgid "Order number, customer, e-mail…"
+msgstr ""
+
+msgid "Order numbers"
+msgstr ""
+
+msgid "Order paid"
+msgstr ""
+
+msgid "Order quick view"
+msgstr ""
+
+msgid "Order source (created_via), e.g. checkout or admin."
+msgstr ""
+
+msgid "Order status (without \"wc-\")."
+msgstr ""
+
+msgid "Order statuses"
+msgstr ""
+
+msgid "Order statuses and groups"
+msgstr ""
+
+msgid "Order waits in the status… for days"
+msgstr ""
+
+msgid "Orders"
+msgstr ""
+
+msgid "Orders already have statuses added by the load (%s). Move them to another status first, then undo."
+msgstr ""
+
+msgid "Orders and data"
+msgstr ""
+
+msgid "Orders are up to date."
+msgstr ""
+
+msgid "Orders board"
+msgstr ""
+
+msgid "Orders by number, customer, e-mail, status, product (name, SKU, EAN), shipping and payment method, country, source, tracking number and dates."
+msgstr ""
+
+msgid "Orders in columns by status."
+msgstr ""
+
+msgid "Orders list"
+msgstr ""
+
+msgid "Orders wait in columns by status. You print one pick list for many orders, pack, enter the tracking number and move the order on – WooCommerce sends its usual e-mails. MG Orders is part of MG OMS, a family of WooCommerce plugins; each one works on its own."
+msgstr ""
+
+msgid "Orders, their notes and tracking numbers always stay. Orders in your own statuses are always moved with a note naming the old status: to “Processing” when the order was paid (WooCommerce saved its payment date), otherwise to “On hold”, because without the plugin WooCommerce does not know these statuses and would hide such orders from its lists."
+msgstr ""
+
+msgid "Other"
+msgstr ""
+
+msgid "Other carrier"
+msgstr ""
+
+msgid "Overdue"
+msgstr ""
+
+msgid "Pack with a scanner"
+msgstr ""
+
+msgid "Packed"
+msgstr ""
+
+msgid "Packed and checked: %1$s items (%2$s scanned, %3$s confirmed by hand)."
+msgstr ""
+
+msgid "Packed and checked: %s items, all scanned."
+msgstr ""
+
+msgid "Packed: %1$s of %2$s"
+msgstr ""
+
+msgid "Packing"
+msgstr ""
+
+msgid "Packing slip"
+msgstr ""
+
+msgid "Page of the results."
+msgstr ""
+
+msgid "Paid"
+msgstr ""
+
+msgid "Parcel delivered (shipping plugin)"
+msgstr ""
+
+msgid "Payment"
+msgstr ""
+
+msgid "Payment method ID, e.g. bacs."
+msgstr ""
+
+msgid "Payment: %s"
+msgstr ""
+
+msgid "Pending payment, On hold, Processing and Completed. Each column shows the newest 30 orders; the link under the column opens all of them in the list. Developers can add statuses of other plugins with the “mgoms_orders_board_statuses” filter."
+msgstr ""
+
+msgid "Pick list"
+msgstr ""
+
+msgid "Picked"
+msgstr ""
+
+msgid "Placed on or after this day."
+msgstr ""
+
+msgid "Placed on or before this day."
+msgstr ""
+
+msgid "Position"
+msgstr ""
+
+msgid "Preview the change"
+msgstr ""
+
+msgid "Preview: what will change"
+msgstr ""
+
+msgid "Print"
+msgstr ""
+
+msgid "Print packing slip"
+msgstr ""
+
+msgid "Print packing slips"
+msgstr ""
+
+msgid "Print packing slips for ticked orders"
+msgstr ""
+
+msgid "Print pick list"
+msgstr ""
+
+msgid "Print pick list for ticked orders"
+msgstr ""
+
+msgid "Product"
+msgstr ""
+
+msgid "Product SKU or EAN"
+msgstr ""
+
+msgid "Product category"
+msgstr ""
+
+msgid "Product name, SKU, EAN or ID."
+msgstr ""
+
+msgid "Products"
+msgstr ""
+
+msgid "Products in the order"
+msgstr ""
+
+msgid "Products of the chosen orders summed up, with warehouse location when a warehouse plugin gives it. Without orders: all orders in the chosen status."
+msgstr ""
+
+msgid "Put order 1024 on hold"
+msgstr ""
+
+msgid "Qty"
+msgstr ""
+
+msgid "Question"
+msgstr ""
+
+msgid "Questions and answers"
+msgstr ""
+
+msgid "Quick links"
+msgstr ""
+
+msgid "REST API"
+msgstr ""
+
+msgid "Remove the tracking number from order 1024"
+msgstr ""
+
+msgid "Removed (before: %s)"
+msgstr ""
+
+msgid "Removed user"
+msgstr ""
+
+msgid "Replace all rules"
+msgstr ""
+
+msgid "Replace rules with the same name"
+msgstr ""
+
+msgid "Report a bug or an idea"
+msgstr ""
+
+msgid "Requirements: WordPress 7.0+, WooCommerce 11.0+, PHP 7.4+."
+msgstr ""
+
+msgid "Results per page (up to 100)."
+msgstr ""
+
+msgid "Rule"
+msgstr ""
+
+msgid "Rule added: %s"
+msgstr ""
+
+msgid "Rule changed: %s"
+msgstr ""
+
+msgid "Rule deleted."
+msgstr ""
+
+msgid "Rule deleted: %s"
+msgstr ""
+
+msgid "Rule turned off."
+msgstr ""
+
+msgid "Rule turned off: %s"
+msgstr ""
+
+msgid "Rule turned on"
+msgstr ""
+
+msgid "Rule turned on."
+msgstr ""
+
+msgid "Rule turned on: %s"
+msgstr ""
+
+msgid "Rule “%s”"
+msgstr ""
+
+msgid "Rule “%s” saved."
+msgstr ""
+
+msgid "Rules"
+msgstr ""
+
+msgid "Rules and log"
+msgstr ""
+
+msgid "Rules work only for new events, never for past orders. They run in the background, usually within a minute. Rules of one event run from the top. A rule never starts itself again. Every run leaves a note in the order and an entry in the Log."
+msgstr ""
+
+msgid "SKU"
+msgstr ""
+
+msgid "Same as billing."
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Save changes"
+msgstr ""
+
+msgid "Save rule"
+msgstr ""
+
+msgid "Save these filters as a view"
+msgstr ""
+
+msgid "Save tracking number"
+msgstr ""
+
+msgid "Saved views:"
+msgstr ""
+
+msgid "Saved."
+msgstr ""
+
+msgid "Saved: %1$s (before: %2$s)"
+msgstr ""
+
+msgid "Saved: deleting the plugin will also delete its data. Orders, their notes and tracking numbers stay."
+msgstr ""
+
+msgid "Saved: deleting the plugin will keep its data, and installing it again brings everything back."
+msgstr ""
+
+msgid "Saves, changes or removes the tracking number typed by hand (numbers from shipping plugins are not changed). The customer sees it in the \"Completed order\" e-mail and in the account."
+msgstr ""
+
+msgid "Scan a product (EAN or SKU) or type its code and press Enter"
+msgstr ""
+
+msgid "Scan or type the order number and press Enter"
+msgstr ""
+
+msgid "Scan the order number, then every product. MG Orders checks that nothing is missing or extra before the parcel goes out."
+msgstr ""
+
+msgid "Search"
+msgstr ""
+
+msgid "Search box and the most common questions."
+msgstr ""
+
+msgid "Search the questions…"
+msgstr ""
+
+msgid "See whether the conditions of a rule match an existing order. Nothing is changed."
+msgstr ""
+
+msgid "Send message"
+msgstr ""
+
+msgid "Sending could not be confirmed. Your text is kept – you can send the same message again."
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Ship in %s"
+msgstr ""
+
+msgid "Ship to"
+msgstr ""
+
+msgid "Shipment"
+msgstr ""
+
+msgid "Shipments"
+msgstr ""
+
+msgid "Shipped today"
+msgstr ""
+
+msgid "Shipping"
+msgstr ""
+
+msgid "Shipping address"
+msgstr ""
+
+msgid "Shipping country"
+msgstr ""
+
+msgid "Shipping country code, e.g. PL."
+msgstr ""
+
+msgid "Shipping method"
+msgstr ""
+
+msgid "Shipping method ID, e.g. flat_rate."
+msgstr ""
+
+msgid "Shop"
+msgstr ""
+
+msgid "Show the orders from Allegro placed this week"
+msgstr ""
+
+msgid "Show what will change"
+msgstr ""
+
+msgid "Skipped"
+msgstr ""
+
+msgid "Something went wrong. Refresh the page and try again."
+msgstr ""
+
+msgid "Source"
+msgstr ""
+
+msgid "Starts with: %s."
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "Status added: %s"
+msgstr ""
+
+msgid "Status before deleting"
+msgstr ""
+
+msgid "Status change"
+msgstr ""
+
+msgid "Status changed in %d order."
+msgid_plural "Status changed in %d orders."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Status changed: %s"
+msgstr ""
+
+msgid "Status deleted."
+msgstr ""
+
+msgid "Status deleted: %s"
+msgstr ""
+
+msgid "Status groups"
+msgstr ""
+
+msgid "Status now"
+msgstr ""
+
+msgid "Status of the orders when no IDs are given (default: processing)."
+msgstr ""
+
+msgid "Status “%s”"
+msgstr ""
+
+msgid "Status “%s” added."
+msgstr ""
+
+msgid "Status: %1$s · source: %2$s"
+msgstr ""
+
+msgid "Statuses"
+msgstr ""
+
+msgid "Statuses from before deleting the plugin"
+msgstr ""
+
+msgid "System"
+msgstr ""
+
+msgid "Take one back"
+msgstr ""
+
+msgid "Thank you for your order!"
+msgstr ""
+
+msgid "The Log is kept in your shop’s database for 90 days and is not sent anywhere. The WordPress privacy tools include it: “Export Personal Data” adds a customer’s Log entries, and “Erase Personal Data” (also WooCommerce removing the personal data of an order) removes the texts of notes from them. Settings → Privacy has a suggested text for your privacy policy."
+msgstr ""
+
+msgid "The actions run in this order. Fill in at least one."
+msgstr ""
+
+msgid "The amounts in the rules (“Total from / up to”) were set in %1$s; this shop uses %2$s. Amounts are not converted: check them."
+msgstr ""
+
+msgid "The backup could not be saved (check that the uploads folder is writable)."
+msgstr ""
+
+msgid "The backup is loaded. You can undo it below."
+msgstr ""
+
+msgid "The change is still running in the background. Undo it when the \"stan\" step shows the end."
+msgstr ""
+
+msgid "The change runs in the background in parts of %d orders; the progress is in the \"stan\" step."
+msgstr ""
+
+msgid "The chosen orders have no products."
+msgstr ""
+
+msgid "The contact form sends your message to mgoms.pl only when you click “Send message”."
+msgstr ""
+
+msgid "The customer sees it with a tracking link in the “Completed order” e-mail and on their account. Leave the number empty to remove it."
+msgstr ""
+
+msgid "The customer sees the number in the account and in the \"Completed order\" e-mail (when it is sent)."
+msgstr ""
+
+msgid "The file has no MG Orders settings to load."
+msgstr ""
+
+msgid "The file has too many rows for a settings backup."
+msgstr ""
+
+msgid "The file is empty."
+msgstr ""
+
+msgid "The file is too big (more than 1 MB)."
+msgstr ""
+
+msgid "The form limit was reached. Your text is kept – try again later."
+msgstr ""
+
+msgid "The group still has statuses. Move them to another group first."
+msgstr ""
+
+msgid "The note could not be saved."
+msgstr ""
+
+msgid "The order already has this status."
+msgstr ""
+
+msgid "The order already has this tracking number."
+msgstr ""
+
+msgid "The order does not exist any more."
+msgstr ""
+
+msgid "The order has no products."
+msgstr ""
+
+msgid "The order has the status “Processing” for more than 2 days. Developers can change the number of days with the “mgoms_orders_overdue_days” filter."
+msgstr ""
+
+msgid "The order status changed after the preview. Make a new preview."
+msgstr ""
+
+msgid "The order status changed while you were packing. Open the order again and check it."
+msgstr ""
+
+msgid "The orders changed after the preview. Make a new preview."
+msgstr ""
+
+msgid "The preview has expired. Choose the file again."
+msgstr ""
+
+msgid "The preview is out of date. Choose the orders and the status again."
+msgstr ""
+
+msgid "The receiver is not active yet. The author has to enable it on his site."
+msgstr ""
+
+msgid "The receiver rejected the data. Check the message and remove any passwords or keys."
+msgstr ""
+
+msgid "The rule has no conditions: it works for every order."
+msgstr ""
+
+msgid "The rule would set the same status that starts it. Choose another status."
+msgstr ""
+
+msgid "The settings from before the load are back."
+msgstr ""
+
+msgid "The status was changed again in the meantime (now: %s)."
+msgstr ""
+
+msgid "The status was changed again later, so it is left as it is."
+msgstr ""
+
+msgid "The status “%s” does not exist now."
+msgstr ""
+
+msgid "The statuses from before deleting the plugin are forgotten. Orders keep their present status."
+msgstr ""
+
+msgid "The tracking link must be a full web address (https://…)."
+msgstr ""
+
+msgid "The tracking number can contain only letters, digits and - _ . / (up to 64 characters)."
+msgstr ""
+
+msgid "The tracking number changed after the preview. Make a new preview."
+msgstr ""
+
+msgid "The tracking number was changed again later, so it is left as it is."
+msgstr ""
+
+msgid "Then"
+msgstr ""
+
+msgid "There are no loaded rules to turn on."
+msgstr ""
+
+msgid "There is no bulk change to undo."
+msgstr ""
+
+msgid "There is no load to undo."
+msgstr ""
+
+msgid "There is no such background change (it is kept for 2 days)."
+msgstr ""
+
+msgid "There is no such backup."
+msgstr ""
+
+msgid "There is nothing to undo."
+msgstr ""
+
+msgid "They are changed in the background, in parts."
+msgstr ""
+
+msgid "This backup belongs to another MG module (%s). Load it in that module."
+msgstr ""
+
+msgid "This backup was made by a newer version of MG Orders. Update the plugin first, then load the file again."
+msgstr ""
+
+msgid "This is not a valid MG backup file (damaged or a different file)."
+msgstr ""
+
+msgid "This order was already packed on %1$s (%2$s)."
+msgstr ""
+
+msgid "This product is not in the order: %s"
+msgstr ""
+
+msgid "This rule does not exist."
+msgstr ""
+
+msgid "This status group does not exist."
+msgstr ""
+
+msgid "Tick all"
+msgstr ""
+
+msgid "Tick all orders in this column"
+msgstr ""
+
+msgid "Tick at least one order first."
+msgstr ""
+
+msgid "Tick order #%s"
+msgstr ""
+
+msgid "Tick orders on the board (or a whole column) or in the list and click “Print pick list”. You get one page with the products of all chosen orders summed up, with SKU, EAN and order numbers."
+msgstr ""
+
+msgid "Tick orders on the board or in the list and click “Print packing slips”, or use “Print packing slip” in the quick view. Each order gets its own page: shipping address, shipping method, products with quantities and the customer note, without prices."
+msgstr ""
+
+msgid "To"
+msgstr ""
+
+msgid "To pack"
+msgstr ""
+
+msgid "To this day."
+msgstr ""
+
+msgid "Too many rules in a row for one order: the chain was stopped. Check whether two rules start each other."
+msgstr ""
+
+msgid "Too many: %s is already packed in full."
+msgstr ""
+
+msgid "Total"
+msgstr ""
+
+msgid "Total from"
+msgstr ""
+
+msgid "Total up to"
+msgstr ""
+
+msgid "Tracking link (for another carrier)"
+msgstr ""
+
+msgid "Tracking link, only for \"other\"."
+msgstr ""
+
+msgid "Tracking links open the carrier’s page only when the customer or you click them."
+msgstr ""
+
+msgid "Tracking number"
+msgstr ""
+
+msgid "Tracking number added"
+msgstr ""
+
+msgid "Tracking number."
+msgstr ""
+
+msgid "Tracking number:"
+msgstr ""
+
+msgid "Turn off"
+msgstr ""
+
+msgid "Turn on"
+msgstr ""
+
+msgid "Turn on %d loaded rule"
+msgid_plural "Turn on %d loaded rules"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Turn the loaded rules on right away"
+msgstr ""
+
+msgid "Type of message"
+msgstr ""
+
+msgid "Type of operation."
+msgstr ""
+
+msgid "Undo"
+msgstr ""
+
+msgid "Undo the change"
+msgstr ""
+
+msgid "Undo the last bulk change: preview"
+msgstr ""
+
+msgid "Undo the last load"
+msgstr ""
+
+msgid "Undo…"
+msgstr ""
+
+msgid "Unknown"
+msgstr ""
+
+msgid "Unknown order status."
+msgstr ""
+
+msgid "Version – full changelog"
+msgstr ""
+
+msgid "Version: <strong>%s</strong>. Write to the author without leaving the panel."
+msgstr ""
+
+msgid "View deleted."
+msgstr ""
+
+msgid "View “%s” saved."
+msgstr ""
+
+msgid "WOOCOMMERCE PLUGIN"
+msgstr ""
+
+msgid "Waiting too long"
+msgstr ""
+
+msgid "What are automation rules?"
+msgstr ""
+
+msgid "What changed in each version."
+msgstr ""
+
+msgid "What do I need from the warehouse for today's orders?"
+msgstr ""
+
+msgid "What does “Waiting too long” mean?"
+msgstr ""
+
+msgid "What happened with the orders yesterday?"
+msgstr ""
+
+msgid "What if a product has no barcode?"
+msgstr ""
+
+msgid "What is in order 1024?"
+msgstr ""
+
+msgid "What is in the Log?"
+msgstr ""
+
+msgid "What is in the backup, and what is not?"
+msgstr ""
+
+msgid "What is the source badge?"
+msgstr ""
+
+msgid "When"
+msgstr ""
+
+msgid "When MG Orders was deleted, %d order in your own status was moved to Processing or On hold. The status can come back now."
+msgid_plural "When MG Orders was deleted, %d orders in your own statuses were moved to Processing or On hold. The statuses can come back now."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "When does a rule run?"
+msgstr ""
+
+msgid "When something happens to an order and the conditions match, MG Orders does the actions for you."
+msgstr ""
+
+msgid "When ticked, deleting the plugin removes its statuses and groups, rules, Log and automatic backups. This cannot be undone, so download a backup first."
+msgstr ""
+
+msgid "Where are the automatic backups kept?"
+msgstr ""
+
+msgid "Where does order 1024 go and how was it paid?"
+msgstr ""
+
+msgid "Which columns are on the board?"
+msgstr ""
+
+msgid "Which orders still have no tracking number?"
+msgstr ""
+
+msgid "Which scanner do I need?"
+msgstr ""
+
+msgid "Who"
+msgstr ""
+
+msgid "Who changed the status of order 1024?"
+msgstr ""
+
+msgid "Who did what and when: status changes, new and paid orders, notes, tracking numbers, rules and settings. Kept for 90 days."
+msgstr ""
+
+msgid "With products to ship"
+msgstr ""
+
+msgid "Without changes: %d."
+msgstr ""
+
+msgid "WooCommerce will send %d e-mail to customers. An e-mail cannot be taken back, also with “Undo”."
+msgid_plural "WooCommerce will send %d e-mails to customers. An e-mail cannot be taken back, also with “Undo”."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Works only on WooCommerce orders in your database; nothing is sent by itself – no telemetry, no external statistics."
+msgstr ""
+
+msgid "Write the note first."
+msgstr ""
+
+msgid "Write to the author without leaving the panel."
+msgstr ""
+
+msgid "Yes, when the plugin was deleted with its data kept. Deleting moves orders in your own statuses to Processing or On hold and remembers the old status. After installing again, the Statuses tab shows these orders with a preview: “Give the statuses back” restores them, “Keep the present statuses” forgets the old ones. Orders changed in the meantime are left as they are."
+msgstr ""
+
+msgid "Yes, with a warehouse plugin such as MG Magazyn: the location is shown in the quick view and in its own column of the pick list, which is then sorted by location (a walk through the warehouse). Without such a plugin nothing changes."
+msgstr ""
+
+msgid "Yes. Everybody who can manage WooCommerce orders (administrators and shop managers) can use MG Orders. The order notes show who changed what."
+msgstr ""
+
+msgid "Yes. It is a full plugin from the WordPress.org directory, without locked features and without a subscription. It also brings the MG OMS Center dashboard, where you can see the paid MG modules if you ever need them."
+msgstr ""
+
+msgid "Yes. Parcels sent with the Furgonetka.pl, InPost PL or Apaczka plugin show up in MG Orders on their own: the carrier, the tracking number with its link and the parcel state, on the board, in the list and in the quick view. When such a plugin is active and the order has no parcel yet, the quick view has a “Ship in …” button that opens the plugin. Labels and sending stay in that plugin; MG Orders only reads what it saved in the order."
+msgstr ""
+
+msgid "Yes. Set the filters on the Board or in the List, type a name and click “Save these filters as a view”. Your views are shown under the filters: one click opens a view. Every user has their own views; they change nothing in the shop."
+msgstr ""
+
+msgid "Yes. The event “Order waits in the status… for days” runs once when an order stays in the chosen status for so many days (checked every hour, only for orders that got the status after the rule was turned on). The event “Parcel delivered” runs when Furgonetka, InPost or Apaczka marks the parcel as delivered. Conditions can also have several values (e.g. two countries), a carrier and product SKU or EAN codes."
+msgstr ""
+
+msgid "Yes. The quick view of an order shows its latest Log entries, with a link to its full history. In the Log tab “Download CSV” saves the entries with the chosen filters as a file for a spreadsheet."
+msgstr ""
+
+msgid "Yes: only orders with a tracking number; no: only orders without one."
+msgstr ""
+
+msgid "Yes: remove the tracking number."
+msgstr ""
+
+msgid "Yes: right after a move on the board click “Undo”, or change the status back. Every change leaves a note in the order (who changed what), so it is visible in the order history. An e-mail that was already sent to the customer cannot be taken back."
+msgstr ""
+
+msgid "Yes: the “Tracking number added” event starts once for every new number, from any plugin or typed in MG Orders. Example: change the status to “Shipped” and send the customer a note with {tracking_link}."
+msgstr ""
+
+msgid "Yes: tick orders in the List, choose the new status and click “Preview the change”. You see every order with its present and new status and the e-mails WooCommerce will send; nothing changes until you confirm. Afterwards “Undo…” above the list brings the orders back to their previous status (for one day, after the same preview). An order changed again in the meantime is left as it is."
+msgstr ""
+
+msgid "You are not allowed to back up or load the MG Orders settings."
+msgstr ""
+
+msgid "You are not allowed to change the automation rules."
+msgstr ""
+
+msgid "You are not allowed to change the order statuses."
+msgstr ""
+
+msgid "You are not allowed to do this."
+msgstr ""
+
+msgid "You are not allowed to manage orders."
+msgstr ""
+
+msgid "You can also write to %s."
+msgstr ""
+
+msgid "You can keep up to %d views. Delete one first."
+msgstr ""
+
+msgid "You can use in notes:"
+msgstr ""
+
+msgid "You do not have permission to manage orders."
+msgstr ""
+
+msgid "You will send the e-mail address, type, message and plugin version to MG OMS (mgoms.pl). Settings, the shop address and product data are not attached. Do not enter passwords or tokens."
+msgstr ""
+
+msgid "Your e-mail for the reply"
+msgstr ""
+
+msgid "Your statuses and rules in one file: a safety copy, and the same way of working in a new shop."
+msgstr ""
+
+msgid "before a load"
+msgstr ""
+
+msgid "cancelled"
+msgstr ""
+
+msgid "collected from the sender"
+msgstr ""
+
+msgid "confirmed"
+msgstr ""
+
+msgid "contact@mgoms.pl"
+msgstr ""
+
+msgid "created"
+msgstr ""
+
+msgid "customer first name"
+msgstr ""
+
+msgid "daily"
+msgstr ""
+
+msgid "delivered"
+msgstr ""
+
+msgid "e.g. KUB-01, 5901234123457"
+msgstr ""
+
+msgid "e.g. Packed"
+msgstr ""
+
+msgid "e.g. Paid by courier → Packed"
+msgstr ""
+
+msgid "e.g. Problems"
+msgstr ""
+
+msgid "error: the status to set does not exist any more"
+msgstr ""
+
+msgid "every order"
+msgstr ""
+
+msgid "from"
+msgstr ""
+
+msgid "in MG Orders"
+msgstr ""
+
+msgid "installed"
+msgstr ""
+
+msgid "internal note"
+msgstr ""
+
+msgid "items in the parcel"
+msgstr ""
+
+msgid "made by hand"
+msgstr ""
+
+msgid "no code: confirm by hand"
+msgstr ""
+
+msgid "no payment method “%s” (install its plugin or edit the rule)"
+msgstr ""
+
+msgid "no product category “%s” (add it or edit the rule)"
+msgstr ""
+
+msgid "no shipping method “%s” (install its plugin or edit the rule)"
+msgstr ""
+
+msgid "no status “%s” in this shop"
+msgstr ""
+
+msgid "none"
+msgstr ""
+
+msgid "not paid yet"
+msgstr ""
+
+msgid "note to the customer (e-mail)"
+msgstr ""
+
+msgid "nothing to change"
+msgstr ""
+
+msgid "off"
+msgstr ""
+
+msgid "order number"
+msgstr ""
+
+msgid "order total"
+msgstr ""
+
+msgid "other plugin"
+msgstr ""
+
+msgid "out for delivery"
+msgstr ""
+
+msgid "paid"
+msgstr ""
+
+msgid "ready to pick up"
+msgstr ""
+
+msgid "returned to the sender"
+msgstr ""
+
+msgid "status → %s"
+msgstr ""
+
+msgid "system"
+msgstr ""
+
+msgid "the status to set does not exist any more. Edit the rule."
+msgstr ""
+
+msgid "to the customer"
+msgstr ""
+
+msgid "tracking"
+msgstr ""
+
+msgid "tracking link"
+msgstr ""
+
+msgid "tracking number"
+msgstr ""
+
+msgid "tracking number removed (before: %s)."
+msgstr ""
+
+msgid "tracking number saved: %1$s %2$s (before: %3$s)."
+msgstr ""
+
+msgid "with the courier"
+msgstr ""
+
+msgid "“%1$s” does not match order #%2$s."
+msgstr ""
+
+msgid "“%1$s” matches order #%2$s. When the event happens, it does: %3$s."
+msgstr ""
+
+msgid "“%1$s” skipped: %2$s"
+msgstr ""
+
+msgid "“%1$s” still has %2$d order. Move it to another status first."
+msgid_plural "“%1$s” still has %2$d orders. Move them to another status first."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "“%1$s”: %2$s"
+msgstr ""
+
+msgid "“Carrier”: a shipment of the order (typed in MG Orders or from a shipping plugin) is sent with this carrier; use it with the “Tracking number added” or “Parcel delivered” event. “Product SKU or EAN”: at least one product of the order has one of these codes (separate them with commas)."
+msgstr ""
+
+msgid "“Only without shipping”: every product of the order is virtual (the “Virtual” box in the WooCommerce product), e.g. files, codes or services. Use it to complete digital orders at once and send the others to packing. “Product category”: at least one product of the order is in this category or one of its subcategories."
+msgstr ""
+
+msgid "“Order paid” starts once per order: when it gets a paid status for the first time (Processing, Completed or your own status marked as paid)."
+msgstr ""
+
+msgid "“Paid” counts the order as paid in WooCommerce (reports, downloads). Your own statuses send no e-mails to customers; customers see their name on their account. WooCommerce statuses keep their names and e-mails."
+msgstr ""
+
+msgid "“Total from” is larger than “Total up to”."
+msgstr ""
+
+msgid "“Waits in the status”: checked every hour; it runs once each time an order stays in the status for so many days (counted from the moment it got the status, as in the Log; only orders that got the status after the rule was turned on). “Parcel delivered”: when Furgonetka, InPost or Apaczka marks the parcel as delivered."
+msgstr ""
+
+msgid "…and %d more order."
+msgid_plural "…and %d more orders."
+msgstr[0] ""
+msgstr[1] ""
+

@@ -1,0 +1,27 @@
+/* MG Orders – top bar of the MG family: theme "Zamówienia - różowy" (MG Orders - pink, default), accent #e91e8c.
+   Own copy of the MG Importownik pattern with the plugin's own class
+   prefix, no dependency on it. The family navy gradient (#071a2e → #0b2d4a → #0e5f86, 120°) mixed with the module accent; the module
+   colour only in accents: the corner in two layers, the line above the name, the version badge and the open tab underline.
+   The tab bar is navy with a hint of the accent. Text contrast at least 4.5:1 (test: tools/tests/pasek.php): text only on the left,
+   dark part of the bar; on phones the gradient ends darker. Version badge: white text on the darkened accent
+   color-mix(in srgb,#e91e8c 85%,#000), fallback #c61a77, contrast 5.51 (decision of MG OMS Center 15.11.2026; white on the plain
+   accent is only 4.13). An older browser without color-mix shows the plain family navy. */
+.mgoms-orders-admin.mgoms-orders-theme-rozowy{--mgoms-orders-pasek-akcent:#e91e8c;--mgoms-orders-pasek-plakietka:#c61a77;--mgoms-orders-pasek-plakietka:color-mix(in srgb,var(--mgoms-orders-pasek-akcent) 85%,#000);--mgoms-orders-pasek-napis:#fff;--mgoms-orders-cyan:var(--mgoms-orders-pasek-akcent)}
+.mgoms-orders-admin.mgoms-orders-theme-rozowy .mgoms-orders-admin-header{background:linear-gradient(120deg,#071a2e 0%,#0b2d4a 55%,#0e5f86 100%);background:linear-gradient(120deg,#071a2e 0%,color-mix(in srgb,#0b2d4a 88%,var(--mgoms-orders-pasek-akcent)) 55%,color-mix(in srgb,#0e5f86 55%,var(--mgoms-orders-pasek-akcent)) 100%)}
+.mgoms-orders-admin.mgoms-orders-theme-rozowy .mgoms-orders-admin-header::before{content:"";position:absolute;top:0;right:0;width:250px;height:100%;background:linear-gradient(135deg,transparent 50%,#ffffff0d 50%);background:linear-gradient(135deg,transparent 50%,color-mix(in srgb,var(--mgoms-orders-pasek-akcent) 16%,transparent) 50%);pointer-events:none}
+.mgoms-orders-admin.mgoms-orders-theme-rozowy .mgoms-orders-admin-header::after{width:150px;background:linear-gradient(135deg,transparent 50%,#ffffff1a 50%);background:linear-gradient(135deg,transparent 50%,color-mix(in srgb,var(--mgoms-orders-pasek-akcent) 42%,transparent) 50%)}
+.mgoms-orders-admin.mgoms-orders-theme-rozowy .mgoms-orders-admin-header .mgoms-orders-admin-eyebrow{color:#f062ae;color:color-mix(in srgb,var(--mgoms-orders-pasek-akcent) 70%,#fff)}
+.mgoms-orders-admin.mgoms-orders-theme-rozowy .mgoms-orders-admin-version,.mgoms-orders-admin.mgoms-orders-theme-rozowy a.mgoms-orders-admin-version{color:var(--mgoms-orders-pasek-napis);background:var(--mgoms-orders-pasek-plakietka);border-color:var(--mgoms-orders-pasek-plakietka);font-weight:700}
+.mgoms-orders-admin.mgoms-orders-theme-rozowy a.mgoms-orders-admin-version:hover,.mgoms-orders-admin.mgoms-orders-theme-rozowy a.mgoms-orders-admin-version:focus{color:#071a2e;background:#fff;border-color:#fff;text-decoration:none}
+.mgoms-orders-admin.mgoms-orders-theme-rozowy .mgoms-orders-admin-nav{background:#191a35;background:color-mix(in srgb,#071a2e 92%,var(--mgoms-orders-pasek-akcent))}
+@media(max-width:782px){
+.mgoms-orders-admin.mgoms-orders-theme-rozowy .mgoms-orders-admin-header{background:linear-gradient(120deg,#071a2e 0%,#0b2d4a 100%);background:linear-gradient(120deg,#071a2e 0%,color-mix(in srgb,#0b2d4a 88%,var(--mgoms-orders-pasek-akcent)) 100%)}
+.mgoms-orders-admin.mgoms-orders-theme-rozowy .mgoms-orders-admin-header::before{width:96px}
+.mgoms-orders-admin.mgoms-orders-theme-rozowy .mgoms-orders-admin-header::after{width:56px}
+.mgoms-orders-admin.mgoms-orders-theme-rozowy .mgoms-orders-admin-brand{padding-right:46px}
+}
+@media print{
+/* Printing the panel: browsers drop the bar background, so dark header text and no corner. */
+.mgoms-orders-admin.mgoms-orders-theme-rozowy .mgoms-orders-admin-header::before,.mgoms-orders-admin.mgoms-orders-theme-rozowy .mgoms-orders-admin-header::after{display:none}
+.mgoms-orders-admin.mgoms-orders-theme-rozowy .mgoms-orders-admin-header h1,.mgoms-orders-admin.mgoms-orders-theme-rozowy .mgoms-orders-admin-header p{color:#0f2233!important}
+}

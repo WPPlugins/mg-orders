@@ -1,0 +1,36 @@
+/* MG Orders – printable pick list */
+body.mgoms-orders-print { margin: 24px; color: #000; font: 13px/1.45 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+.mgoms-orders-print h1 { margin: 0 0 4px; font-size: 22px; }
+.mgoms-orders-print header p { margin: 0 0 12px; color: #333; }
+.mgoms-orders-print header button { margin-bottom: 16px; padding: 6px 16px; font-size: 14px; cursor: pointer; }
+.mgoms-orders-print table { width: 100%; border-collapse: collapse; }
+.mgoms-orders-print th, .mgoms-orders-print td { padding: 6px 8px; border: 1px solid #999; text-align: left; vertical-align: top; }
+.mgoms-orders-print th { background: #eee; }
+.mgoms-orders-print .mgoms-orders-num { text-align: right; white-space: nowrap; font-size: 15px; }
+.mgoms-orders-print .mgoms-orders-check { width: 22px; }
+.mgoms-orders-print .mgoms-orders-check span { display: inline-block; width: 14px; height: 14px; border: 1.5px solid #000; }
+.mgoms-orders-print tfoot td { font-weight: 700; }
+@media print { .mgoms-orders-print header button { display: none; } body.mgoms-orders-print { margin: 0; } tr { break-inside: avoid; } }
+
+/* Packing slips: one page per order, no prices */
+.mgoms-orders-print-tools { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.mgoms-orders-print-tools button { margin: 0 !important; }
+.mgoms-orders-slip { padding: 0 0 24px; }
+.mgoms-orders-slip + .mgoms-orders-slip { margin-top: 24px; padding-top: 24px; border-top: 1px dashed #999; }
+.mgoms-orders-slip-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 16px; }
+.mgoms-orders-slip-shop { margin: 0; font-size: 15px; font-weight: 700; }
+.mgoms-orders-slip h1 { margin: 2px 0 0; font-size: 20px; }
+.mgoms-orders-slip-number { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.mgoms-orders-slip-number strong { font-size: 28px; line-height: 1.1; }
+.mgoms-orders-slip-cols { display: flex; gap: 32px; margin-bottom: 12px; }
+.mgoms-orders-slip-cols section { flex: 1; }
+.mgoms-orders-slip h2 { margin: 0 0 4px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #444; }
+.mgoms-orders-slip-cols p { margin: 0 0 10px; font-size: 14px; }
+.mgoms-orders-slip-note { margin: 0 0 12px; padding: 8px 10px; border: 1.5px solid #000; }
+.mgoms-orders-slip-thanks { margin: 16px 0 0; text-align: center; font-style: italic; }
+@media print {
+	.mgoms-orders-print-tools { display: none; }
+	.mgoms-orders-slip { break-after: page; }
+	.mgoms-orders-slip:last-child { break-after: auto; }
+	.mgoms-orders-slip + .mgoms-orders-slip { margin-top: 0; padding-top: 0; border-top: 0; }
+}
