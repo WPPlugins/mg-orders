@@ -438,7 +438,7 @@ final class MGOMS_Orders_Service {
 
 	/** Allowed filter keys => label (used by the screen and documented for other code). */
 	public static function filter_keys() {
-		return array( 's', 'status', 'product', 'shipping', 'payment', 'country', 'source', 'shipment', 'from', 'to' );
+		return array( 's', 'status', 'product', 'shipping', 'payment', 'country', 'source', 'shipment', 'channel', 'from', 'to' );
 	}
 
 	/** Reads filters from an array (e.g. $_GET), keeping only known, sanitized values. */
@@ -451,6 +451,8 @@ final class MGOMS_Orders_Service {
 			$value = trim( sanitize_text_field( wp_unslash( (string) $in[ $key ] ) ) );
 			if ( in_array( $key, array( 'status', 'shipping', 'payment', 'source' ), true ) ) {
 				$value = preg_replace( '/[^A-Za-z0-9_:\-]/', '', $value );
+			} elseif ( 'channel' === $key ) {
+				$value = preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $value ) );
 			} elseif ( 'shipment' === $key ) {
 				$value = in_array( $value, array( 'yes', 'no' ), true ) ? $value : '';
 			} elseif ( 'country' === $key ) {
@@ -467,15 +469,17 @@ final class MGOMS_Orders_Service {
 
 	/**
 	 * Finds orders by filters: s (number, customer, e-mail…), status, product (name, SKU, EAN or ID),
-	 * shipping (method ID), payment (method ID), country (shipping country), source (created_via), from/to (Y-m-d).
+	 * shipping (method ID), payment (method ID), country (shipping country), source (created_via), from/to (Y-m-d),
+	 * channel (sales channel of the MG OMS Center connector 1.3.0: "sklep" = orders of no channel; ignored without channels).
 	 *
 	 * @param array    $filters  Filters (see clean_filters()).
 	 * @param int      $page     Page number.
 	 * @param int      $per_page Orders per page.
 	 * @param string[] $statuses Statuses to search when the filters do not say (default: all).
+	 * @param string   $order    'DESC' (newest first, default) or 'ASC' (oldest first, packing queue).
 	 * @return array|WP_Error array( 'orders' => WC_Order[], 'total' => int, 'pages' => int )
 	 */
-	public static function find( array $filters, $page = 1, $per_page = 25, array $statuses = array() ) {
+	public static function find( array $filters, $page = 1, $per_page = 25, array $statuses = array(), $order = 'DESC' ) {
 		$can = self::check_cap();
 		if ( is_wp_error( $can ) ) {
 			return $can;
@@ -488,7 +492,7 @@ final class MGOMS_Orders_Service {
 			'paged'    => max( 1, (int) $page ),
 			'paginate' => true,
 			'orderby'  => 'date',
-			'order'    => 'DESC',
+			'order'    => 'ASC' === strtoupper( (string) $order ) ? 'ASC' : 'DESC',
 			'status'   => $statuses ? $statuses : array_keys( self::statuses() ),
 		);
 		if ( ! empty( $filters['status'] ) ) {
@@ -529,6 +533,22 @@ final class MGOMS_Orders_Service {
 				$id_sets[] = $with ? $with : array( 0 );
 			} elseif ( $with ) {
 				$args['exclude'] = $with; // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- only when the "no tracking number" filter is used; shops have far fewer shipped than all orders.
+			}
+		}
+		if ( ! empty( $filters['channel'] ) && isset( self::channel_choices()[ $filters['channel'] ] ) ) {
+			if ( 'sklep' === $filters['channel'] ) {
+				$in = array();
+				foreach ( array_keys( self::channel_choices() ) as $cid ) {
+					if ( 'sklep' !== $cid ) {
+						$in = array_merge( $in, (array) self::channel_order_ids( $cid ) );
+					}
+				}
+				if ( $in ) {
+					$args['exclude'] = array_values( array_unique( array_merge( isset( $args['exclude'] ) ? (array) $args['exclude'] : array(), $in ) ) ); // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- only with the "Shop" channel filter: orders of the sales channels.
+				}
+			} else {
+				$ids       = self::channel_order_ids( $filters['channel'] );
+				$id_sets[] = $ids ? $ids : array( 0 );
 			}
 		}
 		if ( $id_sets ) {
@@ -650,6 +670,83 @@ final class MGOMS_Orders_Service {
 			}
 		}
 		return $out;
+	}
+
+	/* ------------------------------------------------------------------ sales channels (MG OMS Center connector 1.3.0, standard #42) */
+
+	/**
+	 * Sales channels reported to the MG OMS Center connector by sales modules (for example MG Allegro):
+	 * id => array( name, color, icon, orders ). Empty without such modules or with an older connector, so everything stays as before.
+	 */
+	public static function channels() {
+		if ( ! class_exists( 'MGOMS_Center', false ) || ! method_exists( 'MGOMS_Center', 'channels' ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( (array) MGOMS_Center::channels() as $c ) {
+			if ( ! is_array( $c ) || empty( $c['id'] ) || 'sklep' === $c['id'] || empty( $c['nazwa'] ) ) {
+				continue;
+			}
+			$out[ (string) $c['id'] ] = array(
+				'name'   => (string) $c['nazwa'],
+				'color'  => sanitize_hex_color( (string) ( $c['kolor'] ?? '' ) ) ? sanitize_hex_color( (string) $c['kolor'] ) : '#64748b',
+				'icon'   => (string) ( $c['ikona'] ?? '' ),
+				'orders' => ! empty( $c['zamowienia'] ),
+			);
+		}
+		return $out;
+	}
+
+	/** Choices of the "Channel" filter: the shop itself and every channel whose orders can be found; empty without channels. */
+	public static function channel_choices() {
+		$out = array();
+		foreach ( self::channels() as $id => $c ) {
+			if ( $c['orders'] ) {
+				$out[ $id ] = $c['name'];
+			}
+		}
+		return $out ? array( 'sklep' => __( 'Shop', 'mg-orders' ) ) + $out : array();
+	}
+
+	/** Sales channel of an order (name, color, icon, seller account) or null for a normal shop order or without channels. */
+	public static function order_channel( WC_Order $order ) {
+		if ( ! class_exists( 'MGOMS_Center', false ) || ! method_exists( 'MGOMS_Center', 'order_channel' ) ) {
+			return null;
+		}
+		$c = MGOMS_Center::order_channel( $order );
+		if ( ! is_array( $c ) || empty( $c['id'] ) || empty( $c['nazwa'] ) ) {
+			return null;
+		}
+		return array(
+			'id'      => (string) $c['id'],
+			'name'    => (string) $c['nazwa'],
+			'color'   => sanitize_hex_color( (string) ( $c['kolor'] ?? '' ) ) ? sanitize_hex_color( (string) $c['kolor'] ) : '#64748b',
+			'icon'    => (string) ( $c['ikona'] ?? '' ),
+			'account' => (string) ( $c['konto'] ?? '' ),
+		);
+	}
+
+	/**
+	 * IDs of the orders of a sales channel. The condition comes from the connector (the meta the channel module declared),
+	 * so MG Orders never reads another module's data itself (rule 8). Null when the connector cannot say.
+	 */
+	private static function channel_order_ids( $id ) {
+		global $wpdb;
+		if ( ! method_exists( 'MGOMS_Center', 'channels_ready' ) || ! MGOMS_Center::channels_ready() || ! method_exists( 'MGOMS_Center_Channels', 'order_where' ) ) {
+			return null;
+		}
+		$hpos  = \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+		$where = MGOMS_Center_Channels::order_where( (string) $id, $hpos, $hpos ? 'o.id' : 'p.ID' );
+		if ( ! is_array( $where ) || 2 !== count( $where ) || ! is_string( $where[0] ) || '' === $where[0] ) {
+			return null;
+		}
+		$sql = $hpos
+			? "SELECT o.id FROM {$wpdb->prefix}wc_orders o WHERE o.type = 'shop_order' AND ( {$where[0]} )"
+			: "SELECT p.ID FROM {$wpdb->posts} p WHERE p.post_type = 'shop_order' AND ( {$where[0]} )";
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- the condition is built by the MG OMS Center connector with placeholders; values go through prepare().
+		$ids = $where[1] ? $wpdb->get_col( $wpdb->prepare( $sql, (array) $where[1] ) ) : $wpdb->get_col( $sql );
+		// phpcs:enable
+		return array_map( 'absint', (array) $ids );
 	}
 
 	/** Readable name of an order source (created_via). Other plugins can name theirs with "mgoms_orders_source_label". */
@@ -794,6 +891,16 @@ final class MGOMS_Orders_Service {
 			'send'         => MGOMS_Orders_Shipments::send_links( $order ),
 			'overdue'      => self::is_overdue( $order ),
 			'history'      => MGOMS_Orders_Log::for_order( $order->get_id(), 15 ),
+			// Like the WooCommerce order screen: payment (transaction, payment link), refunds and order actions.
+			'payment_info' => class_exists( 'MGOMS_Orders_Actions' ) ? MGOMS_Orders_Actions::payment( $order->get_id() ) : null,
+			'refunded'     => $order->get_total_refunded() > 0 ? self::money( $order->get_total_refunded(), $order ) : '',
+			'can_refund'   => $order->get_remaining_refund_amount() > 0,
+			'actions'      => class_exists( 'MGOMS_Orders_Actions' ) ? MGOMS_Orders_Actions::actions( $order->get_id() ) : array(),
+			// Packing assistant: who packs the order now and the last packing (who, how long, station).
+			'packing'      => class_exists( 'MGOMS_Orders_Packing' ) ? array(
+				'lock' => MGOMS_Orders_Packing::lock_info( $order ),
+				'last' => MGOMS_Orders_Packing::history( $order ),
+			) : null,
 		);
 	}
 

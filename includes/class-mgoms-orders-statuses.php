@@ -32,6 +32,8 @@ final class MGOMS_Orders_Statuses {
 		add_filter( 'wc_order_statuses', array( __CLASS__, 'wc_statuses' ) );
 		add_filter( 'woocommerce_order_is_paid_statuses', array( __CLASS__, 'paid_statuses' ) );
 		add_filter( 'woocommerce_reports_order_statuses', array( __CLASS__, 'report_statuses' ) );
+		// MG OMS Center connector (1.2+): paid own statuses count as sales in MG OMS Mobile ("Today", statistics) and in channel modules.
+		add_filter( 'mgoms_center_mobile_sales_statuses', array( __CLASS__, 'report_statuses' ) );
 	}
 
 	/* ------------------------------------------------------------------ defaults */

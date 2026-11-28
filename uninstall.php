@@ -106,7 +106,7 @@ delete_metadata( 'user', 0, 'mgoms_orders_views', '', true );
 // Operations log (own table) and the plugin's markers in orders (tracking numbers and notes stay).
 // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.SlowDBQuery -- removing the plugin's own data, once.
 $wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'mgoms_orders_log' ) );
-$mgoms_orders_metas = array( '_mgoms_orders_paid_event', '_mgoms_orders_tracking_seen', '_mgoms_orders_packed', '_mgoms_orders_status_before_delete', '_mgoms_orders_delivered_seen', '_mgoms_orders_stale_done' );
+$mgoms_orders_metas = array( '_mgoms_orders_paid_event', '_mgoms_orders_tracking_seen', '_mgoms_orders_packed', '_mgoms_orders_status_before_delete', '_mgoms_orders_delivered_seen', '_mgoms_orders_stale_done', '_mgoms_orders_packing_lock', '_mgoms_orders_customer_before' );
 $mgoms_orders_hpos  = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->prefix . 'wc_orders_meta' ) );
 foreach ( $mgoms_orders_metas as $mgoms_orders_meta ) {
 	$wpdb->delete( $wpdb->postmeta, array( 'meta_key' => $mgoms_orders_meta ) );

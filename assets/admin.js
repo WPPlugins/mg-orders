@@ -26,7 +26,9 @@
 			.then(function (r) { return r.json(); })
 			.then(function (r) {
 				if (!r || !r.success) {
-					throw new Error(r && r.data && r.data.message ? r.data.message : T.error);
+					var err = new Error(r && r.data && r.data.message ? r.data.message : T.error);
+					err.code = r && r.data && r.data.code ? r.data.code : '';
+					throw err;
 				}
 				return r.data;
 			});
@@ -197,6 +199,139 @@
 		}, []));
 	}
 
+	/**
+	 * A button with a confirmation on the page (never a dialog a scanner's Enter could answer): the first click shows what
+	 * will happen (preview from the server), the second click does it.
+	 */
+	/**
+	 * Two-click confirm on the page: the first click shows the preview from the server, the second does exactly what was
+	 * previewed (the data is taken once, at the preview). Any change in `watch` (the form) asks for a new preview.
+	 * After an error of the change itself the button stays off: the change may have been done (e.g. a refund at the
+	 * gateway with a lost answer), so the order is checked before trying again.
+	 */
+	function confirmButton(label, build, preview, describe, run, done, watch) {
+		var wrap = el('span', { class: 'mgoms-orders-confirm' });
+		var btn = el('button', { type: 'button', class: 'button', text: label });
+		var msg = el('span', { class: 'mgoms-orders-confirm-msg', role: 'status' });
+		var armed = false;
+		var snap = null;
+		var disarm = function () {
+			armed = false;
+			snap = null;
+			btn.textContent = label;
+			btn.className = 'button';
+			msg.textContent = '';
+		};
+		if (watch) {
+			watch.addEventListener('input', disarm);
+			watch.addEventListener('change', disarm);
+		}
+		btn.addEventListener('click', function () {
+			btn.disabled = true;
+			if (!armed) {
+				var data = build();
+				preview(data).then(function (p) {
+					armed = true;
+					snap = data;
+					msg.textContent = describe(p);
+					btn.textContent = T.confirm;
+					btn.className = 'button button-primary';
+					btn.disabled = false;
+				}).catch(function (e) { msg.textContent = e.message; btn.disabled = false; });
+				return;
+			}
+			run(snap).then(done).catch(function (e) {
+				disarm();
+				msg.textContent = e.message + ' ' + T.checkFirst;
+				btn.disabled = true;
+				changed = true;
+			});
+		});
+		wrap.appendChild(btn);
+		wrap.appendChild(msg);
+		return wrap;
+	}
+
+	/** Name of a customer field for previews: "Billing · City", "Account". */
+	function fieldName(f) {
+		if (f === 'customer_user') { return T.account; }
+		var labels = D.addressFields || {};
+		var m = /^(billing|shipping)_(.+)$/.exec(f);
+		return m ? (m[1] === 'billing' ? T.billing : T.shipping) + ' · ' + (labels[m[2]] || m[2]) : f;
+	}
+
+	/** Refund form in the quick view: preview first, then the refund (the amount is always counted on the server). */
+	function refundForm(o, r, box) {
+		box.textContent = '';
+		var qtys = {};
+		var rows = r.lines.map(function (l) {
+			var q = el('input', { type: 'number', min: '0', max: String(l.left), step: '1', value: '0', class: 'small-text', 'aria-label': T.qty + ': ' + l.name });
+			qtys[l.item_id] = q;
+			if (!l.left) { q.disabled = true; }
+			return el('tr', {}, [el('td', {}, [q, ' / ' + l.left]), el('td', {}, [l.name, el('small', { text: l.price })])]);
+		});
+		var ship = el('input', { type: 'checkbox' });
+		var extra = el('input', { type: 'text', inputmode: 'decimal', value: '', placeholder: '0', class: 'small-text', 'aria-label': T.refundExtra });
+		var reason = el('input', { type: 'text', maxlength: '200', placeholder: T.refundReason, 'aria-label': T.refundReason });
+		var restock = el('input', { type: 'checkbox', checked: 'checked' });
+		var viaGateway = el('input', { type: 'checkbox' });
+		if (r.gateway) { viaGateway.checked = true; }
+		var data = function () {
+			var q = {};
+			Object.keys(qtys).forEach(function (k) { if (parseFloat(qtys[k].value) > 0) { q[k] = parseFloat(qtys[k].value); } });
+			return JSON.stringify({ qty: q, shipping: ship.checked ? 1 : 0, extra: extra.value, reason: reason.value, restock: restock.checked ? 1 : 0, gateway: viaGateway.checked ? 1 : 0 });
+		};
+		box.appendChild(el('table', { class: 'mgoms-orders-items' }, [el('tbody', {}, rows)]));
+		box.appendChild(el('label', { class: 'mgoms-orders-check' }, [ship, ' ' + T.refundShipping + ' (' + r.shipping + ')']));
+		box.appendChild(el('p', {}, [T.refundExtra + ' ', extra]));
+		box.appendChild(el('p', {}, [reason]));
+		box.appendChild(el('label', { class: 'mgoms-orders-check' }, [restock, ' ' + T.restock]));
+		if (r.gateway) { box.appendChild(el('label', { class: 'mgoms-orders-check' }, [viaGateway, ' ' + fmt(T.refundGateway, r.gateway)])); } else { box.appendChild(el('p', { class: 'mgoms-orders-admin-muted', text: T.refundManualOnly })); }
+		box.appendChild(el('p', { class: 'mgoms-orders-admin-muted', text: T.refundRemaining + ': ' + r.remaining }));
+		box.appendChild(confirmButton(T.refundPreview, data, function (d) { return post('refund', { id: o.id, data: d, dry_run: 1 }); }, function (p) {
+			return fmt(p.gateway ? T.refundConfirmGateway : T.refundConfirmManual, p.amount_text) + (p.restock ? ' ' + T.refundRestockNote : '') + (p.emails && p.emails.length ? ' ' + fmt(T.refundEmail, p.emails.join(', ')) : '');
+		}, function (d) { return post('refund', { id: o.id, data: d }); }, function (p) { changed = true; toast(fmt(T.refundDone, p.amount_text)); openView(o.id); }, box));
+		if (r.refunds.length) {
+			box.appendChild(el('h4', { text: T.refunds }));
+			box.appendChild(el('ul', { class: 'mgoms-orders-notes' }, r.refunds.map(function (f) { return el('li', {}, [el('p', { text: f.amount + (f.reason ? ' · ' + f.reason : '') }), el('small', { text: f.date + (f.by ? ' · ' + f.by : '') })]); })));
+		}
+	}
+
+	/** Customer data and addresses form: preview of the changed fields, then the change; the last change can be undone. */
+	function customerForm(o, c, box) {
+		box.textContent = '';
+		var inputs = { billing: {}, shipping: {} };
+		var labels = D.addressFields || {};
+		['billing', 'shipping'].forEach(function (type) {
+			box.appendChild(el('h4', { text: type === 'billing' ? T.billing : T.shipping }));
+			var grid = el('div', { class: 'mgoms-orders-form-grid' });
+			Object.keys(c[type]).forEach(function (f) {
+				var i = el('input', { type: f === 'email' ? 'email' : 'text', value: c[type][f] });
+				inputs[type][f] = i;
+				grid.appendChild(el('label', {}, [el('span', { text: labels[f] || f }), i]));
+			});
+			box.appendChild(grid);
+		});
+		var account = el('input', { type: 'email', value: c.account, placeholder: T.accountHint });
+		box.appendChild(el('label', { class: 'mgoms-orders-form-grid' }, [el('span', { text: T.account }), account]));
+		var data = function () {
+			var out = { billing: {}, shipping: {}, account: account.value };
+			['billing', 'shipping'].forEach(function (t) { Object.keys(inputs[t]).forEach(function (f) { out[t][f] = inputs[t][f].value; }); });
+			return JSON.stringify(out);
+		};
+		var describeChanges = function (p) {
+			var text = p.changes.length ? fmt(T.customerChanges, p.changes.map(function (x) { return fieldName(x.field) + ': ' + (x.before || '—') + ' → ' + (x.after || '—'); }).join('; ')) : T.customerNoChanges;
+			return text + (p.skipped && p.skipped.length ? ' ' + fmt(T.undoSkipped, p.skipped.map(fieldName).join(', ')) : '');
+		};
+		var form = el('div');
+		box.appendChild(form);
+		while (box.firstChild !== form) { form.appendChild(box.firstChild); }
+		box.appendChild(confirmButton(T.customerPreview, data, function (d) { return post('customer_save', { id: o.id, data: d, dry_run: 1 }); }, describeChanges, function (d) { return post('customer_save', { id: o.id, data: d }); }, function () { changed = true; toast(T.saved); openView(o.id); }, form));
+		if (c.undo) {
+			box.appendChild(el('p', {}, [confirmButton(T.customerUndo, function () { return null; }, function () { return post('customer_undo', { id: o.id, dry_run: 1 }); }, describeChanges, function () { return post('customer_undo', { id: o.id }); }, function () { changed = true; toast(T.saved); openView(o.id); })]));
+		}
+	}
+
 	function renderView(o) {
 		drawer.textContent = '';
 		var head = el('header', { class: 'mgoms-orders-drawer-head' }, [
@@ -248,17 +383,76 @@
 
 		/* customer */
 		var contact = [o.customer, o.email, o.phone].filter(Boolean);
-		drawer.appendChild(section(T.customer, [
+		var custBox = el('div');
+		var custEdit = el('button', { type: 'button', class: 'button-link', text: T.customerEdit });
+		custEdit.addEventListener('click', function () {
+			custEdit.disabled = true;
+			post('customer', { id: o.id }).then(function (c) { custEdit.hidden = true; custShow.hidden = true; customerForm(o, c, custBox); }).catch(function (e) { custEdit.disabled = false; window.alert(e.message); });
+		});
+		var custShow = el('div', {}, [
 			lines(contact),
 			el('h4', { text: T.billing }), lines(o.billing),
-			el('h4', { text: T.shipping }), o.shipping.length ? lines(o.shipping) : el('p', { text: T.sameAddress }),
+			el('h4', { text: T.shipping }), o.shipping.length ? lines(o.shipping) : el('p', { text: T.sameAddress })
+		]);
+		drawer.appendChild(section(T.customer, [
+			custEdit,
+			custBox,
+			custShow,
 			o.note ? el('h4', { text: T.customerNote }) : null,
 			o.note ? el('p', { class: 'mgoms-orders-customer-note', text: o.note }) : null
 		]));
-		drawer.appendChild(section(T.payment + ' · ' + T.delivery, [
+		/* payment: transaction, payment link of an unpaid order (like the WooCommerce order screen) */
+		var pay = o.payment_info || {};
+		var payParts = [
 			el('p', { text: (o.payment || '—') + ' (' + (o.paid ? T.paid : T.notPaid) + ')' }),
+			pay.transaction_id ? el('p', { class: 'mgoms-orders-admin-muted', text: T.transaction + ': ' + pay.transaction_id }) : null,
 			el('p', { text: o.methods.join(', ') || '—' })
-		]));
+		];
+		if (pay.pay_url) {
+			var payInput = el('input', { type: 'text', readonly: 'readonly', value: pay.pay_url, 'aria-label': T.payLink });
+			var copyBtn = el('button', { type: 'button', class: 'button', text: T.copy });
+			copyBtn.addEventListener('click', function () {
+				payInput.select();
+				try { (navigator.clipboard ? navigator.clipboard.writeText(pay.pay_url) : Promise.reject()).then(function () { toast(T.copied); }).catch(function () { document.execCommand('copy'); toast(T.copied); }); } catch (e) { /* the link stays selected */ }
+			});
+			payParts.push(el('h4', { text: T.payLink }), el('div', { class: 'mgoms-orders-drawer-row' }, [payInput, copyBtn]));
+			if (o.actions && o.actions.send_order_details) {
+				payParts.push(confirmButton(T.paySend, function () { return 'send_order_details'; }, function (a) { return post('order_action', { id: o.id, order_action: a, dry_run: 1 }); }, function (p) { return fmt(T.actionConfirm, p.label, p.recipient || '—'); }, function (a) { return post('order_action', { id: o.id, order_action: a }); }, function () { toast(T.saved); openView(o.id); }));
+			}
+		}
+		if (o.refunded) { payParts.push(el('p', { class: 'mgoms-orders-tag is-warn', text: T.refunded + ': ' + o.refunded })); }
+		drawer.appendChild(section(T.payment + ' · ' + T.delivery, payParts));
+
+		/* refund: products and quantities, shipping, an amount; through the gateway or by hand; back on stock */
+		var refundBox = el('div');
+		var refundOpen = el('button', { type: 'button', class: 'button', text: T.refundStart });
+		refundOpen.addEventListener('click', function () {
+			refundOpen.disabled = true;
+			post('refund_info', { id: o.id }).then(function (r) { refundOpen.hidden = true; refundForm(o, r, refundBox); }).catch(function (e) { refundOpen.disabled = false; window.alert(e.message); });
+		});
+		if (o.can_refund) { drawer.appendChild(section(T.refund, [refundOpen, refundBox])); }
+
+		/* order actions of WooCommerce and other plugins (e-mails again, download permissions) */
+		var actKeys = Object.keys(o.actions || {});
+		if (actKeys.length) {
+			var actSel = el('select', { 'aria-label': T.orderActions }, actKeys.map(function (k) { return el('option', { value: k, text: o.actions[k] }); }));
+			var actRow = el('div', { class: 'mgoms-orders-drawer-row' }, [actSel]);
+			actRow.appendChild(confirmButton(T.run, function () { return actSel.value; }, function (a) { return post('order_action', { id: o.id, order_action: a, dry_run: 1 }); }, function (p) { return p.recipient ? fmt(T.actionConfirm, p.label, p.recipient) : fmt(T.actionConfirmNoMail, p.label); }, function (a) { return post('order_action', { id: o.id, order_action: a }); }, function () { toast(T.saved); openView(o.id); }, actRow));
+			drawer.appendChild(section(T.orderActions, [actRow]));
+		}
+
+
+		/* packing assistant: who packs the order now, who packed it and how long it took */
+		var pk = o.packing || {};
+		if (pk.lock || pk.last) {
+			var pkLines = [];
+			if (pk.lock) { pkLines.push(el('p', { class: 'mgoms-orders-tag is-lock', text: pk.lock.mine ? fmt(T.packMine, pk.lock.time) : fmt(T.packBy, pk.lock.name, pk.lock.time) })); }
+			if (pk.last) {
+				var secs = pk.last.seconds === null || pk.last.seconds === undefined ? '' : Math.floor(pk.last.seconds / 60) + ':' + ('0' + (pk.last.seconds % 60)).slice(-2);
+				pkLines.push(el('p', { text: fmt(T.packedBy, pk.last.user, secs || '–', [pk.last.date, pk.last.station].filter(Boolean).join(', ')) }));
+			}
+			drawer.appendChild(section(T.packing, pkLines));
+		}
 
 		/* shipments of shipping plugins (Furgonetka, InPost, Apaczka…) and "Ship in …" links */
 		if ((o.shipments && o.shipments.length) || (o.send && o.send.length)) {
@@ -271,12 +465,21 @@
 				]);
 			});
 			var sendBtns = (o.send || []).map(function (l) {
-				return el('a', { class: 'button', href: l.url, text: T.shipIn.replace('%s', l.label) });
+				if (l.disabled) {
+					return el('span', { class: 'button mgoms-orders-send is-disabled', 'aria-disabled': 'true', title: l.hint || '', text: l.text || T.shipIn.replace('%s', l.label) });
+				}
+				var b = el('a', { class: 'button mgoms-orders-send' + (l.color ? ' has-color' : ''), href: l.url, text: l.text || T.shipIn.replace('%s', l.label) });
+				if (l.color) {
+					b.style.setProperty('--mgoms-orders-send-bg', l.color);
+					b.style.setProperty('--mgoms-orders-send-fg', l.text_color || '#1d2327');
+				}
+				if (l.hint) { b.title = l.hint; }
+				return b;
 			});
 			drawer.appendChild(section(T.shipments, [
 				shipList.length ? el('ul', { class: 'mgoms-orders-shipments' }, shipList) : null,
 				sendBtns.length ? el('p', { class: 'mgoms-orders-drawer-row' }, sendBtns) : null,
-				sendBtns.length ? el('p', { class: 'mgoms-orders-admin-muted', text: T.shipHint }) : null
+				(o.send || []).some(function (l) { return !l.disabled; }) ? el('p', { class: 'mgoms-orders-admin-muted', text: T.shipHint }) : null
 			]));
 		}
 
@@ -385,7 +588,7 @@
 		});
 	}
 
-	/* ---------------------------------------------------------------- packing with a barcode scanner */
+	/* ---------------------------------------------------------------- packing assistant (barcode scanner) */
 
 	var pack = document.querySelector('[data-mgoms-orders-pack]');
 	if (pack) {
@@ -393,9 +596,34 @@
 		var refInput = pack.querySelector('[data-mgoms-orders-pack-ref]');
 		var statusSel = pack.querySelector('[data-mgoms-orders-pack-status]');
 		var packBox = pack.querySelector('[data-mgoms-orders-pack-order]');
-		var nextBox = pack.querySelector('[data-mgoms-orders-pack-next]');
+		var listBox = pack.querySelector('[data-mgoms-orders-pack-list]');
+		var countBox = pack.querySelector('[data-mgoms-orders-pack-count]');
+		var nextBtn = pack.querySelector('[data-mgoms-orders-pack-nextbtn]');
+		var shipSel = pack.querySelector('[data-mgoms-orders-pack-shipping]');
+		var stationIn = pack.querySelector('[data-mgoms-orders-pack-station]');
+		var autoNext = pack.querySelector('[data-mgoms-orders-pack-autonext]');
+		var bottom = pack.querySelector('[data-mgoms-orders-pack-bottom]');
+		var commands = D.commands || {};
 		var cur = null;
 		var audio = null;
+		var lastTouch = 0;
+		var qty = 0;
+
+		// Screen settings of this computer (station name, next order, packed to the bottom); nothing important is kept here.
+		var store = function (key, value) {
+			try {
+				if (value === undefined) { return window.localStorage.getItem('mgomsOrdersPack.' + key); }
+				window.localStorage.setItem('mgomsOrdersPack.' + key, value);
+			} catch (e) { /* private mode: the screen works without remembering */ }
+			return null;
+		};
+		stationIn.value = store('station') || '';
+		autoNext.checked = store('next') === '1';
+		bottom.checked = store('bottom') === '1';
+		stationIn.addEventListener('change', function () { store('station', stationIn.value.trim()); });
+		autoNext.addEventListener('change', function () { store('next', autoNext.checked ? '1' : '0'); });
+		bottom.addEventListener('change', function () { store('bottom', bottom.checked ? '1' : '0'); if (cur) { refresh(); } });
+		var station = function () { return stationIn.value.trim(); };
 
 		// Short sound: high = good scan, low = wrong product (the packer looks at the parcel, not at the screen).
 		var beep = function (ok) {
@@ -419,103 +647,190 @@
 		};
 		var num = function (n) { return String(Math.round(n * 1000) / 1000); };
 
+		var queueReq = 0;
+		var renderQueue = function (rows) {
+			rows = rows.filter(function (r) { return !r.packed; }); // Packed with the status kept: not waiting any more.
+			listBox.textContent = '';
+			countBox.textContent = rows.length ? '(' + rows.length + ')' : '';
+			if (!rows.length) { listBox.appendChild(el('li', { class: 'is-empty', text: T.packEmpty })); return; }
+			rows.forEach(function (r) {
+				var other = r.lock && !r.lock.mine;
+				listBox.appendChild(el('li', { class: 'mgoms-orders-pack-q' + (r.overdue ? ' is-overdue' : '') + (other ? ' is-locked' : '') + (cur && cur.order.id === r.id ? ' is-current' : '') }, [
+					el('button', { type: 'button', class: 'button-link', 'data-mgoms-orders-pack-open': String(r.id) }, [el('strong', { text: '#' + r.number }), ' ' + (r.customer || '')]),
+					el('small', { text: [r.shipping, r.overdue ? T.overdue : ''].filter(Boolean).join(' · ') }),
+					r.lock ? el('small', { class: 'mgoms-orders-pack-q-lock', text: r.lock.mine ? fmt(T.packMine, r.lock.time) : fmt(T.packBy, r.lock.name, r.lock.time) }) : null
+				]));
+			});
+		};
+		var loadQueue = function () {
+			var req = ++queueReq; // Only the newest answer is drawn (filter changes, refresh every minute).
+			return post('pack_queue', { shipping: shipSel.value }).then(function (rows) { if (req === queueReq) { renderQueue(rows); } }).catch(function () { /* the queue comes back with the next refresh */ });
+		};
+
 		var refresh = function () {
 			var need = 0;
 			var done = 0;
 			cur.rows.forEach(function (r) {
-				var have = r.scanned + r.manual;
+				var have = r.item.virtual ? r.item.qty : r.scanned + r.manual;
 				need += r.item.qty;
 				done += have;
 				r.count.textContent = num(have) + ' / ' + num(r.item.qty);
 				r.tr.classList.toggle('is-done', have >= r.item.qty);
-				r.minus.disabled = have <= 0;
-				r.plus.disabled = have >= r.item.qty;
+				r.minus.disabled = r.item.virtual || have <= 0;
+				r.plus.disabled = r.item.virtual || have >= r.item.qty;
 			});
+			if (bottom.checked) {
+				cur.rows.filter(function (r) { return !r.tr.classList.contains('is-done'); }).concat(cur.rows.filter(function (r) { return r.tr.classList.contains('is-done'); }))
+					.forEach(function (r) { cur.tbody.appendChild(r.tr); });
+			} else {
+				cur.rows.forEach(function (r) { cur.tbody.appendChild(r.tr); });
+			}
 			cur.progress.textContent = fmt(T.packProgress, num(done), num(need));
+			cur.bar.style.width = (need ? Math.round(100 * done / need) : 0) + '%';
+			cur.bar.parentNode.setAttribute('aria-valuenow', String(need ? Math.round(100 * done / need) : 0));
 			cur.finish.disabled = done < need;
 			if (done >= need && need > 0) { cur.say(T.packAllDone, 'ok'); }
 		};
 
+		// Keeps the "being packed by" marker alive while the packer scans (at most once a minute).
+		var touch = function () {
+			if (!cur || Date.now() - lastTouch < 55000) { return; }
+			lastTouch = Date.now();
+			post('pack_touch', { id: cur.order.id }).catch(function () { /* the next scan tries again */ });
+		};
+
+		var command = function (name) {
+			qty = 0;
+			if ('next' === name) { goNext(); return; }
+			if (!cur) { return; }
+			if ('stop' === name) { stopOrder(); return; }
+			if ('finish' === name) { if (cur.finish.disabled) { beep(false); cur.say(cur.progress.textContent, 'error'); } else { cur.finish.click(); } return; }
+			if ('label' === name) {
+				var l = (cur.order.send || []).filter(function (x) { return !x.disabled && x.url; })[0];
+				if (l) { window.open(l.url, '_blank', 'noopener'); } else { beep(false); cur.say(T.packLabelNone, 'error'); }
+			}
+		};
+
 		var scan = function (code) {
-			var c = norm(code);
+			var raw = String(code || '').trim();
+			var c = norm(raw);
 			if (!c || !cur) { return; }
-			var hits = cur.rows.filter(function (r) { return r.item.codes.indexOf(c) !== -1; });
-			if (!hits.length) { beep(false); cur.say(fmt(T.scanUnknown, code), 'error'); return; }
+			if (commands[raw.toUpperCase()]) { command(commands[raw.toUpperCase()]); return; }
+			var hits = cur.rows.filter(function (r) { return !r.item.virtual && r.item.codes.indexOf(c) !== -1; });
+			// A short number that is not a product code is a quantity for the next scan.
+			if (!hits.length && /^\d{1,3}$/.test(raw) && parseInt(raw, 10) > 0) {
+				qty = parseInt(raw, 10);
+				cur.say(fmt(T.packQty, qty), 'info');
+				return;
+			}
+			if (!hits.length) { qty = 0; beep(false); cur.say(fmt(T.scanUnknown, raw), 'error'); return; }
 			var r = hits.filter(function (x) { return x.scanned + x.manual < x.item.qty; })[0];
-			if (!r) { beep(false); cur.say(fmt(T.scanTooMany, hits[0].item.name), 'error'); return; }
-			r.scanned += 1;
+			if (!r) { qty = 0; beep(false); cur.say(fmt(T.scanTooMany, hits[0].item.name), 'error'); return; }
+			var n = qty || 1;
+			var left = r.item.qty - r.scanned - r.manual;
+			qty = 0;
+			if (n > left) { beep(false); cur.say(fmt(T.packQtyTooMany, num(left), r.item.name), 'error'); return; }
+			r.scanned += n;
+			if (n > 1) { r.entered += n; }
 			beep(true);
-			cur.say(fmt(T.scanOk, r.item.name), 'ok');
+			cur.say(fmt(T.scanOk, (n > 1 ? n + ' × ' : '') + r.item.name), 'ok');
 			r.tr.classList.add('is-hit');
 			window.setTimeout(function () { r.tr.classList.remove('is-hit'); }, 500);
 			refresh();
+			touch();
 		};
 
 		var closeOrder = function () {
 			cur = null;
+			qty = 0;
 			packBox.hidden = true;
 			packBox.textContent = '';
-			if (nextBox) { nextBox.hidden = false; }
 			refInput.value = '';
 			refInput.focus();
+			loadQueue();
+		};
+
+		var stopOrder = function () {
+			if (!cur) { return; }
+			var id = cur.order.id;
+			post('pack_stop', { id: id }).catch(function () { /* the marker ends by itself after 30 minutes */ }).then(closeOrder);
 		};
 
 		var renderOrder = function (o) {
 			packBox.textContent = '';
+			qty = 0;
+			lastTouch = Date.now();
 			var msg = el('p', { class: 'mgoms-orders-pack-msg', role: 'alert' });
 			var input = el('input', { type: 'text', class: 'mgoms-orders-pack-scan', autocomplete: 'off', placeholder: T.scanHere, 'aria-label': T.scanHere });
 			var rows = [];
 			var tbody = el('tbody');
+			var hasLoc = o.items.some(function (it) { return !!it.location; }); // Without MG Magazyn: no location column.
 			o.items.forEach(function (it) {
-				var r = { item: it, scanned: 0, manual: 0 };
+				var r = { item: it, scanned: 0, manual: 0, entered: 0 };
 				r.count = el('strong', { class: 'mgoms-orders-pack-count' });
 				r.minus = el('button', { type: 'button', class: 'button', 'aria-label': T.packMinus, title: T.packMinus, text: '−' });
 				r.plus = el('button', { type: 'button', class: 'button', 'aria-label': T.packPlus, title: T.packPlus, text: '+' });
 				r.minus.addEventListener('click', function () {
-					if (r.manual > 0) { r.manual -= 1; } else if (r.scanned > 0) { r.scanned -= 1; }
+					qty = 0;
+					if (r.manual > 0) { r.manual -= 1; } else if (r.scanned > 0) { r.scanned -= 1; r.entered = Math.min(r.entered, r.scanned); }
 					refresh();
+					touch();
 					input.focus();
 				});
 				r.plus.addEventListener('click', function () {
+					qty = 0;
 					if (r.scanned + r.manual < r.item.qty) { r.manual += 1; }
 					refresh();
+					touch();
 					input.focus();
 				});
-				var codes = [it.location ? T.location + ': ' + it.location : '', it.sku ? 'SKU ' + it.sku : '', it.ean ? 'EAN ' + it.ean : ''].filter(Boolean).join(' · ');
-				r.tr = el('tr', {}, [
+				var codes = [it.sku ? 'SKU ' + it.sku : '', it.ean ? 'EAN ' + it.ean : ''].filter(Boolean).join(' · ');
+				r.tr = el('tr', { class: it.virtual ? 'is-virtual' : '' }, [
 					el('td', { class: 'mgoms-orders-pack-img' }, [it.image ? el('img', { src: it.image, alt: '', loading: 'lazy' }) : null]),
-					el('td', {}, [it.name, el('small', { text: codes || T.packNoCode })]),
+					el('td', {}, [it.name, el('small', { text: it.virtual ? T.packNoShip : (codes || T.packNoCode) })]),
+					hasLoc ? el('td', {}, [it.location ? el('span', { class: 'mgoms-orders-pack-loc', text: it.location }) : null]) : null,
 					el('td', { class: 'mgoms-orders-num' }, [r.count]),
 					el('td', { class: 'mgoms-orders-pack-buttons' }, [r.minus, ' ', r.plus])
 				]);
-				tbody.appendChild(r.tr);
 				rows.push(r);
 			});
 			var finish = el('button', { type: 'button', class: 'button button-primary button-hero', text: T.packFinish });
 			var slip = el('button', { type: 'button', class: 'button', text: T.slipOne });
-			var back = el('button', { type: 'button', class: 'button', text: T.packCancel });
+			var stop = el('button', { type: 'button', class: 'button', text: T.packStop });
 			var progress = el('strong', { class: 'mgoms-orders-pack-progress' });
+			var bar = el('span');
 			cur = {
 				order: o,
 				rows: rows,
+				tbody: tbody,
 				finish: finish,
 				progress: progress,
+				bar: bar,
 				say: function (text, kind) { msg.textContent = text; msg.className = 'mgoms-orders-pack-msg is-' + kind; }
 			};
 			packBox.appendChild(el('header', { class: 'mgoms-orders-pack-head' }, [
 				el('h3', { text: T.order + ' #' + o.number }),
 				el('span', { class: 'mgoms-orders-status', text: D.statuses[o.status] || o.status }),
+				o.lock ? el('span', { class: 'mgoms-orders-tag is-lock', text: fmt(T.packMine, o.lock.time) }) : null,
 				el('p', { text: [o.customer, o.methods.join(', ')].filter(Boolean).join(' · ') })
 			]));
 			if (o.packed) { packBox.appendChild(el('p', { class: 'mgoms-orders-pack-msg is-warn', text: fmt(T.packedBefore, o.packed.date, o.packed.user) })); }
 			if (o.note) { packBox.appendChild(el('p', { class: 'mgoms-orders-customer-note' }, [el('strong', { text: T.customerNote + ': ' }), o.note])); }
+			packBox.appendChild(el('p', { class: 'mgoms-orders-pack-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': T.packing }, [bar]));
 			packBox.appendChild(input);
 			packBox.appendChild(msg);
 			packBox.appendChild(el('table', { class: 'mgoms-orders-queue-table mgoms-orders-pack-items' }, [
-				el('thead', {}, [el('tr', {}, [el('th'), el('th', { text: T.products }), el('th', { class: 'mgoms-orders-num', text: T.qty }), el('th')])]),
+				el('thead', {}, [el('tr', {}, [el('th'), el('th', { text: T.products }), hasLoc ? el('th', { text: T.location }) : null, el('th', { class: 'mgoms-orders-num', text: T.qty }), el('th')])]),
 				tbody
 			]));
-			packBox.appendChild(el('p', { class: 'mgoms-orders-pack-foot' }, [progress, ' ', finish, ' ', slip, ' ', back]));
+			var sendBtns = (o.send || []).map(function (l) {
+				if (l.disabled) { return el('span', { class: 'button mgoms-orders-send is-disabled', 'aria-disabled': 'true', title: l.hint || '', text: l.text }); }
+				var b = el('a', { class: 'button mgoms-orders-send' + (l.color ? ' has-color' : ''), href: l.url, target: '_blank', rel: 'noopener', text: l.text });
+				if (l.color) { b.style.setProperty('--mgoms-orders-send-bg', l.color); b.style.setProperty('--mgoms-orders-send-fg', l.text_color || '#1d2327'); }
+				if (l.hint) { b.title = l.hint; }
+				return b;
+			});
+			packBox.appendChild(el('p', { class: 'mgoms-orders-pack-foot' }, [progress, ' ', finish, ' ', slip, ' ', stop].concat(sendBtns.length ? [' '].concat(sendBtns) : [])));
 
 			input.addEventListener('keydown', function (e) {
 				if (e.key !== 'Enter') { return; }
@@ -527,51 +842,99 @@
 				if (!e.target.closest('button, a, input, select, textarea')) { input.focus(); } // A scan must never land elsewhere.
 			};
 			slip.addEventListener('click', function () { openSlips([o.id]); input.focus(); });
-			back.addEventListener('click', closeOrder);
+			stop.addEventListener('click', stopOrder);
 			finish.addEventListener('click', function () {
 				var counts = {};
-				rows.forEach(function (r) { counts[r.item.item_id] = { scanned: r.scanned, manual: r.manual }; });
+				rows.forEach(function (r) { if (!r.item.virtual) { counts[r.item.item_id] = { scanned: r.scanned, manual: r.manual, entered: r.entered }; } });
 				var status = statusSel ? statusSel.value : '';
 				var save = function () {
-					return post('pack_done', { id: o.id, status: status, expect: o.status, counts: JSON.stringify(counts) });
+					return post('pack_done', { id: o.id, status: status, expect: o.status, counts: JSON.stringify(counts), station: station() });
 				};
 				finish.disabled = true;
-				var run = status && status !== o.status
+				// E-mails to the customer are confirmed on the page with a second "Finish" (click or command card), never by a dialog
+				// a scanner's Enter could answer.
+				var run = status && status !== o.status && cur.confirmed !== status
 					? post('status', { id: o.id, status: status, dry_run: 1 }).then(function (r) {
 						var c = r.changes[0];
-						if (c && c.emails && c.emails.length && !window.confirm(fmt(T.confirmEmails, c.number, c.from_label, c.to_label, c.emails.join(', ')))) { return null; }
+						if (c && c.emails && c.emails.length) {
+							cur.confirmed = status;
+							beep(false);
+							cur.say(fmt(T.packEmails, c.emails.join(', ')), 'warn');
+							return null;
+						}
 						return save();
 					})
 					: save();
 				run.then(function (res) {
 					if (!res) { finish.disabled = false; return; }
-					toast(fmt(T.packedDone, res.number));
-					var li = nextBox && nextBox.querySelector('[data-mgoms-orders-pack-item="' + o.id + '"]');
-					if (li) { li.parentNode.removeChild(li); }
-					closeOrder();
+					toast(res.warning ? res.warning : fmt(T.packedDone, res.number));
+					if (autoNext.checked) { cur = null; goNext(); } else { closeOrder(); }
 				}).catch(function (e) { beep(false); if (cur) { cur.say(e.message, 'error'); } finish.disabled = false; });
 			});
-			if (nextBox) { nextBox.hidden = true; }
 			packBox.hidden = false;
 			refresh();
 			if (!o.packed && cur.finish.disabled) { cur.say(T.scanHere, 'info'); }
 			input.focus();
+			loadQueue();
 		};
 
-		var load = function (ref) {
-			if (!String(ref || '').trim()) { return; }
-			post('pack_load', { ref: ref }).then(renderOrder).catch(function (e) {
-				beep(false);
-				window.alert(e.message);
-				refInput.select();
+		// A started order is never left by accident: finish or stop it first; an untouched one is released before the next opens.
+		var leave = function (nextId) {
+			if (!cur || String(cur.order.id) === String(nextId || '')) { return Promise.resolve(true); }
+			var started = cur.rows.some(function (r) { return r.scanned + r.manual > 0; });
+			if (started) { beep(false); cur.say(T.packLeave, 'error'); return Promise.resolve(false); }
+			var id = cur.order.id;
+			return post('pack_stop', { id: id }).catch(function () { return null; }).then(function () { return true; });
+		};
+		var failed = function (e, data) {
+			beep(false);
+			var box = el('p', { class: 'mgoms-orders-pack-msg is-error', role: 'alert' }, [e.message]);
+			if (e.code === 'mgoms_orders_pack_locked' && D.canTake) {
+				var takeBtn = el('button', { type: 'button', class: 'button', text: T.packTake });
+				takeBtn.addEventListener('click', function () { box.remove(); openWith(Object.assign({}, data, { take: 1 })); });
+				box.appendChild(document.createTextNode(' '));
+				box.appendChild(takeBtn);
+			}
+			if (cur) { cur.say(e.message, 'error'); } else { packBox.hidden = false; packBox.textContent = ''; packBox.appendChild(box); }
+			refInput.select();
+			loadQueue();
+		};
+		var openWith = function (data) {
+			leave(data.id).then(function (ok) {
+				if (!ok) { return; }
+				post('pack_load', Object.assign({ station: station() }, data)).then(renderOrder).catch(function (e) { failed(e, data); });
 			});
 		};
-		findForm.addEventListener('submit', function (e) { e.preventDefault(); load(refInput.value); });
+		var open = function (ref) { if (String(ref || '').trim()) { openWith({ ref: ref }); } };
+		var openId = function (id) { openWith({ id: id }); };
+		var goNext = function () {
+			leave(null).then(function (ok) {
+				if (!ok) { return; }
+				post('pack_next', { shipping: shipSel.value, station: station() }).then(renderOrder).catch(function (e) {
+					beep(false);
+					if (cur) { cur.say(e.message, 'error'); } else { closeOrder(); toast(e.message); }
+				});
+			});
+		};
+		findForm.addEventListener('submit', function (e) {
+			e.preventDefault();
+			var v = refInput.value.trim();
+			if (commands[v.toUpperCase()]) { refInput.value = ''; command(commands[v.toUpperCase()]); return; }
+			open(v);
+		});
+		nextBtn.addEventListener('click', goNext);
+		shipSel.addEventListener('change', loadQueue);
 		pack.addEventListener('click', function (e) {
 			var b = e.target.closest && e.target.closest('[data-mgoms-orders-pack-open]');
-			if (b) { load(b.getAttribute('data-mgoms-orders-pack-open')); }
+			if (b) { openId(b.getAttribute('data-mgoms-orders-pack-open')); }
 		});
-		if (parseInt(pack.getAttribute('data-open'), 10)) { load(pack.getAttribute('data-open')); }
+		loadQueue();
+		window.setInterval(function () {
+			if (document.hidden) { return; }
+			loadQueue();
+			touch(); // The marker stays while the order is open, also when products are confirmed by hand.
+		}, 60000);
+		if (parseInt(pack.getAttribute('data-open'), 10)) { openId(pack.getAttribute('data-open')); }
 	}
 
 	/* ---------------------------------------------------------------- FAQ search */

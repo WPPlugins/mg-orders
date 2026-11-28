@@ -27,13 +27,14 @@ final class MGOMS_Orders_Admin {
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'admin_post_mgoms_orders_pick_list', array( __CLASS__, 'pick_list_page' ) );
 		add_action( 'admin_post_mgoms_orders_packing_slip', array( __CLASS__, 'packing_slip_page' ) );
+		add_action( 'admin_post_mgoms_orders_pack_cards', array( __CLASS__, 'pack_cards_page' ) );
 		add_action( 'admin_post_mgoms_orders_bulk', array( __CLASS__, 'bulk_action' ) );
 		add_action( 'admin_post_mgoms_orders_statuses', array( __CLASS__, 'statuses_action' ) );
 		add_action( 'admin_post_mgoms_orders_rules', array( __CLASS__, 'rules_action' ) );
 		add_action( 'admin_post_mgoms_orders_log_csv', array( __CLASS__, 'log_csv' ) );
 		add_action( 'admin_post_mgoms_orders_views', array( __CLASS__, 'views_action' ) );
 		add_action( 'admin_post_mgoms_orders_restore', array( __CLASS__, 'restore_action' ) );
-		foreach ( array( 'view', 'status', 'note', 'tracking', 'pack_load', 'pack_done' ) as $action ) {
+		foreach ( array( 'view', 'status', 'note', 'tracking', 'pack_load', 'pack_done', 'pack_next', 'pack_touch', 'pack_stop', 'pack_queue', 'refund_info', 'refund', 'order_action', 'customer', 'customer_save', 'customer_undo' ) as $action ) {
 			add_action( 'wp_ajax_mgoms_orders_' . $action, array( __CLASS__, 'ajax_' . $action ) );
 		}
 		add_filter( 'plugin_action_links_' . plugin_basename( MGOMS_ORDERS_FILE ), array( __CLASS__, 'action_links' ) );
@@ -110,6 +111,21 @@ final class MGOMS_Orders_Admin {
 			'pickUrl'   => wp_nonce_url( admin_url( 'admin-post.php?action=mgoms_orders_pick_list' ), 'mgoms_orders_pick_list' ),
 			'slipUrl'   => wp_nonce_url( admin_url( 'admin-post.php?action=mgoms_orders_packing_slip' ), 'mgoms_orders_packing_slip' ),
 			'packUrl'   => self::url( 'pack' ),
+			'canTake'   => current_user_can( 'manage_woocommerce' ),
+			'addressFields' => array(
+				'first_name' => __( 'First name', 'mg-orders' ),
+				'last_name' => __( 'Last name', 'mg-orders' ),
+				'company' => __( 'Company', 'mg-orders' ),
+				'address_1' => __( 'Address', 'mg-orders' ),
+				'address_2' => __( 'Address line 2', 'mg-orders' ),
+				'city' => __( 'City', 'mg-orders' ),
+				'postcode' => __( 'Postcode', 'mg-orders' ),
+				'country' => __( 'Country (code, e.g. PL)', 'mg-orders' ),
+				'state' => __( 'State / county', 'mg-orders' ),
+				'email' => __( 'Email', 'mg-orders' ),
+				'phone' => __( 'Phone', 'mg-orders' ),
+			),
+			'commands'  => MGOMS_Orders_Packing::COMMANDS,
 			'logUrl'    => self::url( 'log' ),
 			'statuses'  => wp_list_pluck( MGOMS_Orders_Statuses::all(), 'label' ),
 			'carriers'  => $carriers,
@@ -178,6 +194,70 @@ final class MGOMS_Orders_Admin {
 				'packedBefore'   => __( 'This order was already packed on %1$s (%2$s).', 'mg-orders' ),
 				/* translators: %s: order number */
 				'packedDone'     => __( 'Order #%s is packed.', 'mg-orders' ),
+				'packEmpty'      => __( 'No orders are waiting to be packed.', 'mg-orders' ),
+				'packTake'       => __( 'Take over', 'mg-orders' ),
+				'packStop'       => __( 'Stop', 'mg-orders' ),
+				/* translators: %s: time */
+				'packMine'       => __( 'You have been packing since %s', 'mg-orders' ),
+				/* translators: 1: person, 2: time */
+				'packBy'         => __( '%1$s has been packing since %2$s', 'mg-orders' ),
+				'packNoShip'     => __( 'no shipping: packed by itself', 'mg-orders' ),
+				/* translators: %s: quantity */
+				'packQty'        => __( 'Quantity %s: now scan the product.', 'mg-orders' ),
+				/* translators: 1: quantity left, 2: product name */
+				'packQtyTooMany' => __( 'Only %1$s more of %2$s are missing. Nothing was counted.', 'mg-orders' ),
+				'packLabelNone'  => __( 'No shipping plugin can make a label for this order.', 'mg-orders' ),
+				/* translators: 1: person, 2: minutes and seconds, 3: station */
+				'packedBy'       => __( 'Packed by %1$s in %2$s (%3$s)', 'mg-orders' ),
+				'packing'        => __( 'Packing', 'mg-orders' ),
+				'transaction' => __( 'Transaction', 'mg-orders' ),
+				'payLink' => __( 'Payment link', 'mg-orders' ),
+				'copy' => __( 'Copy', 'mg-orders' ),
+				'copied' => __( 'Copied.', 'mg-orders' ),
+				'paySend' => __( 'Send to the customer', 'mg-orders' ),
+				/* translators: 1: order action, 2: email recipients */
+				'actionConfirm' => __( '%1$s: the email goes to %2$s. Click again to confirm.', 'mg-orders' ),
+				/* translators: %s: order action */
+				'actionConfirmNoMail' => __( '%s. Click again to confirm.', 'mg-orders' ),
+				'refunded' => __( 'Refunded', 'mg-orders' ),
+				'refundStart' => __( 'Refund…', 'mg-orders' ),
+				'refund' => __( 'Refund', 'mg-orders' ),
+				'orderActions' => __( 'Order actions', 'mg-orders' ),
+				'run' => __( 'Run', 'mg-orders' ),
+				'confirm' => __( 'Confirm', 'mg-orders' ),
+				'refundExtra' => __( 'Extra amount', 'mg-orders' ),
+				'refundReason' => __( 'Reason (optional, the customer may see it)', 'mg-orders' ),
+				'refundShipping' => __( 'Refund the shipping', 'mg-orders' ),
+				'restock' => __( 'Put the products back on stock', 'mg-orders' ),
+				/* translators: %s: payment method */
+				'refundGateway' => __( 'Return the money through %s', 'mg-orders' ),
+				'refundManualOnly' => __( 'This payment method cannot return money by itself: it is a manual refund (you return the money yourself).', 'mg-orders' ),
+				'refundRemaining' => __( 'Can still be refunded', 'mg-orders' ),
+				'refundPreview' => __( 'Preview the refund', 'mg-orders' ),
+				/* translators: %s: amount */
+				'refundConfirmGateway' => __( 'Refund %s through the payment gateway: the money goes back to the customer and this cannot be taken back. Click again to confirm.', 'mg-orders' ),
+				/* translators: %s: amount */
+				'refundConfirmManual' => __( 'Manual refund of %s: WooCommerce records it, you return the money yourself. Click again to confirm.', 'mg-orders' ),
+				'refundRestockNote' => __( 'The products go back on stock.', 'mg-orders' ),
+				/* translators: %s: email name */
+				'refundEmail' => __( 'WooCommerce sends: %s.', 'mg-orders' ),
+				/* translators: %s: amount */
+				'refundDone' => __( 'Refunded %s.', 'mg-orders' ),
+				'refunds' => __( 'Refunds', 'mg-orders' ),
+				'customerEdit' => __( 'Edit customer data', 'mg-orders' ),
+				'accountHint' => __( 'email of a shop account (empty: guest)', 'mg-orders' ),
+				'account' => __( 'Customer account', 'mg-orders' ),
+				'customerPreview' => __( 'Preview the changes', 'mg-orders' ),
+				/* translators: %s: changed fields */
+				'customerChanges' => __( 'Changes: %s. Click again to save.', 'mg-orders' ),
+				'customerNoChanges' => __( 'Nothing changed.', 'mg-orders' ),
+				'customerUndo' => __( 'Undo the last change', 'mg-orders' ),
+				/* translators: %s: names of fields */
+				'undoSkipped' => __( 'Changed again in the meantime, these stay as they are: %s.', 'mg-orders' ),
+				'checkFirst' => __( 'Check the order before trying again.', 'mg-orders' ),
+				'packLeave'      => __( 'Finish or stop this order first.', 'mg-orders' ),
+				/* translators: %s: e-mail names */
+				'packEmails'     => __( 'WooCommerce will send the customer: %s. Finish again to confirm.', 'mg-orders' ),
 				'chooseOrders'   => __( 'Tick at least one order first.', 'mg-orders' ),
 				'overdue'        => __( 'Waiting too long', 'mg-orders' ),
 				'history'        => __( 'History', 'mg-orders' ),
@@ -220,7 +300,7 @@ final class MGOMS_Orders_Admin {
 
 	private static function ajax_result( $result ) {
 		if ( is_wp_error( $result ) ) {
-			wp_send_json_error( array( 'message' => $result->get_error_message() ) );
+			wp_send_json_error( array( 'message' => $result->get_error_message(), 'code' => $result->get_error_code() ) );
 		}
 		wp_send_json_success( $result );
 	}
@@ -269,9 +349,71 @@ final class MGOMS_Orders_Admin {
 		self::ajax_result( is_wp_error( $result ) ? $result : MGOMS_Orders_Service::details( $id ) );
 	}
 
+	/** Opens an order for packing by its number, ID or tracking number and puts the "being packed by" marker on it. */
 	public static function ajax_pack_load() {
 		self::ajax_guard();
-		self::ajax_result( MGOMS_Orders_Packing::load( sanitize_text_field( wp_unslash( $_POST['ref'] ?? '' ) ) ) );
+		$id    = absint( $_POST['id'] ?? 0 ); // From the queue: the order ID itself, no search (own numbering may differ).
+		$order = $id ? MGOMS_Orders_Service::order( $id ) : MGOMS_Orders_Packing::find_code( sanitize_text_field( wp_unslash( $_POST['ref'] ?? '' ) ) ); // Service::order() and find_code() check the capability too.
+		if ( is_wp_error( $order ) ) {
+			self::ajax_result( $order );
+		}
+		self::ajax_result( MGOMS_Orders_Packing::start( $order->get_id(), sanitize_text_field( wp_unslash( $_POST['station'] ?? '' ) ), ! empty( $_POST['take'] ) ) );
+	}
+
+	/** JSON object from the screen; every value is checked again in MGOMS_Orders_Actions. */
+	private static function json_post( $key ) {
+		$raw = json_decode( (string) wp_unslash( $_POST[ $key ] ?? '' ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput, WordPress.Security.NonceVerification.Missing -- JSON, sanitized field by field in MGOMS_Orders_Actions; nonce in ajax_guard().
+		return is_array( $raw ) ? $raw : array();
+	}
+
+	public static function ajax_refund_info() {
+		self::ajax_guard();
+		self::ajax_result( MGOMS_Orders_Actions::refund_info( absint( $_POST['id'] ?? 0 ) ) );
+	}
+
+	public static function ajax_refund() {
+		self::ajax_guard();
+		self::ajax_result( MGOMS_Orders_Actions::refund( absint( $_POST['id'] ?? 0 ), self::json_post( 'data' ), ! empty( $_POST['dry_run'] ) ) );
+	}
+
+	public static function ajax_order_action() {
+		self::ajax_guard();
+		self::ajax_result( MGOMS_Orders_Actions::run_action( absint( $_POST['id'] ?? 0 ), sanitize_title( wp_unslash( $_POST['order_action'] ?? '' ) ), ! empty( $_POST['dry_run'] ) ) );
+	}
+
+	public static function ajax_customer() {
+		self::ajax_guard();
+		self::ajax_result( MGOMS_Orders_Actions::customer( absint( $_POST['id'] ?? 0 ) ) );
+	}
+
+	public static function ajax_customer_save() {
+		self::ajax_guard();
+		self::ajax_result( MGOMS_Orders_Actions::update_customer( absint( $_POST['id'] ?? 0 ), self::json_post( 'data' ), ! empty( $_POST['dry_run'] ) ) );
+	}
+
+	public static function ajax_customer_undo() {
+		self::ajax_guard();
+		self::ajax_result( MGOMS_Orders_Actions::undo_customer( absint( $_POST['id'] ?? 0 ), ! empty( $_POST['dry_run'] ) ) );
+	}
+
+	public static function ajax_pack_next() {
+		self::ajax_guard();
+		self::ajax_result( MGOMS_Orders_Packing::next( array( 'shipping' => sanitize_text_field( wp_unslash( $_POST['shipping'] ?? '' ) ) ), sanitize_text_field( wp_unslash( $_POST['station'] ?? '' ) ) ) );
+	}
+
+	public static function ajax_pack_touch() {
+		self::ajax_guard();
+		self::ajax_result( MGOMS_Orders_Packing::touch( absint( $_POST['id'] ?? 0 ) ) );
+	}
+
+	public static function ajax_pack_stop() {
+		self::ajax_guard();
+		self::ajax_result( MGOMS_Orders_Packing::stop( absint( $_POST['id'] ?? 0 ) ) );
+	}
+
+	public static function ajax_pack_queue() {
+		self::ajax_guard();
+		self::ajax_result( MGOMS_Orders_Packing::queue( array( 'shipping' => sanitize_text_field( wp_unslash( $_POST['shipping'] ?? '' ) ) ) ) );
 	}
 
 	public static function ajax_pack_done() {
@@ -280,14 +422,15 @@ final class MGOMS_Orders_Admin {
 		$counts = array();
 		foreach ( is_array( $raw ) ? $raw : array() as $item_id => $c ) {
 			if ( is_array( $c ) ) {
-				$counts[ absint( $item_id ) ] = array( 'scanned' => (float) ( $c['scanned'] ?? 0 ), 'manual' => (float) ( $c['manual'] ?? 0 ) );
+				$counts[ absint( $item_id ) ] = array( 'scanned' => (float) ( $c['scanned'] ?? 0 ), 'manual' => (float) ( $c['manual'] ?? 0 ), 'entered' => (float) ( $c['entered'] ?? 0 ) );
 			}
 		}
 		self::ajax_result( MGOMS_Orders_Packing::done(
 			absint( $_POST['id'] ?? 0 ),
 			$counts,
 			sanitize_key( wp_unslash( $_POST['status'] ?? '' ) ),
-			sanitize_key( wp_unslash( $_POST['expect'] ?? '' ) )
+			sanitize_key( wp_unslash( $_POST['expect'] ?? '' ) ),
+			sanitize_text_field( wp_unslash( $_POST['station'] ?? '' ) )
 		) );
 	}
 
@@ -719,6 +862,11 @@ final class MGOMS_Orders_Admin {
 			$select( 'country', __( 'Shipping country', 'mg-orders' ), $countries );
 			$select( 'source', __( 'Source', 'mg-orders' ), MGOMS_Orders_Service::sources() );
 			$select( 'shipment', __( 'Shipment', 'mg-orders' ), array( 'yes' => __( 'Has a tracking number', 'mg-orders' ), 'no' => __( 'No tracking number yet', 'mg-orders' ) ) );
+			// Sales channels (MG OMS Center connector 1.3.0): only when a sales module reports one; otherwise the bar stays as before.
+			$channels = MGOMS_Orders_Service::channel_choices();
+			if ( $channels ) {
+				$select( 'channel', __( 'Channel', 'mg-orders' ), $channels );
+			}
 			?>
 			<div class="mgoms-orders-filter-buttons">
 				<button class="button button-primary"><?php esc_html_e( 'Filter', 'mg-orders' ); ?></button>
@@ -815,10 +963,67 @@ final class MGOMS_Orders_Admin {
 		exit;
 	}
 
-	/** Small pieces shared by the board and the list. */
+	/** "Being packed by …" marker of the packing assistant on the board and the list. */
+	private static function lock_tag( WC_Order $order ) {
+		$lock = MGOMS_Orders_Packing::lock_info( $order );
+		if ( ! $lock ) {
+			return;
+		}
+		printf(
+			'<span class="mgoms-orders-tag is-lock" title="%1$s"><span class="dashicons dashicons-lock" aria-hidden="true"></span> %2$s</span>',
+			/* translators: 1: person, 2: time */
+			esc_attr( sprintf( __( '%1$s has been packing since %2$s', 'mg-orders' ), $lock['name'], $lock['time'] ) ),
+			esc_html( '' !== $lock['name'] ? $lock['name'] : __( 'Somebody', 'mg-orders' ) )
+		);
+	}
+
+	/** Small pieces shared by the board and the list: the sales channel (when there is one) and the order source. */
 	private static function source_badge( WC_Order $order ) {
-		$via = $order->get_created_via();
-		printf( '<span class="mgoms-orders-source mgoms-orders-source-%s">%s</span>', esc_attr( sanitize_html_class( $via ? $via : 'unknown' ) ), esc_html( MGOMS_Orders_Service::source_label( $via ) ) );
+		$via     = $order->get_created_via();
+		$label   = MGOMS_Orders_Service::source_label( $via );
+		$channel = MGOMS_Orders_Service::order_channel( $order );
+		if ( $channel ) {
+			$title = '' !== $channel['account']
+				/* translators: 1: sales channel, 2: seller account in that channel */
+				? sprintf( __( 'Sales channel: %1$s, account %2$s', 'mg-orders' ), $channel['name'], $channel['account'] )
+				/* translators: %s: sales channel */
+				: sprintf( __( 'Sales channel: %s', 'mg-orders' ), $channel['name'] );
+			printf(
+				'<span class="mgoms-orders-channel%1$s" style="--mgoms-orders-channel: %2$s" title="%3$s">%4$s%5$s</span>',
+				'' !== $channel['icon'] ? ' has-icon' : '',
+				esc_attr( $channel['color'] ),
+				esc_attr( $title ),
+				'' !== $channel['icon'] ? '<img src="' . esc_url( $channel['icon'] ) . '" alt="" width="14" height="14">' : '',
+				esc_html( $channel['name'] )
+			);
+			// The source says the same as the channel (e.g. "Allegro"): one badge is enough.
+			if ( 0 === strcasecmp( $label, $channel['name'] ) ) {
+				return;
+			}
+		}
+		printf( '<span class="mgoms-orders-source mgoms-orders-source-%s">%s</span>', esc_attr( sanitize_html_class( $via ? $via : 'unknown' ) ), esc_html( $label ) );
+	}
+
+	/** "Ship" buttons of the active shipping plugins (e.g. yellow InPost, orange "Wysyłam z Allegro"), only for an order without a parcel. */
+	private static function send_buttons( WC_Order $order ) {
+		foreach ( MGOMS_Orders_Shipments::send_links( $order ) as $l ) {
+			if ( ! empty( $l['disabled'] ) ) {
+				printf(
+					'<span class="button button-small mgoms-orders-send is-disabled" aria-disabled="true" title="%1$s">%2$s</span> ',
+					esc_attr( $l['hint'] ),
+					esc_html( $l['text'] )
+				);
+				continue;
+			}
+			printf(
+				'<a class="button button-small mgoms-orders-send%1$s" href="%2$s"%3$s%4$s>%5$s</a> ',
+				$l['color'] ? ' has-color' : '',
+				esc_url( $l['url'] ),
+				$l['color'] ? ' style="--mgoms-orders-send-bg: ' . esc_attr( $l['color'] ) . '; --mgoms-orders-send-fg: ' . esc_attr( $l['text_color'] ) . '"' : '',
+				'' !== $l['hint'] ? ' title="' . esc_attr( $l['hint'] ) . '"' : '',
+				esc_html( $l['text'] )
+			);
+		}
 	}
 
 	private static function customer_name( WC_Order $order ) {
@@ -913,6 +1118,7 @@ final class MGOMS_Orders_Admin {
 			<div class="mgoms-orders-card-head">
 				<input type="checkbox" data-mgoms-orders-pick value="<?php echo (int) $order->get_id(); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: order number */ __( 'Tick order #%s', 'mg-orders' ), $order->get_order_number() ) ); ?>">
 				<a href="<?php echo esc_url( $order->get_edit_order_url() ); ?>" data-mgoms-orders-view="<?php echo (int) $order->get_id(); ?>" class="mgoms-orders-card-number">#<?php echo esc_html( $order->get_order_number() ); ?></a>
+				<?php self::lock_tag( $order ); ?>
 				<?php self::source_badge( $order ); ?>
 			</div>
 			<p class="mgoms-orders-card-customer"><?php echo esc_html( self::customer_name( $order ) ); ?></p>
@@ -1751,7 +1957,6 @@ final class MGOMS_Orders_Admin {
 
 	private static function tab_pack() {
 		$open   = absint( $_GET['order'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification -- only opens an order on the screen.
-		$next   = MGOMS_Orders_Packing::next_orders();
 		$status = MGOMS_Orders_Packing::default_status();
 		?>
 		<div class="mgoms-orders-admin-page-title">
@@ -1759,49 +1964,107 @@ final class MGOMS_Orders_Admin {
 			<span class="mgoms-orders-admin-muted"><?php esc_html_e( 'Scan the order number, then every product. MG Orders checks that nothing is missing or extra before the parcel goes out.', 'mg-orders' ); ?></span>
 		</div>
 		<div class="mgoms-orders-pack" data-mgoms-orders-pack data-open="<?php echo (int) $open; ?>">
-			<form class="mgoms-orders-pack-find" data-mgoms-orders-pack-find>
-				<label>
-					<span><?php esc_html_e( 'Order number', 'mg-orders' ); ?></span>
-					<input type="text" name="ref" autocomplete="off" inputmode="numeric" data-mgoms-orders-pack-ref placeholder="<?php esc_attr_e( 'Scan or type the order number and press Enter', 'mg-orders' ); ?>" <?php echo $open ? '' : 'autofocus'; ?>>
-				</label>
-				<button class="button button-primary"><?php esc_html_e( 'Open', 'mg-orders' ); ?></button>
-				<label>
-					<span><?php esc_html_e( 'After packing set the status', 'mg-orders' ); ?></span>
-					<select data-mgoms-orders-pack-status>
-						<option value=""><?php esc_html_e( 'Keep the status', 'mg-orders' ); ?></option>
-						<?php foreach ( wp_list_pluck( MGOMS_Orders_Statuses::all(), 'label' ) as $key => $label ) : ?>
-							<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $status, $key ); ?>><?php echo esc_html( $label ); ?></option>
+			<aside class="mgoms-orders-pack-queue">
+				<p class="mgoms-orders-pack-queue-head"><strong><?php esc_html_e( 'To pack', 'mg-orders' ); ?></strong> <span class="mgoms-orders-admin-muted" data-mgoms-orders-pack-count aria-live="polite"></span></p>
+				<button type="button" class="button button-primary mgoms-orders-pack-nextbtn" data-mgoms-orders-pack-nextbtn><?php esc_html_e( 'Next order', 'mg-orders' ); ?></button>
+				<label class="mgoms-orders-pack-filter">
+					<span><?php esc_html_e( 'Shipping method', 'mg-orders' ); ?></span>
+					<select data-mgoms-orders-pack-shipping>
+						<option value=""><?php esc_html_e( 'All', 'mg-orders' ); ?></option>
+						<?php foreach ( MGOMS_Orders_Service::shipping_choices() as $key => $label ) : ?>
+							<option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></option>
 						<?php endforeach; ?>
 					</select>
 				</label>
-			</form>
-			<p class="mgoms-orders-admin-muted mgoms-orders-pack-hint"><?php esc_html_e( 'A USB or Bluetooth barcode scanner works like a keyboard: no app or setup is needed. Products without a code are confirmed by hand with the + button.', 'mg-orders' ); ?></p>
-			<div class="mgoms-orders-pack-order" data-mgoms-orders-pack-order hidden></div>
-			<span class="mgoms-orders-admin-muted" data-mgoms-orders-toast role="status"></span>
-			<section class="mgoms-orders-pack-next" data-mgoms-orders-pack-next>
-				<h3><?php esc_html_e( 'Next orders to pack', 'mg-orders' ); ?></h3>
-				<?php if ( is_wp_error( $next ) || ! $next ) : ?>
-					<p class="mgoms-orders-admin-muted"><?php esc_html_e( 'No orders are waiting to be packed.', 'mg-orders' ); ?></p>
-				<?php else : ?>
-					<ul>
-						<?php foreach ( $next as $order ) : ?>
-							<li data-mgoms-orders-pack-item="<?php echo (int) $order->get_id(); ?>">
-								<button type="button" class="button-link" data-mgoms-orders-pack-open="<?php echo (int) $order->get_id(); ?>"><strong>#<?php echo esc_html( $order->get_order_number() ); ?></strong></button>
-								<?php echo esc_html( self::customer_name( $order ) ); ?> ·
-								<?php
-								/* translators: %d: number of items */
-								echo esc_html( sprintf( _n( '%d item', '%d items', $order->get_item_count(), 'mg-orders' ), $order->get_item_count() ) . ' · ' . self::shipping_names( $order ) . ' · ' . self::age( $order ) );
-								?>
-								<?php if ( MGOMS_Orders_Service::is_overdue( $order ) ) : ?>
-									<span class="mgoms-orders-tag is-warn"><?php esc_html_e( 'Waiting too long', 'mg-orders' ); ?></span>
-								<?php endif; ?>
-							</li>
-						<?php endforeach; ?>
-					</ul>
-				<?php endif; ?>
-			</section>
+				<ul class="mgoms-orders-pack-list" data-mgoms-orders-pack-list></ul>
+				<p class="mgoms-orders-admin-muted"><a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=mgoms_orders_pack_cards' ), 'mgoms_orders_pack_cards' ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Print command cards (scanner only)', 'mg-orders' ); ?></a></p>
+			</aside>
+			<div class="mgoms-orders-pack-main">
+				<form class="mgoms-orders-pack-find" data-mgoms-orders-pack-find>
+					<label>
+						<span><?php esc_html_e( 'Order or tracking number', 'mg-orders' ); ?></span>
+						<input type="text" name="ref" autocomplete="off" data-mgoms-orders-pack-ref placeholder="<?php esc_attr_e( 'Scan or type the order or tracking number and press Enter', 'mg-orders' ); ?>" <?php echo $open ? '' : 'autofocus'; ?>>
+					</label>
+					<button class="button button-primary"><?php esc_html_e( 'Open', 'mg-orders' ); ?></button>
+					<label>
+						<span><?php esc_html_e( 'After packing set the status', 'mg-orders' ); ?></span>
+						<select data-mgoms-orders-pack-status>
+							<option value=""><?php esc_html_e( 'Keep the status', 'mg-orders' ); ?></option>
+							<?php foreach ( wp_list_pluck( MGOMS_Orders_Statuses::all(), 'label' ) as $key => $label ) : ?>
+								<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $status, $key ); ?>><?php echo esc_html( $label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</label>
+					<label class="mgoms-orders-pack-station">
+						<span><?php esc_html_e( 'Station', 'mg-orders' ); ?></span>
+						<input type="text" maxlength="60" data-mgoms-orders-pack-station placeholder="<?php esc_attr_e( 'e.g. Table 1', 'mg-orders' ); ?>">
+					</label>
+				</form>
+				<p class="mgoms-orders-pack-options">
+					<label><input type="checkbox" data-mgoms-orders-pack-autonext> <?php esc_html_e( 'After finishing open the next order', 'mg-orders' ); ?></label>
+					<label><input type="checkbox" data-mgoms-orders-pack-bottom> <?php esc_html_e( 'Packed items to the bottom', 'mg-orders' ); ?></label>
+				</p>
+				<p class="mgoms-orders-admin-muted mgoms-orders-pack-hint"><?php esc_html_e( 'A USB or Bluetooth barcode scanner works like a keyboard: no app or setup is needed. Products without a code are confirmed by hand with the + button. For many pieces type the quantity, press Enter and scan the product.', 'mg-orders' ); ?></p>
+				<div class="mgoms-orders-pack-order" data-mgoms-orders-pack-order hidden></div>
+				<span class="mgoms-orders-admin-muted" data-mgoms-orders-toast role="status"></span>
+			</div>
 		</div>
 		<?php
+	}
+
+	/** SVG of a barcode for printed pages (only rect, g and svg tags). */
+	private static function barcode( $text ) {
+		return wp_kses(
+			MGOMS_Orders_Barcode::svg( $text ),
+			array(
+				'svg'  => array( 'class' => true, 'xmlns' => true, 'width' => true, 'height' => true, 'viewbox' => true, 'role' => true, 'aria-label' => true ),
+				'g'    => array( 'fill' => true ),
+				'rect' => array( 'x' => true, 'y' => true, 'width' => true, 'height' => true, 'fill' => true ),
+			)
+		);
+	}
+
+	/** Printable command cards of the packing assistant: scanning one works like pressing the button. */
+	public static function pack_cards_page() {
+		check_admin_referer( 'mgoms_orders_pack_cards' );
+		if ( is_wp_error( MGOMS_Orders_Service::check_cap() ) ) {
+			wp_die( esc_html__( 'You do not have permission to manage orders.', 'mg-orders' ) );
+		}
+		$cards = array(
+			'MGOMS-NASTEPNE' => __( 'Next order', 'mg-orders' ),
+			'MGOMS-ZAKONCZ'  => __( 'Finish packing', 'mg-orders' ),
+			'MGOMS-PRZERWIJ' => __( 'Stop packing', 'mg-orders' ),
+			'MGOMS-ETYKIETA' => __( 'Ship: open the label', 'mg-orders' ),
+		);
+		?>
+<!DOCTYPE html>
+<html <?php language_attributes(); ?>>
+<head>
+<meta charset="<?php bloginfo( 'charset' ); ?>">
+<title><?php esc_html_e( 'Command cards', 'mg-orders' ); ?> – <?php echo esc_html( get_bloginfo( 'name' ) ); ?></title>
+<?php
+	wp_register_style( 'mgoms-orders-print', MGOMS_ORDERS_URL . 'assets/print.css', array(), MGOMS_ORDERS_VERSION );
+	wp_print_styles( 'mgoms-orders-print' );
+	?>
+</head>
+<body class="mgoms-orders-print">
+	<header class="mgoms-orders-print-tools">
+		<button type="button" onclick="window.print()"><?php esc_html_e( 'Print', 'mg-orders' ); ?></button>
+		<span><?php esc_html_e( 'Scan a card on the Packing screen: it works like the button with the same name.', 'mg-orders' ); ?></span>
+	</header>
+	<div class="mgoms-orders-cards">
+		<?php foreach ( $cards as $code => $label ) : ?>
+			<section class="mgoms-orders-card-cmd">
+				<h2><?php echo esc_html( $label ); ?></h2>
+				<?php echo self::barcode( $code ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses() in barcode(). ?>
+				<p><?php echo esc_html( $code ); ?></p>
+			</section>
+		<?php endforeach; ?>
+	</div>
+</body>
+</html>
+		<?php
+		exit;
 	}
 
 	/** Printable packing slips: one page per order, no prices. */
@@ -1855,6 +2118,7 @@ final class MGOMS_Orders_Admin {
 					<span><?php esc_html_e( 'Order', 'mg-orders' ); ?></span>
 					<strong>#<?php echo esc_html( $slip['number'] ); ?></strong>
 					<span><?php echo esc_html( $slip['date'] ); ?></span>
+					<?php echo self::barcode( (string) $slip['number'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses() in barcode(). ?>
 				</div>
 			</div>
 			<div class="mgoms-orders-slip-cols">
@@ -1996,6 +2260,7 @@ final class MGOMS_Orders_Admin {
 								<td>
 									<a href="<?php echo esc_url( $order->get_edit_order_url() ); ?>" data-mgoms-orders-view="<?php echo (int) $order->get_id(); ?>"><strong>#<?php echo esc_html( $order->get_order_number() ); ?></strong></a>
 									<?php echo esc_html( self::customer_name( $order ) ); ?>
+									<?php self::lock_tag( $order ); ?>
 								</td>
 								<td title="<?php echo esc_attr( $created ? wc_format_datetime( $created, get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) : '' ); ?>"><?php echo esc_html( self::age( $order ) ); ?></td>
 								<td><span class="mgoms-orders-status" style="--mgoms-orders-status: <?php echo esc_attr( MGOMS_Orders_Statuses::color( $order->get_status() ) ); ?>"><?php echo esc_html( MGOMS_Orders_Service::status_label( $order->get_status() ) ); ?></span></td>
@@ -2013,6 +2278,8 @@ final class MGOMS_Orders_Admin {
 										<?php if ( $tracking['status_label'] ) : ?>
 											<br><span class="mgoms-orders-admin-muted"><?php echo esc_html( $tracking['status_label'] ); ?></span>
 										<?php endif; ?>
+									<?php else : ?>
+										<?php self::send_buttons( $order ); ?>
 									<?php endif; ?>
 								</td>
 								<td class="mgoms-orders-num"><?php echo esc_html( MGOMS_Orders_Service::money( $order->get_total(), $order ) ); ?></td>

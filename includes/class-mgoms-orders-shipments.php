@@ -34,6 +34,9 @@ final class MGOMS_Orders_Shipments {
 
 	private static $sources = null;
 
+	/** Result of inpost_ready() in this request (cleared by flush()). */
+	private static $inpost_ready = null;
+
 	/** Activation (first or again, also after deleting the plugin with its data kept). */
 	public static function on_activate() {
 		update_option( self::RESUMED, time(), false );
@@ -58,8 +61,12 @@ final class MGOMS_Orders_Shipments {
 	/* ------------------------------------------------------------------ sources */
 
 	/**
-	 * Sources: id => { label, active: callable(): bool, read: callable( WC_Order ): array[], send_url: callable( WC_Order ): string,
-	 * meta: array (a clause { key, compare, value } that finds orders with a shipment of this source) }.
+	 * Sources: id => { label, active: callable( WC_Order ): bool, read: callable( WC_Order ): array[], send_url: callable( WC_Order ): string,
+	 * meta: array (a clause { key, compare, value } that finds orders with a shipment of this source),
+	 * przycisk (optional): { nazwa, kolor #rrggbb, kolor_tekstu #rrggbb, podpowiedz } – name, colours and hint of the "ship" button
+	 * (without kolor_tekstu the darker or white text is chosen by contrast; without przycisk: grey "Ship in …"; optional nieaktywny
+	 * = hint of a greyed-out button shown when the source is not active, only for orders where dotyczy( WC_Order ) is true) }.
+	 * active() gets the order, so a module can show its button only for its own orders (e.g. MG Allegro: "Wysyłam z Allegro").
 	 */
 	public static function sources() {
 		if ( null === self::$sources ) {
@@ -84,13 +91,24 @@ final class MGOMS_Orders_Shipments {
 				),
 				'inpost'     => array(
 					'label'      => 'InPost',
+					// The button works only with the official InPost PL plugin switched on and set up (owner's decision 22.11.2026).
 					'active'     => function () {
-						return defined( 'WOOCOMMERCE_INPOST_PL_PLUGIN_VERSION' );
+						return defined( 'WOOCOMMERCE_INPOST_PL_PLUGIN_VERSION' ) && self::inpost_ready();
 					},
 					'read'       => array( __CLASS__, 'read_inpost' ),
 					'send_url'   => function ( WC_Order $order ) {
 						return $order->get_edit_order_url();
 					},
+					// The seller's own InPost contract: yellow with dark text, clearly apart from "Wysyłam z Allegro" (owner's decision 22.11.2026).
+					'przycisk'   => array(
+						'nazwa'        => __( 'Ship with InPost', 'mg-orders' ),
+						'kolor'        => '#ffcd00',
+						'kolor_tekstu' => '#1d2327',
+						'podpowiedz'   => __( 'Your own contract with InPost', 'mg-orders' ),
+						// Without the plugin (or before it is set up) a greyed-out button with a hint, only for orders sent with InPost.
+						'nieaktywny'   => __( 'Install and set up the InPost plugin', 'mg-orders' ),
+						'dotyczy'      => array( __CLASS__, 'ships_with_inpost' ),
+					),
 					'meta'       => array( 'key' => '_easypack_parcel_tracking', 'value' => '', 'compare' => '!=' ),
 				),
 				'apaczka'    => array(
@@ -117,7 +135,8 @@ final class MGOMS_Orders_Shipments {
 
 	/** Forgets the sources read in this request (tests, plugins switched on later). */
 	public static function flush() {
-		self::$sources = null;
+		self::$sources      = null;
+		self::$inpost_ready = null;
 	}
 
 	/* ------------------------------------------------------------------ reading */
@@ -157,22 +176,134 @@ final class MGOMS_Orders_Shipments {
 		return $all ? $all[0] : null;
 	}
 
-	/** "Ship in …" links of the active shipping plugins: [ source, label, url ]. Empty when the order has a shipment. */
+	/**
+	 * "Ship" buttons of the shipping plugins for an order without a shipment: [ source, label, url, disabled, text, color, text_color, hint ].
+	 * A disabled one (url '') only says what is missing (e.g. "Install and set up the InPost plugin").
+	 */
 	public static function send_links( WC_Order $order ) {
 		if ( self::get( $order ) ) {
 			return array();
 		}
 		$out = array();
 		foreach ( self::sources() as $id => $s ) {
-			if ( 'mg-orders' === $id || ! call_user_func( $s['active'] ) ) {
+			if ( 'mg-orders' === $id ) {
+				continue;
+			}
+			if ( ! self::is_active( $s, $order ) ) {
+				$p    = isset( $s['przycisk'] ) && is_array( $s['przycisk'] ) ? $s['przycisk'] : array();
+				$hint = isset( $p['nieaktywny'] ) && is_scalar( $p['nieaktywny'] ) ? trim( sanitize_text_field( (string) $p['nieaktywny'] ) ) : '';
+				$for  = isset( $p['dotyczy'] ) && is_callable( $p['dotyczy'] ) ? self::safe_bool( $p['dotyczy'], $order ) : true;
+				if ( '' !== $hint && $for ) {
+					$out[] = array( 'source' => $id, 'label' => (string) $s['label'], 'url' => '', 'disabled' => true ) + array_merge( self::button( $s ), array( 'hint' => mb_substr( $hint, 0, 200 ) ) );
+				}
 				continue;
 			}
 			$url = (string) call_user_func( $s['send_url'], $order );
 			if ( '' !== $url ) {
-				$out[] = array( 'source' => $id, 'label' => (string) $s['label'], 'url' => esc_url_raw( $url ) );
+				$out[] = array( 'source' => $id, 'label' => (string) $s['label'], 'url' => esc_url_raw( $url ), 'disabled' => false ) + self::button( $s );
 			}
 		}
+		// A greyed-out "install the plugin" button only when the order has no working button at all (e.g. InPost sent through Furgonetka).
+		if ( array_filter( $out, function ( $l ) {
+			return empty( $l['disabled'] );
+		} ) ) {
+			$out = array_values( array_filter( $out, function ( $l ) {
+				return empty( $l['disabled'] );
+			} ) );
+		}
 		return $out;
+	}
+
+	/**
+	 * The official InPost PL plugin is set up: it has an organization ID and an API key saved. The key itself is never read
+	 * (only "the setting is not empty", one query per request).
+	 */
+	public static function inpost_ready() {
+		if ( null === self::$inpost_ready ) {
+			global $wpdb;
+			// The plugin keeps both settings under these names in production and in sandbox mode (InPost PL 2.0, EasyPack_API).
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- checks that two settings of the InPost plugin are filled in, without loading the API key.
+			self::$inpost_ready = 2 === (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name IN (%s, %s) AND option_value <> ''", 'easypack_organization_id', 'easypack_token' ) );
+		}
+		return self::$inpost_ready;
+	}
+
+	/**
+	 * The order is sent with InPost on the shop's own contract: a method of the InPost plugin, or "InPost" or "Paczkomat"
+	 * in the shipping method name; never an Allegro delivery ("Wysyłam z Allegro", method of MG Allegro).
+	 */
+	public static function ships_with_inpost( WC_Order $order ) {
+		foreach ( $order->get_items( 'shipping' ) as $item ) {
+			$method = (string) $item->get_method_id();
+			$name   = (string) $item->get_name();
+			if ( 0 === strpos( $method, 'mga_' ) || 0 === stripos( $name, 'Allegro' ) ) {
+				continue;
+			}
+			if ( 0 === strpos( $method, 'easypack' ) || preg_match( '/inpost|paczkomat/i', $name ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** A yes/no callable of another plugin: an error means "no". */
+	private static function safe_bool( $fn, WC_Order $order ) {
+		try {
+			return (bool) call_user_func( $fn, $order );
+		} catch ( Throwable $e ) {
+			return false;
+		}
+	}
+
+	/** active() of a source for this order; older callables without arguments still work, an error means "not active". */
+	private static function is_active( array $s, WC_Order $order ) {
+		try {
+			return (bool) call_user_func( $s['active'], $order );
+		} catch ( ArgumentCountError $e ) {
+			try {
+				return (bool) call_user_func( $s['active'] );
+			} catch ( Throwable $e ) {
+				return false;
+			}
+		} catch ( Throwable $e ) {
+			return false;
+		}
+	}
+
+	/** Button of a source: text, colours (#rrggbb or '') and hint. */
+	private static function button( array $s ) {
+		$p     = isset( $s['przycisk'] ) && is_array( $s['przycisk'] ) ? $s['przycisk'] : array();
+		$hex   = function ( $c ) {
+			return is_string( $c ) && preg_match( '/^#[0-9a-fA-F]{6}$/', $c ) ? strtolower( $c ) : '';
+		};
+		$name  = isset( $p['nazwa'] ) && is_scalar( $p['nazwa'] ) ? trim( sanitize_text_field( (string) $p['nazwa'] ) ) : '';
+		$color = $hex( $p['kolor'] ?? '' );
+		$text  = $color ? $hex( $p['kolor_tekstu'] ?? '' ) : '';
+		if ( $color && '' === $text ) {
+			$text = self::contrast( $color, '#1d2327' ) >= self::contrast( $color, '#ffffff' ) ? '#1d2327' : '#ffffff';
+		}
+		return array(
+			/* translators: %s: shipping plugin, e.g. Furgonetka */
+			'text'       => '' !== $name ? mb_substr( $name, 0, 60 ) : sprintf( __( 'Ship in %s', 'mg-orders' ), (string) $s['label'] ),
+			'color'      => $color,
+			'text_color' => $text,
+			'hint'       => isset( $p['podpowiedz'] ) && is_scalar( $p['podpowiedz'] ) ? mb_substr( sanitize_text_field( (string) $p['podpowiedz'] ), 0, 200 ) : '',
+		);
+	}
+
+	/** Contrast ratio of two #rrggbb colours (WCAG). */
+	public static function contrast( $a, $b ) {
+		$lum = function ( $hex ) {
+			$out = 0;
+			foreach ( array( 0.2126, 0.7152, 0.0722 ) as $i => $w ) {
+				$c    = hexdec( substr( $hex, 1 + 2 * $i, 2 ) ) / 255;
+				$out += $w * ( $c <= 0.03928 ? $c / 12.92 : pow( ( $c + 0.055 ) / 1.055, 2.4 ) );
+			}
+			return $out;
+		};
+		$l1 = $lum( $a );
+		$l2 = $lum( $b );
+		return ( max( $l1, $l2 ) + 0.05 ) / ( min( $l1, $l2 ) + 0.05 );
 	}
 
 	private static function clean( array $sh ) {

@@ -22,6 +22,12 @@ body.mgoms-orders-print { margin: 24px; color: #000; font: 13px/1.45 -apple-syst
 .mgoms-orders-slip h1 { margin: 2px 0 0; font-size: 20px; }
 .mgoms-orders-slip-number { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
 .mgoms-orders-slip-number strong { font-size: 28px; line-height: 1.1; }
+.mgoms-orders-slip-number .mgoms-orders-barcode { margin-top: 6px; max-width: 100%; height: 44px; }
+.mgoms-orders-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.mgoms-orders-card-cmd { padding: 18px; border: 2px dashed #8c8f94; border-radius: 8px; text-align: center; break-inside: avoid; }
+.mgoms-orders-card-cmd h2 { margin: 0 0 10px; font-size: 22px; }
+.mgoms-orders-card-cmd .mgoms-orders-barcode { max-width: 100%; height: 70px; }
+.mgoms-orders-card-cmd p { margin: 6px 0 0; font-family: monospace; letter-spacing: 1px; }
 .mgoms-orders-slip-cols { display: flex; gap: 32px; margin-bottom: 12px; }
 .mgoms-orders-slip-cols section { flex: 1; }
 .mgoms-orders-slip h2 { margin: 0 0 4px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #444; }

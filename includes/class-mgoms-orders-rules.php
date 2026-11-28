@@ -82,6 +82,7 @@ final class MGOMS_Orders_Rules {
 			'tracking' => __( 'Tracking number added', 'mg-orders' ),
 			'delivered' => __( 'Parcel delivered (shipping plugin)', 'mg-orders' ),
 			'stale'    => __( 'Order waits in the status… for days', 'mg-orders' ),
+			'packed'   => __( 'Order packed (packing with a scanner)', 'mg-orders' ),
 		);
 	}
 

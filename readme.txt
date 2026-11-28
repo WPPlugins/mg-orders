@@ -4,7 +4,7 @@ Tags: woocommerce, orders, order management, pick list, tracking
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.8.1
+Stable tag: 0.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,11 +19,11 @@ MG Orders is a free order fulfillment desk for small and medium WooCommerce shop
 * **Automation rules** – WHEN an order is new, paid or gets a status, IF the source, shipping method, payment method, country, products (only digital or with products to ship), product category and total match, THEN change its status, add an internal note or a note to the customer (with placeholders such as the order number or the tracking link). Rules run in the background, only for new events, never start themselves again, and can be checked on an existing order without changing it.
 * **Operations log** – every order status change with the date, time and who did it (a person, a rule or the system), also changes made outside MG Orders, plus new and paid orders, notes, tracking numbers, rule runs and settings changes. Filter by operation, order and date; entries are kept for 90 days.
 * **Backup & transfer** – your statuses, groups and automation rules in one JSON file: download it, load it in another shop with a preview of every change (rules come in turned off, missing statuses, shipping and payment methods or product categories are listed), undo the last load with one button. Automatic backups once a day and before every load, in a protected folder of the shop.
-* **Quick view** – products with SKU and EAN, addresses, payment, shipping method, the customer's note and order notes in a side panel. Change the status, add a note (private or to the customer) and enter the tracking number without opening the order.
+* **Quick view** – products with SKU and EAN, addresses, payment, shipping method, the customer's note and order notes in a side panel. Change the status, add a note (private or to the customer), enter the tracking number, edit the customer's data and addresses, refund money (through the payment gateway or by hand, with products back on stock), send order e-mails again and copy the payment link, without opening the order.
 * **Printable pick list** – the products of all ticked orders summed up on one page, with SKU, EAN, quantities and order numbers.
-* **Packing with a barcode scanner** – scan the order number, then every product (EAN or SKU). A beep tells you right away when a product is not in the order or one too many; products without a code are confirmed by hand. When everything is packed, a note goes to the order and the next status can be set. Any USB or Bluetooth scanner that works like a keyboard; no app needed.
+* **Packing with a barcode scanner** – a queue of orders to pack with a "being packed by …" marker for several people; scan the order number (or the tracking number), then every product (EAN or SKU). A beep tells you right away when a product is not in the order or one too many; products without a code are confirmed by hand. When everything is packed, a note goes to the order and the next status can be set. Any USB or Bluetooth scanner that works like a keyboard; no app needed.
 * **Printable packing slips** – one page per order with the shipping address, shipping method, products with quantities and the customer's note, without prices.
-* **Shipping plugins: Furgonetka, InPost, Apaczka** – parcels sent with the Furgonetka.pl, InPost PL (official) or Apaczka plugin show up on their own: carrier, tracking number with its link and the parcel state on the board, in the list (filter: with / without a tracking number) and in the quick view, with a "Ship in …" button that opens the plugin. MG Orders only reads what those plugins saved in the order; labels and sending stay there. Other plugins can be added with a filter.
+* **Shipping plugins: Furgonetka, InPost, Apaczka** – parcels sent with the Furgonetka.pl, InPost PL (official) or Apaczka plugin show up on their own: carrier, tracking number with its link and the parcel state on the board, in the list (filter: with / without a tracking number) and in the quick view, with a button that opens the plugin (the yellow "Ship with InPost" works when the official InPost PL plugin is set up). MG Orders only reads what those plugins saved in the order; labels and sending stay there. Other plugins can be added with a filter, with their own button colour.
 * **Tracking number** – entered by hand, with a tracking link of the chosen carrier, shown in the "Completed order" e-mail, on the customer's account and on the order screen. No carrier accounts or API keys needed.
 * **Filters** – order number or customer, product (name, SKU or EAN), status, shipping method, payment method, shipping country and order source.
 * **Order source badge** – where each order came from: shop checkout, admin, REST API or another plugin (for example orders created by other plugins with their own `created_via` value).
@@ -70,13 +70,25 @@ MG Orders does not connect to any external service without your consent. There i
 
 == Frequently Asked Questions ==
 
+= Can two people pack at the same time? =
+
+Yes. An order somebody is packing shows "being packed by …" on the board, in the list and on the Packing tab, and "Next order" gives the next free one. The marker ends 30 minutes after the last scan or with "Stop"; a shop manager can take it over. The order status does not change, and the Log keeps who packed, how long it took and at which station.
+
+= Can I work with the barcode scanner only? =
+
+Yes. Print the command cards on the Packing tab (Next order, Finish packing, Stop packing, Ship) and scan them like products. The packing slip has the order number as a barcode, and the tracking number from a label opens the order too. For many pieces type the quantity, press Enter and scan the product once.
+
 = Does MG Orders change how my orders are stored? =
 
 No. It works on normal WooCommerce orders. When you turn the plugin off, everything stays in WooCommerce; only the tracking number is kept as an extra field of the order.
 
 = Does it send e-mails? =
 
-MG Orders uses the normal WooCommerce status change, so WooCommerce sends the e-mails you have switched on (for example "Processing order" or "Completed order"). Before a change that sends an e-mail to the customer, the board asks you to confirm.
+MG Orders uses the normal WooCommerce status change, so WooCommerce sends the e-mails you have switched on (for example "Processing order" or "Completed order"). Before a change that sends an e-mail to the customer, the board asks you to confirm. In the quick view (Order actions) you can send the order details to the customer or the new order e-mail to the shop again; a refund sends the WooCommerce "Refunded order" e-mail when it is switched on.
+
+= Can I refund an order? =
+
+Yes, in the quick view. Choose products and quantities, shipping or an extra amount, and whether the products go back on stock. When the payment gateway can refund (for example Stripe or PayPal), you choose whether the money goes back through it; otherwise the refund is only recorded in the order and you send the money yourself. A preview shows the amount first. MG Orders uses the WooCommerce refund, so the order totals, reports and the "Refunded order" e-mail work as on the WooCommerce order screen.
 
 = Does deleting the plugin delete my data? =
 
@@ -132,6 +144,21 @@ Yes. The plugin is written in English and ships with a Polish translation (MG Za
 6. Operations log: every status change, rule run, note and tracking number with the date, time and who did it.
 
 == Changelog ==
+
+= 0.9.0 =
+* New: packing assistant on the Packing tab. A queue of orders to pack (the ones waiting too long on top), "Next order" and a "being packed by …" marker, so two people never pack the same order (no status change; it ends 30 minutes after the last scan; a shop manager can take it over). An order opens by its number or by the tracking number from a label.
+* Packing: a progress bar, a typed quantity before one scan for many pieces, products without shipping packed by themselves, products in the order of their warehouse locations (A2 before A11) when a warehouse plugin gives them, packed items to the bottom (option).
+* New: command cards to print (Next order, Finish packing, Stop packing, Ship) for working with the scanner only; the order number as a barcode on packing slips.
+* New: packing history (who packed, how long it took, at which station) in the Log and in the quick view, and the rule event "Order packed".
+* The yellow "Ship with InPost" button (your own InPost contract) works only when the official InPost PL plugin is switched on and set up; otherwise a greyed-out button says what is missing, only for orders sent with InPost. Other plugins can add their own coloured button (for example "Wysyłam z Allegro" of MG Allegro). The buttons are also in the List.
+* Sales channels: a channel badge next to the order and a "Channel" filter in the List, when a sales module (for example MG Allegro) reports its channel.
+* Paid own statuses count as sales in the MG OMS Mobile app.
+* MG OMS Center connector 1.6.1: data for the MG OMS Mobile and MG OMS Desktop apps (read only on the phone).
+* New: refunds in the quick view, like on the WooCommerce order screen: products and quantities, shipping or an extra amount; the money goes back through the payment gateway when it can, otherwise the refund is recorded by hand. Products can go back on stock. A preview shows the amount and the e-mail to the customer before anything happens.
+* New: order actions in the quick view: send the order details to the customer or the new order e-mail to the shop again, plus the actions other plugins add to the WooCommerce order screen.
+* New: edit the customer's data and the billing and shipping addresses in the quick view, with a preview of the changes and "Undo" for the last change (for 24 hours). The Log keeps only which fields changed, not the data.
+* New: the payment transaction number and, for an order waiting for payment, the payment link to copy or send to the customer.
+* The Polish translation follows the Polish WordPress glossary.
 
 = 0.8.1 =
 * The MG OMS logo in the header and on the About tab instead of the plain "MG" letters.

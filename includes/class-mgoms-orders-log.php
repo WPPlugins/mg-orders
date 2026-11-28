@@ -74,6 +74,10 @@ final class MGOMS_Orders_Log {
 			'note'     => __( 'Note', 'mg-orders' ),
 			'tracking' => __( 'Tracking number', 'mg-orders' ),
 			'rule'     => __( 'Rule', 'mg-orders' ),
+			'packing'  => __( 'Packing', 'mg-orders' ),
+			'refund'   => __( 'Refund', 'mg-orders' ),
+			'action'   => __( 'Order action', 'mg-orders' ),
+			'customer' => __( 'Customer data', 'mg-orders' ),
 			'error'    => __( 'Error', 'mg-orders' ),
 			'settings' => __( 'Settings', 'mg-orders' ),
 		);
@@ -196,6 +200,9 @@ final class MGOMS_Orders_Log {
 		}
 		set_transient( 'mgoms_orders_log_cleanup', 1, DAY_IN_SECONDS );
 		self::cleanup();
+		if ( class_exists( 'MGOMS_Orders_Actions' ) ) {
+			MGOMS_Orders_Actions::cleanup(); // Kept customer data of edits older than a day.
+		}
 	}
 
 	/** Removes entries older than the kept number of days ("mgoms_orders_log_days" filter). */
@@ -404,6 +411,46 @@ final class MGOMS_Orders_Log {
 					? sprintf( __( 'Saved: %1$s (before: %2$s)', 'mg-orders' ), $d['to'], '' !== ( $d['from'] ?? '' ) ? $d['from'] : __( 'none', 'mg-orders' ) )
 					/* translators: %s: previous value */
 					: sprintf( __( 'Removed (before: %s)', 'mg-orders' ), $d['from'] ?? '' );
+			case 'refund':
+				return sprintf(
+					/* translators: 1: amount, 2: way of the refund */
+					__( '%1$s (%2$s)', 'mg-orders' ),
+					$d['amount'] ?? '',
+					( ! empty( $d['gateway'] ) ? __( 'through the payment gateway', 'mg-orders' ) : __( 'manual refund', 'mg-orders' ) ) . ( ! empty( $d['restock'] ) ? ', ' . __( 'back on stock', 'mg-orders' ) : '' )
+				);
+			case 'action':
+				return (string) ( $d['label'] ?? $d['action'] ?? '' );
+			case 'customer':
+				return ! empty( $d['undo'] )
+					? __( 'Last change undone', 'mg-orders' )
+					/* translators: %d: number of changed fields */
+					: sprintf( _n( '%d field changed', '%d fields changed', count( (array) ( $d['fields'] ?? array() ) ), 'mg-orders' ), count( (array) ( $d['fields'] ?? array() ) ) );
+			case 'packing':
+				$where = '' !== (string) ( $d['station'] ?? '' ) ? ' · ' . $d['station'] : '';
+				$before = '';
+				if ( ! empty( $d['before_id'] ) ) {
+					$u      = get_userdata( (int) $d['before_id'] );
+					$before = $u ? $u->display_name : __( 'Removed user', 'mg-orders' );
+				}
+				switch ( $d['action'] ?? '' ) {
+					case 'start':
+						return __( 'Packing started', 'mg-orders' ) . $where;
+					case 'stop':
+						return '' !== $before
+							/* translators: %s: person */
+							? sprintf( __( 'Packing stopped (it was %s)', 'mg-orders' ), $before )
+							: __( 'Packing stopped', 'mg-orders' );
+					case 'take':
+						/* translators: %s: person */
+						return sprintf( __( 'Packing taken over from %s', 'mg-orders' ), $before ) . $where;
+					default:
+						$time = isset( $d['seconds'] ) && null !== $d['seconds']
+							/* translators: %s: minutes and seconds, e.g. 2:05 */
+							? ' · ' . sprintf( __( 'in %s', 'mg-orders' ), sprintf( '%d:%02d', intdiv( (int) $d['seconds'], 60 ), (int) $d['seconds'] % 60 ) )
+							: '';
+						/* translators: 1: number of items, 2: scanned, 3: confirmed by hand */
+						return sprintf( __( 'Packed: %1$s items (%2$s scanned, %3$s by hand)', 'mg-orders' ), wc_stock_amount( $d['items'] ?? 0 ), wc_stock_amount( $d['scanned'] ?? 0 ), wc_stock_amount( $d['manual'] ?? 0 ) ) . $time . $where;
+				}
 			case 'rule':
 			case 'error':
 				if ( 'chain' === ( $d['error'] ?? '' ) ) {

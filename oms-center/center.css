@@ -7,7 +7,7 @@
 .mgoms-main h2{margin:30px 0 6px;font-size:20px;font-weight:750}
 .mgoms-muted{margin:0 0 14px;color:var(--mgoms-muted)}
 .mgoms-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:14px}
-.mgoms-tile{display:flex;flex-direction:column;gap:10px;min-width:0;padding:20px;background:#fff;border:1px solid var(--mgoms-border);border-top:4px solid #94a3b8;border-radius:10px}
+.mgoms-tile{display:flex;flex-direction:column;gap:10px;min-width:0;padding:20px;background:#fff;border:1px solid var(--mgoms-border);border-top:4px solid #94a3b8;border-radius:0}
 .mgoms-tile.is-ok{border-top-color:#16803d}.mgoms-tile.is-warning{border-top-color:#c27c0e}.mgoms-tile.is-error{border-top-color:#b32d2e}.mgoms-tile.is-extra{background:#f8fafc;border-top-color:var(--mgoms-border)}
 .mgoms-tile-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .mgoms-tile h3{margin:0;font-size:17px}
@@ -68,7 +68,7 @@
 .mgoms .mgoms-faq>h2{margin:26px 0 6px}
 .mgoms fieldset.mgoms-option{border:0;padding:0}.mgoms fieldset.mgoms-option legend{padding:0;margin-bottom:6px}.mgoms .mgoms-radio{display:block;margin:0 0 4px}.mgoms fieldset.mgoms-option .mgoms-muted{display:block;margin:4px 0 0}
 .mgoms .mgoms-order-list{margin:8px 0 12px 0;padding:0;list-style:none;display:grid;gap:6px;max-width:520px}
-.mgoms .mgoms-order-item{display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--mgoms-border);border-radius:8px;background:#fff}
+.mgoms .mgoms-order-item{display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--mgoms-border);border-radius:0;background:#fff}
 .mgoms .mgoms-order-item strong{flex:1}
 
 /* 1.0.26: wzór pulpitu zaakceptowany przez użytkownika 15.11.2026 (wspolne/wzor-paska/pulpit.html, zgłoszenie #22).
@@ -112,7 +112,7 @@
 .mgoms .mgoms-card-title h3{margin:0;color:#fff;font-size:28px;font-weight:900;line-height:1.05;letter-spacing:-.015em;text-shadow:0 1px 2px #00000033;overflow-wrap:anywhere}
 .mgoms .mgoms-card-version{margin-left:auto;align-self:flex-start;padding:3px 9px;border:1px solid #ffffff4d;border-radius:7px;background:#ffffff26;font-size:12px;font-weight:700}
 .mgoms .mgoms-card-body{display:flex;flex:1;flex-direction:column;gap:14px;padding:18px 20px 20px}
-.mgoms .mgoms-card-state{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid #e3eaf0;border-left:4px solid #15803d;border-radius:10px;background:#fbfdfc}
+.mgoms .mgoms-card-state{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid #e3eaf0;border-left:4px solid #15803d;border-radius:0;background:#fbfdfc}
 .mgoms .mgoms-card-state p{margin:0;color:#2f4050}
 .mgoms .mgoms-card-status{display:inline-flex;align-items:center;gap:7px;color:#15803d;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
 .mgoms .mgoms-card-status::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 18%,transparent)}
@@ -120,8 +120,8 @@
 .mgoms .mgoms-card-state.is-error{border-color:#f3c6c6;border-left-color:#b32d2e;background:#fff7f7}.mgoms .mgoms-card-state.is-error .mgoms-card-status{color:#b32d2e}
 .mgoms .mgoms-card .mgoms-update{margin:0}
 .mgoms .mgoms-kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:auto 0 0}
-.mgoms .mgoms-k{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-width:0;min-height:84px;padding:12px 14px 12px 16px;overflow:hidden;border:1px solid color-mix(in srgb,var(--mg-c) 20%,#e3eaf0);border-radius:12px;background:linear-gradient(180deg,#fff 0%,color-mix(in srgb,var(--mg-c) 5%,#fff) 100%)}
-.mgoms .mgoms-k::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--mg-c)}
+.mgoms .mgoms-k{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-width:0;min-height:84px;padding:12px 14px 12px 16px;overflow:hidden;border:1px solid color-mix(in srgb,var(--mg-c) 20%,#e3eaf0);border-radius:0;background:linear-gradient(180deg,#fff 0%,color-mix(in srgb,var(--mg-c) 5%,#fff) 100%)}
+.mgoms .mgoms-k::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0;background:var(--mg-c)}
 .mgoms .mgoms-k dt{color:var(--mgoms-muted);font-size:12px;font-weight:600;line-height:1.3}
 .mgoms .mgoms-k dd{margin:6px 0 0;color:#0f2233;color:color-mix(in srgb,var(--mg-c) 60%,#000);font-size:30px;font-weight:900;line-height:1;letter-spacing:-.02em;overflow-wrap:anywhere}
 .mgoms .mgoms-k.is-text dd{font-size:18px;letter-spacing:0}
@@ -133,9 +133,12 @@
 .mgoms .mgoms-btn:hover,.mgoms .mgoms-btn:focus{background:color-mix(in srgb,var(--mg-c) 50%,#000);color:#fff}
 .mgoms .mgoms-btn:focus{outline:2px solid color-mix(in srgb,var(--mg-c) 60%,#000);outline-offset:2px}
 .mgoms .mgoms-others-list{display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0;list-style:none}
-.mgoms .mgoms-others-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;padding:8px 12px;border:1px dashed #c9d5df;border-left:3px solid var(--mg-c);border-radius:10px;background:#f7f9fb}
+.mgoms .mgoms-others-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;padding:8px 12px;border:1px dashed #c9d5df;border-left:3px solid var(--mg-c);border-radius:0;background:#f7f9fb}
 .mgoms .mgoms-others-name{font-weight:700}
 .mgoms .mgoms-others-link{color:#0e5f86;font-size:13px;font-weight:600}
+.mgoms .mgoms-others-plus{flex-basis:100%;font-size:13px}
+.mgoms .mgoms-others-plus ul{margin:4px 0 0 18px;padding:0;list-style:disc}
+.mgoms .mgoms-others-plus li{display:list-item;margin:2px 0;padding:0;border:0;background:none}
 .mgoms .mgoms-order-item{border-left:3px solid var(--mg-c,#d3e0ea)}
 .mgoms .mgoms-nav+.wp-header-end+.notice,.mgoms .mgoms-nav~.notice{margin-top:16px}
 /* 1.0.26: przyciski WordPressa na pulpicie w barwach MG OMS (niezależnie od schematu kolorów panelu w profilu użytkownika). */
@@ -193,3 +196,184 @@
    rozmiar liczony od szerokości karty, łamanie tylko, gdy słowo nie mieści się nawet w najmniejszym rozmiarze. */
 .mgoms .mgoms-card{container-type:inline-size}
 .mgoms .mgoms-card-title h3{font-size:clamp(19px,7.2cqi,28px);overflow-wrap:break-word;hyphens:manual}
+/* 1.2.0: Telefony (MG OMS Mobile) w Ustawieniach */
+.mgoms .mgoms-phones{display:flex;flex-direction:column;gap:16px;max-width:980px;margin-top:20px}
+.mgoms .mgoms-phones-card{border-top-color:var(--mgoms-accent)}.mgoms .mgoms-phones-card.is-extra{border-top-color:var(--mgoms-border)}
+.mgoms .mgoms-phones-card h3{display:flex;align-items:center;gap:8px;margin:0;font-size:16px}
+.mgoms .mgoms-phones-get{flex-direction:row;align-items:center;justify-content:space-between;gap:24px}
+.mgoms .mgoms-phones-app{color:var(--mgoms-muted);font-weight:400;font-size:13px}
+.mgoms .mgoms-phones-points{margin:8px 0 12px 18px;list-style:disc}.mgoms .mgoms-phones-points li{margin:2px 0}
+.mgoms .mgoms-phones-get p{margin:0}
+.mgoms .mgoms-phones-play{flex:none;margin:0;padding:8px;border:1px solid var(--mgoms-border);border-radius:10px;text-align:center;background:#fff}
+.mgoms .mgoms-phones-play figcaption{margin:4px 0 0;font-size:12px}
+.mgoms .mgoms-phones-count{display:inline-block;min-width:20px;padding:1px 7px;border-radius:999px;background:#e8f1f7;color:var(--mgoms-accent);font-size:12px;font-weight:700;text-align:center}
+.mgoms .mgoms-phones-empty{margin:0;color:var(--mgoms-muted)}
+.mgoms .mgoms-phones-new{display:flex;gap:24px;align-items:center;padding:16px;border:2px solid var(--mgoms-accent);border-radius:10px;background:#f4f9fc}
+.mgoms .mgoms-phones-new h4{margin:0 0 6px;font-size:15px}
+.mgoms .mgoms-phones-code svg{display:block;max-width:100%;height:auto}
+.mgoms .mgoms-phones-timer{font-variant-numeric:tabular-nums}
+.mgoms .mgoms-phones-list{margin:0}.mgoms .mgoms-phones-list td{vertical-align:top}
+.mgoms .mgoms-phones-list .mgoms-muted{margin:0;font-size:12px}
+.mgoms .mgoms-phones-off{color:#b32d2e;font-size:12px}
+.mgoms .mgoms-phones-edit summary,.mgoms .mgoms-phones-log summary,.mgoms .mgoms-phones-revoke summary{cursor:pointer;color:var(--mgoms-accent)}
+.mgoms .mgoms-phones-revoke{margin-top:6px}.mgoms .mgoms-phones-revoke summary{color:#b32d2e}
+.mgoms .mgoms-phones-add>summary{display:flex;flex-wrap:wrap;align-items:center;gap:10px;cursor:pointer;list-style:none}.mgoms .mgoms-phones-add>summary::-webkit-details-marker{display:none}
+.mgoms .mgoms-phones-add>summary .mgoms-muted{margin:0}
+.mgoms .mgoms-phones-add[open]>summary{margin-bottom:12px}
+.mgoms .mgoms-phones-scope{margin:12px 0}
+.mgoms .mgoms-phones-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:8px 0}
+.mgoms .mgoms-phones-tile{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--mgoms-border);border-radius:10px;background:#fff;cursor:pointer}
+.mgoms .mgoms-phones-tile input{margin:0 0 2px}.mgoms .mgoms-phones-tile .mgoms-muted{margin:0;font-size:12px;line-height:1.4}
+.mgoms .mgoms-phones-tile:has(input:checked){border-color:var(--mgoms-accent);box-shadow:0 0 0 1px var(--mgoms-accent);background:#f4f9fc}
+.mgoms .mgoms-phones-custom{display:none;margin:4px 0 0;padding:10px 12px;border:1px dashed var(--mgoms-border);border-radius:10px}
+.mgoms .mgoms-phones-scope.is-custom .mgoms-phones-custom,.mgoms .mgoms-phones-scope:has(input[value=wlasny]:checked) .mgoms-phones-custom{display:block}
+.mgoms .mgoms-phones-custom .mgoms-radio{display:block;margin:4px 0}.mgoms .mgoms-phones-custom p{margin:10px 0 2px}
+.mgoms .mgoms-phones-modules{margin-left:22px}
+.mgoms .mgoms-phones-log ul{margin:6px 0 0 18px;list-style:disc}
+@media (max-width:782px){.mgoms .mgoms-phones-get,.mgoms .mgoms-phones-new{flex-direction:column;align-items:stretch}}
+/* 1.3.5 („Propozycja A”): linia aplikacji pod podpisem w belce, kafelki belki jako odnośniki, karta „Aplikacje MG OMS” w Ustawieniach */
+.mgoms .mgoms-head-apps{margin:8px 0 0;color:#c9dce9;font-size:13px}.mgoms .mgoms-head-apps a{color:#c9dce9;text-decoration:none}.mgoms .mgoms-head-apps a:hover,.mgoms .mgoms-head-apps a:focus{color:#fff;text-decoration:underline}
+.mgoms a.mgoms-chip{color:inherit;text-decoration:none}.mgoms a.mgoms-chip:hover,.mgoms a.mgoms-chip:focus{border-color:#ffffff6b;background:#ffffff1f}
+.mgoms .mgoms-chip small{color:#9fb6c8;font-size:11px;margin-top:2px}
+.mgoms .mgoms-card{scroll-margin-top:48px}
+.mgoms .mgoms-apps{max-width:1012px}.mgoms .mgoms-apps>h2{margin:0;font-size:18px}
+.mgoms .mgoms-apps-part{padding-top:16px;border-top:1px solid var(--mgoms-border);margin-top:16px;scroll-margin-top:48px}.mgoms .mgoms-apps-part:first-of-type{border-top:0;padding-top:0}
+.mgoms .mgoms-apps-title{margin:0;font-size:16px}.mgoms .mgoms-apps .mgoms-phones{margin-top:12px}.mgoms .mgoms-apps>#mgoms-apps-log{margin-top:16px;scroll-margin-top:48px}
+.mgoms .mgoms-phones{scroll-margin-top:48px}
+
+/* 1.4.0: karta „Konta pracowników” (aplikacja MG OMS Desktop). Pasek koloru z boku tylko na prostokącie (zasady/wyglad.md, 27.11.2026). */
+.mgoms .mgoms-accounts{margin-top:20px}
+.mgoms .mgoms-accounts>section{margin-top:14px}
+.mgoms .mgoms-accounts-list tr.is-off td{opacity:.6}
+.mgoms .mgoms-accounts-rights td:not(:first-child),.mgoms .mgoms-accounts-rights th:not(:first-child){width:110px;text-align:center}
+.mgoms .mgoms-accounts-presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.mgoms .mgoms-accounts-preset{padding:12px 14px;border:1px solid var(--mgoms-border);border-left:3px solid var(--mgoms-accent);border-radius:0;background:#f7f9fb}
+.mgoms .mgoms-accounts-preset h4{margin:0 0 6px}
+.mgoms .mgoms-accounts-preview{margin-top:8px;padding:10px 12px;border:1px solid #f6e2bf;border-left:4px solid #d97706;border-radius:0;background:#fffcf5}
+.mgoms .mgoms-accounts-pass code{font-size:15px;user-select:all}
+.mgoms .mgoms-accounts-cardprint{display:inline-flex;flex-direction:column;gap:6px;margin:10px 0;padding:16px 18px;border:1px solid #0b2d4a;border-left:6px solid #0b2d4a;border-radius:0;background:#fff;color:#0b2d4a}
+.mgoms .mgoms-accounts-cardname{font-size:20px}
+.mgoms .mgoms-accounts-cardprint code{background:none;font-size:14px;letter-spacing:.08em}
+@media print{#wpwrap:has(.mgoms-accounts-cardprint) *{visibility:hidden}#wpwrap .mgoms-accounts-cardprint,#wpwrap .mgoms-accounts-cardprint *{visibility:visible}#wpwrap .mgoms-accounts-cardprint{position:fixed;left:0;top:0;margin:0}}
+
+/* 1.5.0: karta „Aplikacje MG OMS”: zakładki, legenda, belki odczyt (niebieski) / zapis (czerwony), znaczki. Prostokąty (zasady/wyglad.md). */
+.mgoms{--mgoms-read:#1d5fd6;--mgoms-read-bg:#eef4ff;--mgoms-read-line:#c7d8fb;--mgoms-write:#c0322b;--mgoms-write-bg:#fff2f1;--mgoms-write-line:#f5c9c5}
+.mgoms .mgoms-apps-tabs{display:flex;flex-wrap:wrap;gap:0;margin:4px 0 12px;border-bottom:2px solid var(--mgoms-border)}
+.mgoms .mgoms-apps-tabs a{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;margin-bottom:-2px;border-bottom:3px solid transparent;color:#5b6b7a;font-weight:600;text-decoration:none}
+.mgoms .mgoms-apps-tabs a.is-on{color:#0b2d4a;border-bottom-color:#0b2d4a}
+.mgoms .mgoms-apps-tabs a:focus{box-shadow:none;outline:2px solid var(--mgoms-red);outline-offset:-2px}
+.mgoms .mgoms-apps-n{min-width:20px;padding:0 6px;background:#e7edf3;font-size:12px;text-align:center}
+.mgoms .mgoms-apps-legend{display:flex;flex-wrap:wrap;gap:18px;margin:0 0 12px;font-size:13px}
+.mgoms .mgoms-apps-legend span{display:inline-flex;align-items:center;gap:6px}
+.mgoms .mgoms-apps-legend i{display:inline-block;width:14px;height:14px}
+.mgoms .mgoms-apps-legend i.is-read{background:var(--mgoms-read)}.mgoms .mgoms-apps-legend i.is-write{background:var(--mgoms-write)}
+.mgoms .mgoms-apps-pane .mgoms-apps-part{margin-top:0;padding-top:0;border-top:0}
+.mgoms details.mgoms-grp{margin:10px 0;border:1px solid var(--mgoms-read-line);border-left:6px solid var(--mgoms-read);border-radius:0;background:#fff}
+.mgoms details.mgoms-grp>summary{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--mgoms-read-bg);color:var(--mgoms-read);font-weight:700;cursor:pointer;list-style:none}
+.mgoms details.mgoms-grp>summary::-webkit-details-marker{display:none}
+.mgoms details.mgoms-grp>summary::after{content:"▸";margin-left:auto;transition:transform .15s}
+.mgoms details.mgoms-grp[open]>summary::after{transform:rotate(90deg)}
+.mgoms details.mgoms-grp.is-write{border-color:var(--mgoms-write-line);border-left-color:var(--mgoms-write)}
+.mgoms details.mgoms-grp.is-write>summary{background:var(--mgoms-write-bg);color:var(--mgoms-write)}
+.mgoms details.mgoms-grp.is-plain{border-color:#e5e7eb;border-left-color:#6b7280}
+.mgoms details.mgoms-grp.is-plain>summary{background:#f7f8fa;color:#374151}
+.mgoms .mgoms-grp-n{padding:1px 8px;border:1px solid currentColor;background:#fff;font-size:12px;font-weight:600}
+.mgoms .mgoms-grp-body{padding:10px 14px;overflow-x:auto}
+.mgoms details.mgoms-grp input[type=checkbox]{accent-color:var(--mgoms-read)}
+.mgoms details.mgoms-grp.is-write input[type=checkbox]{accent-color:var(--mgoms-write)}
+.mgoms .mgoms-accounts-rights{border:0}
+.mgoms .mgoms-accounts-rights td,.mgoms .mgoms-accounts-rights th{border-bottom:1px solid #eef1f4}
+.mgoms .mgoms-pills{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.mgoms .mgoms-pill{display:inline-block;padding:1px 8px;border:1px solid #e5e7eb;background:#f3f4f6;color:#4b5563;font-size:12px;font-weight:600}
+.mgoms .mgoms-pill.is-read{border-color:var(--mgoms-read-line);background:var(--mgoms-read-bg);color:var(--mgoms-read)}
+.mgoms .mgoms-pill.is-write{border-color:var(--mgoms-write-line);background:var(--mgoms-write-bg);color:var(--mgoms-write)}
+.mgoms .mgoms-apps-note{padding:10px 12px;border:1px solid var(--mgoms-border);background:#f7f9fb;font-size:13px}
+/* 1.6.0: zakładka „Pracownicy i aplikacje”: karty pracowników, kreator w krokach, samouczek w dymkach (makieta zaakceptowana 28.11.2026) */
+.mgoms .mgoms-apps-moved{padding:12px 16px;font-size:14px}
+.mgoms .mgoms-pill.is-ok{border-color:#bbe5c8;background:#ecfdf3;color:#15803d}
+.mgoms .mgoms-tour-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;padding:10px 14px;border:1px solid #b9e3ef;background:#ecf9fc}
+.mgoms .mgoms-tour-bar>span:nth-child(2){flex:1;min-width:220px}
+.mgoms .mgoms-emp-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 14px}
+.mgoms .mgoms-emp-bar h3{flex:1;margin:0;font-size:18px;display:flex;align-items:center;gap:6px}
+.mgoms .mgoms-emp-search{width:240px;max-width:100%}
+.mgoms .mgoms-emps{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px}
+.mgoms .mgoms-emp{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border:1px solid var(--mgoms-border);border-left:5px solid var(--prof,#94a3b8);background:#fff}
+.mgoms .mgoms-emp.is-off{opacity:.7;background:#fafafa}
+.mgoms .mgoms-emp-av{width:44px;height:44px;flex:none;display:grid;place-items:center;background:var(--prof,#94a3b8);color:#fff;font-weight:800;font-size:17px}
+.mgoms .mgoms-emp-main{flex:1;min-width:0}
+.mgoms .mgoms-emp h4{margin:0;font-size:15px}
+.mgoms .mgoms-emp-meta{margin:2px 0 8px;color:#5b6b7a;font-size:12.5px}
+.mgoms .mgoms-emp-pills{display:flex;flex-wrap:wrap;gap:4px;margin:0}
+.mgoms .mgoms-emp-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.mgoms .mgoms-emp-prof{display:inline-block;padding:2px 8px;border:1px solid var(--prof);color:var(--prof);font-size:12px;font-weight:700;white-space:nowrap;background:#fff}
+.mgoms .mgoms-emp-menu{position:relative}
+.mgoms .mgoms-emp-menu>summary{list-style:none}
+.mgoms .mgoms-emp-menu>summary::-webkit-details-marker{display:none}
+.mgoms .mgoms-emp-pop{position:absolute;right:0;top:calc(100% + 4px);z-index:20;width:340px;max-width:80vw;padding:10px 14px;border:1px solid var(--mgoms-border);background:#fff;box-shadow:0 10px 28px rgba(0,0,0,.18)}
+.mgoms .mgoms-emp-pop details{margin:4px 0}
+.mgoms .mgoms-emp-empty{padding:28px;text-align:center;border:2px dashed var(--mgoms-border);background:#f7f9fb}
+.mgoms .mgoms-emp-empty div{font-size:34px}
+.mgoms .mgoms-emp-none{margin:10px 0}
+.mgoms .mgoms-wiz{margin:16px 0;border:1px solid var(--mgoms-border);background:#fff}
+.mgoms .mgoms-wiz[hidden]{display:none}
+.mgoms .mgoms-wiz-head{display:flex;align-items:center;justify-content:space-between;padding:12px 22px 0}
+.mgoms .mgoms-wiz-head h3{margin:0;font-size:17px}
+.mgoms .mgoms-wiz-steps{display:flex;margin:12px 0 0;padding:16px 22px;list-style:none;border-top:1px solid var(--mgoms-border);border-bottom:1px solid var(--mgoms-border);background:#f7f9fb;counter-reset:none}
+.mgoms .mgoms-wiz-steps li{flex:1;display:flex;align-items:center;gap:10px;margin:0;color:#5b6b7a;font-weight:600}
+.mgoms .mgoms-wiz-steps li:not(:last-child)::after{content:"";flex:1;height:3px;margin:0 12px;background:#dce3e9}
+.mgoms .mgoms-wiz-steps li.is-done:not(:last-child)::after{background:#15803d}
+.mgoms .mgoms-wiz-num{width:34px;height:34px;flex:none;display:grid;place-items:center;border:2px solid #b8c4cf;background:#fff;color:#5b6b7a;font-weight:800;font-size:15px}
+.mgoms .mgoms-wiz-steps li.is-done .mgoms-wiz-num{background:#15803d;border-color:#15803d;color:#fff}
+.mgoms .mgoms-wiz-steps li.is-cur{color:#0b2d4a}
+.mgoms .mgoms-wiz-steps li.is-cur .mgoms-wiz-num{background:#0b2d4a;border-color:#0b2d4a;color:#fff}
+.mgoms .mgoms-wiz-body{padding:20px 24px}
+.mgoms .mgoms-wiz-body h3{margin:0 0 2px;font-size:19px}
+.mgoms .mgoms-wiz-body>p.mgoms-muted{margin:0 0 16px}
+.mgoms .mgoms-wiz:not(.is-js) .mgoms-wiz-step{border-bottom:1px solid var(--mgoms-border)}
+.mgoms .mgoms-wiz-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:0 0 16px}
+.mgoms .mgoms-wiz-tile{position:relative;display:block;padding:14px 14px 14px 42px;border:2px solid var(--mgoms-border);background:#fff;cursor:pointer}
+.mgoms .mgoms-wiz-tile input{position:absolute;left:14px;top:16px;margin:0}
+.mgoms .mgoms-wiz-tile b{display:block;font-size:15px}
+.mgoms .mgoms-wiz-tile span{color:#5b6b7a;font-size:12.5px}
+.mgoms .mgoms-wiz-tile:has(input:checked){border-color:#0b2d4a;background:#f3f7fb}
+.mgoms .mgoms-wiz-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 16px;margin:0 0 12px}
+.mgoms .mgoms-wiz-fields[hidden]{display:none}
+.mgoms .mgoms-wiz-fields label{display:flex;flex-direction:column;gap:3px;font-weight:600}
+.mgoms .mgoms-wiz-fields input,.mgoms .mgoms-wiz-fields select{max-width:100%;font-weight:400}
+.mgoms .mgoms-wiz-fields small{font-weight:400}
+.mgoms .mgoms-wiz-profs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.mgoms .mgoms-wiz-prof{position:relative;display:flex;flex-direction:column;gap:4px;padding:14px;border:2px solid var(--mgoms-border);border-top:6px solid var(--prof,#b8c4cf);background:#fff;cursor:pointer;color:inherit;text-decoration:none}
+.mgoms .mgoms-wiz-prof input{position:absolute;right:12px;top:12px;margin:0}
+.mgoms .mgoms-wiz-prof b{font-size:15px;padding-right:22px}
+.mgoms .mgoms-wiz-prof>span.mgoms-muted{font-size:12.5px}
+.mgoms .mgoms-wiz-prof:has(input:checked){border-color:var(--prof);box-shadow:0 0 0 3px color-mix(in srgb,var(--prof) 18%,transparent);background:color-mix(in srgb,var(--prof) 5%,#fff)}
+.mgoms .mgoms-wiz-prof.is-new{justify-content:center;align-items:center;text-align:center;border-style:dashed;border-top:6px dashed #b8c4cf;color:#5b6b7a}
+.mgoms .mgoms-wiz-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 24px;border-top:1px solid var(--mgoms-border);background:#f7f9fb}
+.mgoms .mgoms-wiz:not(.is-js) [data-wiz-next],.mgoms .mgoms-wiz:not(.is-js) [data-wiz-back]{display:none}
+.mgoms .mgoms-wiz-foot [hidden]{display:none}
+.mgoms .mgoms-wiz-ok{color:#15803d}
+.mgoms .mgoms-wiz-done{display:grid;grid-template-columns:minmax(280px,1fr) auto;gap:18px;align-items:start}
+@media (max-width:1100px){.mgoms .mgoms-wiz-done{grid-template-columns:1fr}}
+.mgoms .mgoms-wiz-sum{margin:0;padding:0;list-style:none}
+.mgoms .mgoms-wiz-sum li{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0;padding:7px 0;border-bottom:1px solid #eef1f4}
+.mgoms .mgoms-wiz-sum li>span:first-child{width:120px;flex:none;color:#5b6b7a}
+.mgoms .mgoms-wiz-pass{font:22px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;background:#f3f4f6;border:0;padding:6px 10px;width:auto;max-width:100%}
+.mgoms .mgoms-wiz-btns{display:flex;flex-wrap:wrap;gap:8px}
+.mgoms .mgoms-wiz.is-done .mgoms-accounts-cardprint{margin:0}
+@media print{.mgoms-noprint{display:none!important}}
+.mgoms-tour-dim{position:fixed;inset:0;z-index:100000;background:transparent}
+.mgoms-tour-spot{position:fixed;z-index:100001;pointer-events:none;box-shadow:0 0 0 4px #fff,0 0 0 8px #c8102e,0 0 0 9999px rgba(10,20,35,.55);transition:all .2s ease}
+.mgoms-tour{box-sizing:border-box;position:fixed;z-index:100002;padding:14px 16px;border:2px solid #0b2d4a;background:#fff;box-shadow:0 12px 32px rgba(0,0,0,.35);color:#1d2327}
+.mgoms-tour::before{content:"";position:absolute;top:-12px;left:var(--arrow,40px);border:12px solid transparent;border-top:0;border-bottom-color:#0b2d4a}
+.mgoms-tour::after{content:"";position:absolute;top:-8px;left:calc(var(--arrow,40px) + 2px);border:10px solid transparent;border-top:0;border-bottom-color:#fff}
+.mgoms-tour.is-above::before{top:auto;bottom:-12px;border:12px solid transparent;border-bottom:0;border-top-color:#0b2d4a}
+.mgoms-tour.is-above::after{top:auto;bottom:-8px;border:10px solid transparent;border-bottom:0;border-top-color:#fff}
+.mgoms-tour .mgoms-tour-cnt{margin:0;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#c8102e}
+.mgoms-tour h4{margin:2px 0 4px;font-size:16px}
+.mgoms-tour p{margin:0 0 10px;color:#2f4050}
+.mgoms-tour-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mgoms-tour-dots{display:flex;gap:4px;margin-left:auto}
+.mgoms-tour-dots i{width:7px;height:7px;background:#cbd5e1}
+.mgoms-tour-dots i.is-on{background:#0b2d4a}
+@media (max-width:782px){.mgoms .mgoms-emps{grid-template-columns:1fr}.mgoms .mgoms-wiz-steps{flex-wrap:wrap;gap:8px}.mgoms .mgoms-wiz-steps li::after{display:none}.mgoms .mgoms-emp{flex-wrap:wrap}.mgoms .mgoms-emp-side{align-items:flex-start}}
+@media (prefers-reduced-motion:reduce){.mgoms-tour-spot{transition:none}}

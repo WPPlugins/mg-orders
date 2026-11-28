@@ -9,6 +9,18 @@ msgid_plural "%1$d orders: %2$s"
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "%1$s (%2$s)"
+msgstr ""
+
+msgid "%1$s has been packing since %2$s"
+msgstr ""
+
+msgid "%1$s has been packing this order since %2$s."
+msgstr ""
+
+msgid "%1$s: the email goes to %2$s. Click again to confirm."
+msgstr ""
+
 msgid "%d change"
 msgid_plural "%d changes"
 msgstr[0] ""
@@ -16,6 +28,11 @@ msgstr[1] ""
 
 msgid "%d entry"
 msgid_plural "%d entries"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d field changed"
+msgid_plural "%d fields changed"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -78,10 +95,13 @@ msgstr ""
 msgid "%s ago"
 msgstr ""
 
+msgid "%s. Click again to confirm."
+msgstr ""
+
 msgid "(text removed with the personal data)"
 msgstr ""
 
-msgid "A USB or Bluetooth barcode scanner works like a keyboard: no app or setup is needed. Products without a code are confirmed by hand with the + button."
+msgid "A USB or Bluetooth barcode scanner works like a keyboard: no app or setup is needed. Products without a code are confirmed by hand with the + button. For many pieces type the quantity, press Enter and scan the product."
 msgstr ""
 
 msgid "A backup was loaded on %s. The settings from before it were saved."
@@ -141,7 +161,16 @@ msgstr ""
 msgid "Added"
 msgstr ""
 
+msgid "Address"
+msgstr ""
+
+msgid "Address line 2"
+msgstr ""
+
 msgid "Admin"
+msgstr ""
+
+msgid "After finishing open the next order"
 msgstr ""
 
 msgid "After packing set the status"
@@ -240,6 +269,9 @@ msgstr ""
 msgid "Can I undo a status change?"
 msgstr ""
 
+msgid "Can I work with the scanner only?"
+msgstr ""
+
 msgid "Can a rule change past orders or start an endless loop?"
 msgstr ""
 
@@ -250,6 +282,12 @@ msgid "Can a rule react to an order that waits too long or to a delivered parcel
 msgstr ""
 
 msgid "Can several people work at the same time?"
+msgstr ""
+
+msgid "Can still be refunded"
+msgstr ""
+
+msgid "Can two people pack at the same time?"
 msgstr ""
 
 msgid "Cancel"
@@ -285,10 +323,19 @@ msgstr ""
 msgid "Changed"
 msgstr ""
 
+msgid "Changed again in the meantime, these stay as they are: %s."
+msgstr ""
+
 msgid "Changelog"
 msgstr ""
 
 msgid "Changes the status of the chosen orders with the normal WooCommerce function. The preview shows the e-mails to customers and the rules that will start. More than 20 orders are changed in the background."
+msgstr ""
+
+msgid "Changes: %s. Click again to save."
+msgstr ""
+
+msgid "Channel"
 msgstr ""
 
 msgid "Check"
@@ -301,6 +348,9 @@ msgid "Check a rule on an order (no changes)"
 msgstr ""
 
 msgid "Check the e-mail, type and message (10–6000 characters)."
+msgstr ""
+
+msgid "Check the order before trying again."
 msgstr ""
 
 msgid "Choose a backup file (.json) first."
@@ -330,7 +380,13 @@ msgstr ""
 msgid "Choose the status that starts the rule."
 msgstr ""
 
+msgid "Choose what to refund: products, the shipping or an amount."
+msgstr ""
+
 msgid "Choose…"
+msgstr ""
+
+msgid "City"
 msgstr ""
 
 msgid "Clear"
@@ -351,10 +407,34 @@ msgstr ""
 msgid "Come in turned off"
 msgstr ""
 
+msgid "Command cards"
+msgstr ""
+
+msgid "Company"
+msgstr ""
+
+msgid "Confirm"
+msgstr ""
+
 msgid "Confirm it by hand with the + button. The order note says how many items were scanned and how many confirmed by hand."
 msgstr ""
 
+msgid "Copied."
+msgstr ""
+
+msgid "Copy"
+msgstr ""
+
+msgid "Country (code, e.g. PL)"
+msgstr ""
+
 msgid "Customer"
+msgstr ""
+
+msgid "Customer account"
+msgstr ""
+
+msgid "Customer data"
 msgstr ""
 
 msgid "Customers get the e-mail \"%1$s\" (%2$d orders). An e-mail cannot be taken back."
@@ -468,10 +548,19 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
+msgid "Edit customer data"
+msgstr ""
+
 msgid "Edit rule"
 msgstr ""
 
 msgid "Edit statuses"
+msgstr ""
+
+msgid "Email"
+msgstr ""
+
+msgid "Email the order details to the customer"
 msgstr ""
 
 msgid "Enter the carrier and the number in the quick view. The customer sees the number with a tracking link in the “Completed order” e-mail and on the order page in their account. Enter it before you move the order to “Completed”."
@@ -495,6 +584,9 @@ msgstr ""
 msgid "Everything the quick view shows: customer, addresses, products with location, payment, shipping, tracking numbers and the last notes."
 msgstr ""
 
+msgid "Extra amount"
+msgstr ""
+
 msgid "FAQ"
 msgstr ""
 
@@ -510,7 +602,13 @@ msgstr ""
 msgid "Find the orders of Jan Kowalski"
 msgstr ""
 
+msgid "Finish or stop this order first."
+msgstr ""
+
 msgid "Finish packing"
+msgstr ""
+
+msgid "First name"
 msgstr ""
 
 msgid "For days"
@@ -648,6 +746,9 @@ msgstr ""
 msgid "In the old shop: Backup & transfer → Download backup. In the new shop: Load a backup, check the preview and click Load. Loaded rules come in turned off; turn them on after a check. Statuses and shipping or payment methods are matched by name and ID, product categories by their slug; a rule whose status, method or category is missing in the new shop stays off, and the preview says why. The last load can be undone with one button."
 msgstr ""
 
+msgid "Install and set up the InPost plugin"
+msgstr ""
+
 msgid "Internal note"
 msgstr ""
 
@@ -686,7 +787,13 @@ msgid_plural "Last bulk change: %1$d orders → %2$s (%3$s)."
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "Last change undone"
+msgstr ""
+
 msgid "Last load"
+msgstr ""
+
+msgid "Last name"
 msgstr ""
 
 msgid "List"
@@ -743,6 +850,9 @@ msgstr ""
 msgid "Make a pick list of the orders to pack"
 msgstr ""
 
+msgid "Manual refund of %s: WooCommerce records it, you return the money yourself. Click again to confirm."
+msgstr ""
+
 msgid "Mark yesterday's paid orders as completed"
 msgstr ""
 
@@ -753,6 +863,9 @@ msgid "Message accepted for sending. You will receive the reply at the e-mail yo
 msgstr ""
 
 msgid "Message limit reached. Your text is kept – try again in 15 minutes."
+msgstr ""
+
+msgid "More pieces than can still be refunded: %s."
 msgstr ""
 
 msgid "Move the group down"
@@ -809,7 +922,7 @@ msgstr ""
 msgid "New status (without \"wc-\")."
 msgstr ""
 
-msgid "Next orders to pack"
+msgid "Next order"
 msgstr ""
 
 msgid "No answer found. Try a shorter word."
@@ -827,6 +940,9 @@ msgstr ""
 msgid "No notes yet."
 msgstr ""
 
+msgid "No order with the number or tracking number %s."
+msgstr ""
+
 msgid "No orders are waiting to be packed."
 msgstr ""
 
@@ -837,6 +953,12 @@ msgid "No orders."
 msgstr ""
 
 msgid "No rules yet. Example: when an order is paid and the shipping method is “Courier”, change the status to “Packed”."
+msgstr ""
+
+msgid "No shipping plugin can make a label for this order."
+msgstr ""
+
+msgid "No shop account with this email address."
 msgstr ""
 
 msgid "No tracking number yet"
@@ -884,6 +1006,9 @@ msgstr ""
 msgid "Notes"
 msgstr ""
 
+msgid "Nothing changed."
+msgstr ""
+
 msgid "Nothing is saved before you confirm the preview. Statuses are added or changed, never deleted. Before loading, the current settings are backed up, so the load can be undone."
 msgstr ""
 
@@ -894,6 +1019,18 @@ msgid "On the board"
 msgstr ""
 
 msgid "Once a day (when something changed) and before every load; the last %d are kept in a protected folder of the shop."
+msgstr ""
+
+msgid "Only %1$s more of %2$s are missing. Nothing was counted."
+msgstr ""
+
+msgid "Only %s can still be refunded."
+msgstr ""
+
+msgid "Only a shop manager can stop the packing of somebody else."
+msgstr ""
+
+msgid "Only a shop manager can take over an order somebody else is packing."
 msgstr ""
 
 msgid "Only an administrator can change what happens when the plugin is deleted."
@@ -944,7 +1081,16 @@ msgstr ""
 msgid "Order IDs."
 msgstr ""
 
+msgid "Order action"
+msgstr ""
+
+msgid "Order actions"
+msgstr ""
+
 msgid "Order details"
+msgstr ""
+
+msgid "Order details manually sent to customer."
 msgstr ""
 
 msgid "Order fulfillment desk for WooCommerce: orders board by status, quick view, printable pick list, tracking numbers and order source badges."
@@ -964,6 +1110,9 @@ msgid_plural "Order is in the status “%1$s” for %2$d days"
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "Order not found."
+msgstr ""
+
 msgid "Order number"
 msgstr ""
 
@@ -977,6 +1126,12 @@ msgid "Order number, customer, e-mail…"
 msgstr ""
 
 msgid "Order numbers"
+msgstr ""
+
+msgid "Order or tracking number"
+msgstr ""
+
+msgid "Order packed (packing with a scanner)"
 msgstr ""
 
 msgid "Order paid"
@@ -1048,7 +1203,19 @@ msgstr ""
 msgid "Packed and checked: %1$s items (%2$s scanned, %3$s confirmed by hand)."
 msgstr ""
 
+msgid "Packed and checked: %1$s items (%2$s scanned, %3$s confirmed by hand, %4$s without shipping)."
+msgstr ""
+
 msgid "Packed and checked: %s items, all scanned."
+msgstr ""
+
+msgid "Packed by %1$s in %2$s (%3$s)"
+msgstr ""
+
+msgid "Packed items to the bottom"
+msgstr ""
+
+msgid "Packed: %1$s items (%2$s scanned, %3$s by hand)"
 msgstr ""
 
 msgid "Packed: %1$s of %2$s"
@@ -1058,6 +1225,18 @@ msgid "Packing"
 msgstr ""
 
 msgid "Packing slip"
+msgstr ""
+
+msgid "Packing started"
+msgstr ""
+
+msgid "Packing stopped"
+msgstr ""
+
+msgid "Packing stopped (it was %s)"
+msgstr ""
+
+msgid "Packing taken over from %s"
 msgstr ""
 
 msgid "Page of the results."
@@ -1072,6 +1251,9 @@ msgstr ""
 msgid "Payment"
 msgstr ""
 
+msgid "Payment link"
+msgstr ""
+
 msgid "Payment method ID, e.g. bacs."
 msgstr ""
 
@@ -1079,6 +1261,9 @@ msgid "Payment: %s"
 msgstr ""
 
 msgid "Pending payment, On hold, Processing and Completed. Each column shows the newest 30 orders; the link under the column opens all of them in the list. Developers can add statuses of other plugins with the “mgoms_orders_board_statuses” filter."
+msgstr ""
+
+msgid "Phone"
 msgstr ""
 
 msgid "Pick list"
@@ -1096,13 +1281,25 @@ msgstr ""
 msgid "Position"
 msgstr ""
 
+msgid "Postcode"
+msgstr ""
+
 msgid "Preview the change"
+msgstr ""
+
+msgid "Preview the changes"
+msgstr ""
+
+msgid "Preview the refund"
 msgstr ""
 
 msgid "Preview: what will change"
 msgstr ""
 
 msgid "Print"
+msgstr ""
+
+msgid "Print command cards (scanner only)"
 msgstr ""
 
 msgid "Print packing slip"
@@ -1144,7 +1341,13 @@ msgstr ""
 msgid "Put order 1024 on hold"
 msgstr ""
 
+msgid "Put the products back on stock"
+msgstr ""
+
 msgid "Qty"
+msgstr ""
+
+msgid "Quantity %s: now scan the product."
 msgstr ""
 
 msgid "Question"
@@ -1157,6 +1360,33 @@ msgid "Quick links"
 msgstr ""
 
 msgid "REST API"
+msgstr ""
+
+msgid "Reason (optional, the customer may see it)"
+msgstr ""
+
+msgid "Refund"
+msgstr ""
+
+msgid "Refund %s through the payment gateway: the money goes back to the customer and this cannot be taken back. Click again to confirm."
+msgstr ""
+
+msgid "Refund the shipping"
+msgstr ""
+
+msgid "Refunded"
+msgstr ""
+
+msgid "Refunded %s."
+msgstr ""
+
+msgid "Refunds"
+msgstr ""
+
+msgid "Refund…"
+msgstr ""
+
+msgid "Regenerate download permissions"
 msgstr ""
 
 msgid "Remove the tracking number from order 1024"
@@ -1180,7 +1410,13 @@ msgstr ""
 msgid "Requirements: WordPress 7.0+, WooCommerce 11.0+, PHP 7.4+."
 msgstr ""
 
+msgid "Resend the new order notification"
+msgstr ""
+
 msgid "Results per page (up to 100)."
+msgstr ""
+
+msgid "Return the money through %s"
 msgstr ""
 
 msgid "Rule"
@@ -1228,7 +1464,16 @@ msgstr ""
 msgid "Rules work only for new events, never for past orders. They run in the background, usually within a minute. Rules of one event run from the top. A rule never starts itself again. Every run leaves a note in the order and an entry in the Log."
 msgstr ""
 
+msgid "Run"
+msgstr ""
+
 msgid "SKU"
+msgstr ""
+
+msgid "Sales channel: %1$s, account %2$s"
+msgstr ""
+
+msgid "Sales channel: %s"
 msgstr ""
 
 msgid "Same as billing."
@@ -1267,10 +1512,13 @@ msgstr ""
 msgid "Saves, changes or removes the tracking number typed by hand (numbers from shipping plugins are not changed). The customer sees it in the \"Completed order\" e-mail and in the account."
 msgstr ""
 
+msgid "Scan a card on the Packing screen: it works like the button with the same name."
+msgstr ""
+
 msgid "Scan a product (EAN or SKU) or type its code and press Enter"
 msgstr ""
 
-msgid "Scan or type the order number and press Enter"
+msgid "Scan or type the order or tracking number and press Enter"
 msgstr ""
 
 msgid "Scan the order number, then every product. MG Orders checks that nothing is missing or extra before the parcel goes out."
@@ -1291,6 +1539,9 @@ msgstr ""
 msgid "Send message"
 msgstr ""
 
+msgid "Send to the customer"
+msgstr ""
+
 msgid "Sending could not be confirmed. Your text is kept – you can send the same message again."
 msgstr ""
 
@@ -1301,6 +1552,12 @@ msgid "Ship in %s"
 msgstr ""
 
 msgid "Ship to"
+msgstr ""
+
+msgid "Ship with InPost"
+msgstr ""
+
+msgid "Ship: open the label"
 msgstr ""
 
 msgid "Shipment"
@@ -1342,6 +1599,9 @@ msgstr ""
 msgid "Skipped"
 msgstr ""
 
+msgid "Somebody"
+msgstr ""
+
 msgid "Something went wrong. Refresh the page and try again."
 msgstr ""
 
@@ -1349,6 +1609,12 @@ msgid "Source"
 msgstr ""
 
 msgid "Starts with: %s."
+msgstr ""
+
+msgid "State / county"
+msgstr ""
+
+msgid "Station"
 msgstr ""
 
 msgid "Status"
@@ -1401,10 +1667,19 @@ msgstr ""
 msgid "Statuses from before deleting the plugin"
 msgstr ""
 
+msgid "Stop"
+msgstr ""
+
+msgid "Stop packing"
+msgstr ""
+
 msgid "System"
 msgstr ""
 
 msgid "Take one back"
+msgstr ""
+
+msgid "Take over"
 msgstr ""
 
 msgid "Thank you for your order!"
@@ -1479,6 +1754,9 @@ msgstr ""
 msgid "The order has the status “Processing” for more than 2 days. Developers can change the number of days with the “mgoms_orders_overdue_days” filter."
 msgstr ""
 
+msgid "The order is packed, but the status was not changed: %s"
+msgstr ""
+
 msgid "The order status changed after the preview. Make a new preview."
 msgstr ""
 
@@ -1492,6 +1770,9 @@ msgid "The preview has expired. Choose the file again."
 msgstr ""
 
 msgid "The preview is out of date. Choose the orders and the status again."
+msgstr ""
+
+msgid "The products go back on stock."
 msgstr ""
 
 msgid "The receiver is not active yet. The author has to enable it on his site."
@@ -1563,10 +1844,19 @@ msgstr ""
 msgid "This backup was made by a newer version of MG Orders. Update the plugin first, then load the file again."
 msgstr ""
 
+msgid "This email address is not correct."
+msgstr ""
+
 msgid "This is not a valid MG backup file (damaged or a different file)."
 msgstr ""
 
 msgid "This order was already packed on %1$s (%2$s)."
+msgstr ""
+
+msgid "This order was packed a moment ago."
+msgstr ""
+
+msgid "This payment method cannot return money by itself: it is a manual refund (you return the money yourself)."
 msgstr ""
 
 msgid "This product is not in the order: %s"
@@ -1641,6 +1931,12 @@ msgstr ""
 msgid "Tracking number:"
 msgstr ""
 
+msgid "Transaction"
+msgstr ""
+
+msgid "Try again in a moment."
+msgstr ""
+
 msgid "Turn off"
 msgstr ""
 
@@ -1670,6 +1966,9 @@ msgstr ""
 msgid "Undo the last bulk change: preview"
 msgstr ""
 
+msgid "Undo the last change"
+msgstr ""
+
 msgid "Undo the last load"
 msgstr ""
 
@@ -1677,6 +1976,12 @@ msgid "Undo…"
 msgstr ""
 
 msgid "Unknown"
+msgstr ""
+
+msgid "Unknown country."
+msgstr ""
+
+msgid "Unknown order action."
 msgstr ""
 
 msgid "Unknown order status."
@@ -1741,6 +2046,9 @@ msgstr[1] ""
 msgid "When does a rule run?"
 msgstr ""
 
+msgid "When orders are packed on the Packing tab, MG Orders also saves who packed an order, how long it took and at which station. Erasing the personal data of an employee removes them."
+msgstr ""
+
 msgid "When something happens to an order and the conditions match, MG Orders does the actions for you."
 msgstr ""
 
@@ -1777,10 +2085,16 @@ msgstr ""
 msgid "Without changes: %d."
 msgstr ""
 
+msgid "WooCommerce sends: %s."
+msgstr ""
+
 msgid "WooCommerce will send %d e-mail to customers. An e-mail cannot be taken back, also with “Undo”."
 msgid_plural "WooCommerce will send %d e-mails to customers. An e-mail cannot be taken back, also with “Undo”."
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "WooCommerce will send the customer: %s. Finish again to confirm."
+msgstr ""
 
 msgid "Works only on WooCommerce orders in your database; nothing is sent by itself – no telemetry, no external statistics."
 msgstr ""
@@ -1791,10 +2105,16 @@ msgstr ""
 msgid "Write to the author without leaving the panel."
 msgstr ""
 
+msgid "Wrong date."
+msgstr ""
+
 msgid "Yes, when the plugin was deleted with its data kept. Deleting moves orders in your own statuses to Processing or On hold and remembers the old status. After installing again, the Statuses tab shows these orders with a preview: “Give the statuses back” restores them, “Keep the present statuses” forgets the old ones. Orders changed in the meantime are left as they are."
 msgstr ""
 
 msgid "Yes, with a warehouse plugin such as MG Magazyn: the location is shown in the quick view and in its own column of the pick list, which is then sorted by location (a walk through the warehouse). Without such a plugin nothing changes."
+msgstr ""
+
+msgid "Yes. An order somebody is packing shows “being packed by …” on the board, in the list and on the Packing tab, and “Next order” gives the next free one. The marker ends 30 minutes after the last scan or with “Stop”; a shop manager can take it over. The order status does not change, and the Log keeps who packed, how long it took and at which station."
 msgstr ""
 
 msgid "Yes. Everybody who can manage WooCommerce orders (administrators and shop managers) can use MG Orders. The order notes show who changed what."
@@ -1804,6 +2124,9 @@ msgid "Yes. It is a full plugin from the WordPress.org directory, without locked
 msgstr ""
 
 msgid "Yes. Parcels sent with the Furgonetka.pl, InPost PL or Apaczka plugin show up in MG Orders on their own: the carrier, the tracking number with its link and the parcel state, on the board, in the list and in the quick view. When such a plugin is active and the order has no parcel yet, the quick view has a “Ship in …” button that opens the plugin. Labels and sending stay in that plugin; MG Orders only reads what it saved in the order."
+msgstr ""
+
+msgid "Yes. Print the command cards on the Packing tab (Next order, Finish packing, Stop packing, Ship) and scan them like products. The packing slip has the order number as a barcode, and the tracking number from a label opens the order too. For many pieces type the quantity, press Enter and scan the product once."
 msgstr ""
 
 msgid "Yes. Set the filters on the Board or in the List, type a name and click “Save these filters as a view”. Your views are shown under the filters: one click opens a view. Every user has their own views; they change nothing in the shop."
@@ -1845,6 +2168,9 @@ msgstr ""
 msgid "You are not allowed to manage orders."
 msgstr ""
 
+msgid "You are not packing this order now."
+msgstr ""
+
 msgid "You can also write to %s."
 msgstr ""
 
@@ -1857,13 +2183,22 @@ msgstr ""
 msgid "You do not have permission to manage orders."
 msgstr ""
 
+msgid "You have been packing since %s"
+msgstr ""
+
 msgid "You will send the e-mail address, type, message and plugin version to MG OMS (mgoms.pl). Settings, the shop address and product data are not attached. Do not enter passwords or tokens."
 msgstr ""
 
 msgid "Your e-mail for the reply"
 msgstr ""
 
+msgid "Your own contract with InPost"
+msgstr ""
+
 msgid "Your statuses and rules in one file: a safety copy, and the same way of working in a new shop."
+msgstr ""
+
+msgid "back on stock"
 msgstr ""
 
 msgid "before a load"
@@ -1905,6 +2240,12 @@ msgstr ""
 msgid "e.g. Problems"
 msgstr ""
 
+msgid "e.g. Table 1"
+msgstr ""
+
+msgid "email of a shop account (empty: guest)"
+msgstr ""
+
 msgid "error: the status to set does not exist any more"
 msgstr ""
 
@@ -1912,6 +2253,9 @@ msgid "every order"
 msgstr ""
 
 msgid "from"
+msgstr ""
+
+msgid "in %s"
 msgstr ""
 
 msgid "in MG Orders"
@@ -1929,6 +2273,9 @@ msgstr ""
 msgid "made by hand"
 msgstr ""
 
+msgid "manual refund"
+msgstr ""
+
 msgid "no code: confirm by hand"
 msgstr ""
 
@@ -1939,6 +2286,9 @@ msgid "no product category “%s” (add it or edit the rule)"
 msgstr ""
 
 msgid "no shipping method “%s” (install its plugin or edit the rule)"
+msgstr ""
+
+msgid "no shipping: packed by itself"
 msgstr ""
 
 msgid "no status “%s” in this shop"
@@ -1987,6 +2337,9 @@ msgid "system"
 msgstr ""
 
 msgid "the status to set does not exist any more. Edit the rule."
+msgstr ""
+
+msgid "through the payment gateway"
 msgstr ""
 
 msgid "to the customer"

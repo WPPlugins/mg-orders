@@ -96,6 +96,7 @@ final class MGOMS_Orders_Privacy {
 			$changed += MGOMS_Orders_Log::erase_order( $id );
 		}
 		$changed += MGOMS_Orders_Log::erase_user( self::user_id( $email, $page ) );
+		$changed += MGOMS_Orders_Packing::erase_user( self::user_id( $email, $page ) ); // Packing history of a (former) employee.
 		return array(
 			'items_removed'  => $changed > 0,
 			'items_retained' => false,
@@ -108,6 +109,8 @@ final class MGOMS_Orders_Privacy {
 	public static function on_order_erased( $order ) {
 		if ( $order instanceof WC_Order ) {
 			MGOMS_Orders_Log::erase_order( $order->get_id() );
+			$order->delete_meta_data( '_mgoms_orders_customer_before' ); // The customer data kept for one undo.
+			$order->save_meta_data();
 		}
 	}
 
@@ -117,7 +120,8 @@ final class MGOMS_Orders_Privacy {
 		}
 		/* translators: %d: number of days */
 		$text = '<p>' . esc_html( sprintf( __( 'MG Orders keeps a log of work on orders in this shop’s database: status changes, notes, tracking numbers and who made them (the name of the shop employee). Notes may contain a customer’s data. Entries are deleted after %d days. The log is not sent anywhere.', 'mg-orders' ), (int) apply_filters( 'mgoms_orders_log_days', MGOMS_Orders_Log::KEEP_DAYS ) ) ) . '</p>'
-			. '<p>' . esc_html__( 'A customer’s log entries are included in the personal data export (Tools → Export Personal Data), and erasing personal data removes the texts of notes from them.', 'mg-orders' ) . '</p>';
+			. '<p>' . esc_html__( 'A customer’s log entries are included in the personal data export (Tools → Export Personal Data), and erasing personal data removes the texts of notes from them.', 'mg-orders' ) . '</p>'
+			. '<p>' . esc_html__( 'When orders are packed on the Packing tab, MG Orders also saves who packed an order, how long it took and at which station. Erasing the personal data of an employee removes them.', 'mg-orders' ) . '</p>';
 		wp_add_privacy_policy_content( __( 'MG Orders', 'mg-orders' ), wp_kses_post( $text ) );
 	}
 }
