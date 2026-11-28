@@ -4,7 +4,7 @@ Tags: woocommerce, orders, order management, pick list, tracking
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.9.0
+Stable tag: 0.9.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,6 +49,7 @@ All actions are plain PHP functions in the `MGOMS_Orders_Service` class (find or
 * `mgoms_orders_source_label` – name of an order source (`created_via`).
 * `mgoms_orders_carriers` – carriers and their tracking links (`{number}` is replaced by the tracking number).
 * `mgoms_orders_overdue_days` – days after which a "Processing" order is waiting too long (default 2).
+* `mgoms_orders_shipped_statuses` – statuses counted as sent ("Completed" and the status set after packing); `mgoms_orders_ship_by` – "send by" time (Unix) of an order for the packing queue.
 * `mgoms_orders_status_emails`, `mgoms_orders_counts`, `mgoms_orders_actions`.
 * `mgoms_orders_before_status_change`, `mgoms_orders_status_changed`, `mgoms_orders_note_added`, `mgoms_orders_tracking_saved`.
 * `mgoms_orders_packed` – an order was packed and checked (class `MGOMS_Orders_Packing`: `load( $number )`, `done( $id, $counts, $status, $expected_status )`, `slip( $id )`).
@@ -144,6 +145,14 @@ Yes. The plugin is written in English and ships with a Polish translation (MG Za
 6. Operations log: every status change, rule run, note and tracking number with the date, time and who did it.
 
 == Changelog ==
+
+= 0.9.1 =
+* Packing: every account has a package counter since the beginning (for the MG OMS Desktop app); packing done before is added once in the background. The day summary gives the account of each person. The counter is in the personal data export and erasing.
+* Packing: after a partial refund only the pieces still to send are packed and picked; a line refunded in full is left out.
+* Packing queue: an order with a "send by" time of its sales channel (for example Allegro) is sorted by that time, so the most urgent is on top.
+* "Sent today" counts also the status set after packing (for example an own "Sent"), not only "Completed".
+* The pick list of the MG OMS apps takes the same statuses as the packing queue and gives the number of all orders to pick.
+* MG OMS Center dashboard (connector 1.6.6): "Employees and apps" as a tab of the dashboard; in the MG OMS apps the packages of an account since the beginning, the results of the day right after packing, order details with the order's own currency, search by tracking number and MG Magazyn kits split in the pick list.
 
 = 0.9.0 =
 * New: packing assistant on the Packing tab. A queue of orders to pack (the ones waiting too long on top), "Next order" and a "being packed by …" marker, so two people never pack the same order (no status change; it ends 30 minutes after the last scan; a shop manager can take it over). An order opens by its number or by the tracking number from a label.

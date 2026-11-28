@@ -34,6 +34,15 @@ final class MGOMS_Orders_Packing {
 	/** Orders in the queue at most. */
 	const QUEUE_LIMIT = 100;
 
+	/** User meta: packages packed by this account since the beginning (MG OMS Desktop counter, "suma"). */
+	const COUNT = '_mgoms_orders_packed_count';
+
+	/** Option and background task of the one-time count of the packing done before the counter: array( 'from', 'cursor', 'done' ). */
+	const COUNT_FILL = 'mgoms_orders_packed_count_fill';
+
+	/** Orders read in one step of that count. */
+	const COUNT_BATCH = 200;
+
 	/** Codes of commands for working with the scanner only (printed command cards). */
 	const COMMANDS = array(
 		'MGOMS-NASTEPNE' => 'next',
@@ -42,7 +51,10 @@ final class MGOMS_Orders_Packing {
 		'MGOMS-ETYKIETA' => 'label',
 	);
 
-	/** Status chosen last time; first time "completed". */
+	/**
+	 * Status set after packing in this shop: the one chosen last time, first time "completed". Public and stable
+	 * (the MG OMS Center connector offers it as the default in the apps).
+	 */
 	public static function default_status() {
 		$status = (string) get_option( self::OPTION, 'completed' );
 		return isset( MGOMS_Orders_Service::statuses()[ $status ] ) ? $status : 'completed';
@@ -129,7 +141,14 @@ final class MGOMS_Orders_Packing {
 			return $d;
 		}
 		$virtual = self::virtual_items( $order );
+		foreach ( $d['items'] as $pos => $item ) {
+			if ( isset( $item['to_ship'] ) && $item['to_ship'] <= 0 ) {
+				unset( $d['items'][ $pos ] ); // Refunded in full: nothing to pack.
+			}
+		}
 		foreach ( $d['items'] as $pos => &$item ) {
+			$item['ordered'] = $item['qty'];
+			$item['qty']     = $item['to_ship'] ?? $item['qty']; // Partial refunds: only the pieces still to send.
 			$item['codes']   = self::codes( $item );
 			$item['virtual'] = isset( $virtual[ (int) $item['item_id'] ] );
 			$item['pos']     = $pos;
@@ -348,19 +367,32 @@ final class MGOMS_Orders_Packing {
 	}
 
 	/**
-	 * Orders to pack: the oldest first (so the ones waiting too long are on top), with the marker of who packs them.
+	 * Orders to pack, the most urgent first: by the "send by" time of a sales channel when the order has one (filter
+	 * "mgoms_orders_ship_by", given by the channel module), otherwise by the time it becomes overdue (placed + overdue days),
+	 * so the ones waiting too long are on top. At most QUEUE_LIMIT orders (the number of all of them: queue_total()).
 	 *
 	 * @param array $filters shipping (method ID), payment, country, channel – as in MGOMS_Orders_Service::find().
-	 * @return array|WP_Error list of array( id, number, customer, date, overdue, shipping, items, lock )
+	 * @return array|WP_Error list of array( id, number, customer, date, ship_by, overdue, shipping, items, lock, packed )
 	 */
 	public static function queue( $filters = array() ) {
-		$f   = array_intersect_key( MGOMS_Orders_Service::clean_filters( is_array( $filters ) ? $filters : array() ), array_flip( array( 'shipping', 'payment', 'country', 'channel', 'source' ) ) );
-		$res = MGOMS_Orders_Service::find( $f, 1, self::QUEUE_LIMIT, self::pack_statuses(), 'ASC' );
+		$f   = self::queue_filters( $filters );
+		$res = MGOMS_Orders_Service::find( $f, 1, self::QUEUE_LIMIT * 3, self::pack_statuses(), 'ASC' ); // A wider window, so an urgent newer order still gets in.
 		if ( is_wp_error( $res ) ) {
 			return $res;
 		}
+		$late  = MGOMS_Orders_Service::overdue_days() * DAY_IN_SECONDS;
+		$rows  = array();
+		foreach ( $res['orders'] as $pos => $order ) {
+			$created = $order->get_date_created();
+			$ship_by = self::ship_by( $order );
+			$rows[]  = array( 'order' => $order, 'ship_by' => $ship_by, 'key' => $ship_by ? $ship_by : ( $created ? $created->getTimestamp() + $late : PHP_INT_MAX ), 'pos' => $pos );
+		}
+		usort( $rows, function ( $a, $b ) {
+			return ( $a['key'] <=> $b['key'] ) ?: ( $a['pos'] <=> $b['pos'] );
+		} );
 		$out = array();
-		foreach ( $res['orders'] as $order ) {
+		foreach ( array_slice( $rows, 0, self::QUEUE_LIMIT ) as $row ) {
+			$order   = $row['order'];
 			$created = $order->get_date_created();
 			$name    = trim( $order->get_formatted_billing_full_name() );
 			$out[]   = array(
@@ -368,14 +400,40 @@ final class MGOMS_Orders_Packing {
 				'number'   => (string) $order->get_order_number(),
 				'customer' => '' !== $name ? $name : trim( $order->get_billing_company() ),
 				'date'     => $created ? $created->date( DATE_ATOM ) : '',
+				'ship_by'  => $row['ship_by'] ? wp_date( DATE_ATOM, $row['ship_by'] ) : '',
 				'overdue'  => MGOMS_Orders_Service::is_overdue( $order ),
 				'shipping' => $order->get_shipping_method(),
-				'items'    => (int) $order->get_item_count(),
+				'items'    => max( 0, (int) $order->get_item_count() - absint( $order->get_item_count_refunded() ) ),
 				'lock'     => self::lock_info( $order ),
 				'packed'   => self::is_packed( $order ),
 			);
 		}
 		return $out;
+	}
+
+	/** Filters of the queue that are allowed. */
+	private static function queue_filters( $filters ) {
+		return array_intersect_key( MGOMS_Orders_Service::clean_filters( is_array( $filters ) ? $filters : array() ), array_flip( array( 'shipping', 'payment', 'country', 'channel', 'source' ) ) );
+	}
+
+	/**
+	 * Number of all orders waiting to be packed with these filters (the queue shows at most QUEUE_LIMIT). For the MG OMS Center connector.
+	 *
+	 * @return int|WP_Error
+	 */
+	public static function queue_total( $filters = array() ) {
+		$res = MGOMS_Orders_Service::find( self::queue_filters( $filters ), 1, 1, self::pack_statuses(), 'ASC' );
+		return is_wp_error( $res ) ? $res : (int) $res['total'];
+	}
+
+	/**
+	 * "Send by" time of the order (Unix) from its sales channel, or 0 (then the queue uses the order date). Only through the
+	 * filter "mgoms_orders_ship_by" (null by default): the channel module answers for its own orders, MG Orders never reads
+	 * its data (standard #42 of the MG family).
+	 */
+	public static function ship_by( WC_Order $order ) {
+		$ts = apply_filters( 'mgoms_orders_ship_by', null, $order );
+		return is_numeric( $ts ) && (int) $ts > 0 ? (int) $ts : 0;
 	}
 
 	/** Packed since its last status change (the status is still the one set when packing): not offered by "Next". */
@@ -496,7 +554,7 @@ final class MGOMS_Orders_Packing {
 	 * Packing of one day (local date of the shop) from the Log: per person the number of orders and the average time.
 	 *
 	 * @param string $date Y-m-d (default today).
-	 * @return array|WP_Error array( date, total, people[ name, orders, seconds ], orders[ id, number, who, time, seconds, station ] )
+	 * @return array|WP_Error array( date, total, people[ name, user_id, orders, seconds ], orders[ id, number, who, time, seconds, station ] )
 	 */
 	public static function day( $date = '' ) {
 		$can = MGOMS_Orders_Service::check_cap();
@@ -525,14 +583,16 @@ final class MGOMS_Orders_Packing {
 				continue;
 			}
 			$who     = (string) $row->actor;
+			$uid     = (int) $row->user_id;
+			$key     = $uid ? 'u' . $uid : 'n' . $who; // One row per account (two people with the same name stay apart).
 			$seconds = isset( $d['seconds'] ) ? (int) $d['seconds'] : null;
-			if ( ! isset( $people[ $who ] ) ) {
-				$people[ $who ] = array( 'name' => $who, 'orders' => 0, 'sum' => 0, 'timed' => 0 );
+			if ( ! isset( $people[ $key ] ) ) {
+				$people[ $key ] = array( 'name' => $who, 'user_id' => $uid, 'orders' => 0, 'sum' => 0, 'timed' => 0 );
 			}
-			$people[ $who ]['orders']++;
+			$people[ $key ]['orders']++;
 			if ( null !== $seconds ) {
-				$people[ $who ]['sum']   += $seconds;
-				$people[ $who ]['timed'] += 1;
+				$people[ $key ]['sum']   += $seconds;
+				$people[ $key ]['timed'] += 1;
 			}
 			$orders[] = array(
 				'id'      => (int) $row->order_id,
@@ -545,7 +605,7 @@ final class MGOMS_Orders_Packing {
 		}
 		$list = array();
 		foreach ( $people as $p ) {
-			$list[] = array( 'name' => $p['name'], 'orders' => $p['orders'], 'seconds' => $p['timed'] ? (int) round( $p['sum'] / $p['timed'] ) : null );
+			$list[] = array( 'name' => $p['name'], 'user_id' => $p['user_id'], 'orders' => $p['orders'], 'seconds' => $p['timed'] ? (int) round( $p['sum'] / $p['timed'] ) : null );
 		}
 		return array( 'date' => $date, 'total' => count( $orders ), 'people' => $list, 'orders' => $orders );
 	}
@@ -600,7 +660,10 @@ final class MGOMS_Orders_Packing {
 		$auto    = 0;
 		$virtual = self::virtual_items( $order );
 		foreach ( $order->get_items() as $item_id => $item ) {
-			$qty = (float) $item->get_quantity();
+			$qty = MGOMS_Orders_Service::qty_to_ship( $order, $item );
+			if ( $qty <= 0 ) {
+				continue; // Refunded in full.
+			}
 			$c   = isset( $counts[ $item_id ] ) && is_array( $counts[ $item_id ] ) ? $counts[ $item_id ] : array();
 			$s   = max( 0, (float) ( $c['scanned'] ?? 0 ) );
 			$m   = max( 0, (float) ( $c['manual'] ?? 0 ) );
@@ -622,6 +685,7 @@ final class MGOMS_Orders_Packing {
 			return new WP_Error( 'mgoms_orders_pack_empty', __( 'The order has no products.', 'mg-orders' ) );
 		}
 
+		self::count_fill_start(); // Before the packing is saved: the background count takes only packing older than its start.
 		$user    = wp_get_current_user();
 		$station = self::station( '' !== (string) $station ? $station : ( $lock ? $lock['station'] : '' ) );
 		$seconds = $lock && $lock['mine'] ? max( 0, time() - $lock['since'] ) : null;
@@ -640,6 +704,10 @@ final class MGOMS_Orders_Packing {
 		) );
 		$order->delete_meta_data( self::LOCK );
 		$order->save_meta_data();
+		// The same person packing the same order again (a repeated check) is still one package.
+		if ( $user && $user->ID && ! ( is_array( $last ) && (int) ( $last['user_id'] ?? 0 ) === (int) $user->ID ) ) {
+			update_user_meta( $user->ID, self::COUNT, max( 0, (int) get_user_meta( $user->ID, self::COUNT, true ) ) + 1 );
+		}
 		MGOMS_Orders_Log::add( 'packing', $order->get_id(), array(
 			'action'  => 'done',
 			'number'  => (string) $order->get_order_number(),
@@ -747,6 +815,86 @@ final class MGOMS_Orders_Packing {
 	}
 
 	/**
+	 * Packages packed by an account since the beginning (MG OMS Desktop: "suma"). A packing check of the same order repeated
+	 * by the same person counts once. Packing done before this counter existed is added once in the background
+	 * ('complete' is false until then).
+	 *
+	 * @param int $user_id Account (default: the current one; another account only for a shop manager).
+	 * @return array|WP_Error array( user_id, total, complete )
+	 */
+	public static function total( $user_id = 0 ) {
+		$can = MGOMS_Orders_Service::check_cap();
+		if ( is_wp_error( $can ) ) {
+			return $can;
+		}
+		$me      = get_current_user_id();
+		$user_id = absint( $user_id ) ? absint( $user_id ) : $me;
+		if ( $user_id !== $me && ! current_user_can( 'manage_woocommerce' ) ) {
+			return new WP_Error( 'mgoms_orders_forbidden', __( 'You cannot see the packing of other people.', 'mg-orders' ) );
+		}
+		$fill = self::count_fill_start();
+		return array(
+			'user_id'  => $user_id,
+			'total'    => max( 0, (int) get_user_meta( $user_id, self::COUNT, true ) ),
+			'complete' => ! empty( $fill['done'] ),
+		);
+	}
+
+	/** Starts the one-time background count of older packing (once; the start time divides "older" from "counted live"). */
+	public static function count_fill_start() {
+		$fill = get_option( self::COUNT_FILL );
+		if ( ! is_array( $fill ) ) {
+			$fill = array( 'from' => time(), 'cursor' => 0, 'done' => false );
+			add_option( self::COUNT_FILL, $fill, '', true ); // Small, read on admin pages: autoloaded.
+			self::count_fill_schedule();
+		}
+		return $fill;
+	}
+
+	private static function count_fill_schedule() {
+		if ( function_exists( 'as_enqueue_async_action' ) ) {
+			as_enqueue_async_action( self::COUNT_FILL, array(), MGOMS_Orders_Service::AS_GROUP );
+		} elseif ( ! wp_next_scheduled( self::COUNT_FILL ) ) {
+			wp_schedule_single_event( time() + 30, self::COUNT_FILL );
+		}
+	}
+
+	/** One step of the background count: the next orders with a packing check older than the start, by order ID. */
+	public static function count_fill() {
+		$fill = get_option( self::COUNT_FILL );
+		if ( ! is_array( $fill ) || ! empty( $fill['done'] ) ) {
+			return;
+		}
+		global $wpdb;
+		$hpos = class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.SlowDBQuery -- once per shop, in the background, in steps.
+		$ids = $hpos
+			? $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT order_id FROM %i WHERE meta_key = %s AND order_id > %d ORDER BY order_id ASC LIMIT %d', $wpdb->prefix . 'wc_orders_meta', self::META, (int) $fill['cursor'], self::COUNT_BATCH ) )
+			: $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT post_id FROM %i WHERE meta_key = %s AND post_id > %d ORDER BY post_id ASC LIMIT %d', $wpdb->postmeta, self::META, (int) $fill['cursor'], self::COUNT_BATCH ) );
+		// phpcs:enable
+		$add = array();
+		foreach ( (array) $ids as $id ) {
+			$order = wc_get_order( (int) $id );
+			$meta  = $order instanceof WC_Order ? $order->get_meta( self::META ) : null;
+			$uid   = is_array( $meta ) ? (int) ( $meta['user_id'] ?? 0 ) : 0;
+			if ( $uid && (int) ( $meta['time'] ?? 0 ) < (int) $fill['from'] ) {
+				$add[ $uid ] = ( $add[ $uid ] ?? 0 ) + 1;
+			}
+			$fill['cursor'] = max( (int) $fill['cursor'], (int) $id );
+		}
+		$fill['done'] = count( (array) $ids ) < self::COUNT_BATCH;
+		update_option( self::COUNT_FILL, $fill, true ); // The cursor first: a step cut off in between never adds the same orders twice.
+		foreach ( $add as $uid => $n ) {
+			if ( get_userdata( $uid ) ) {
+				update_user_meta( $uid, self::COUNT, max( 0, (int) get_user_meta( $uid, self::COUNT, true ) ) + $n );
+			}
+		}
+		if ( ! $fill['done'] ) {
+			self::count_fill_schedule();
+		}
+	}
+
+	/**
 	 * Privacy (a former employee): removes the person's name, account and station from the packing history and markers of orders.
 	 *
 	 * @return int Orders changed.
@@ -756,7 +904,7 @@ final class MGOMS_Orders_Packing {
 		if ( ! $user_id ) {
 			return 0;
 		}
-		$changed = 0;
+		$changed = delete_user_meta( $user_id, self::COUNT ) ? 1 : 0; // The package counter of the account.
 		foreach ( array( self::META => 's:7:"user_id";i:' . $user_id . ';', self::LOCK => 's:4:"user";i:' . $user_id . ';' ) as $key => $needle ) {
 			$ids = wc_get_orders( array(
 				'type'       => 'shop_order',
@@ -787,3 +935,5 @@ final class MGOMS_Orders_Packing {
 }
 
 add_action( 'woocommerce_order_status_changed', array( 'MGOMS_Orders_Packing', 'on_status_changed' ), 30, 4 );
+add_action( MGOMS_Orders_Packing::COUNT_FILL, array( 'MGOMS_Orders_Packing', 'count_fill' ) );
+add_action( 'admin_init', array( 'MGOMS_Orders_Packing', 'count_fill_start' ) );

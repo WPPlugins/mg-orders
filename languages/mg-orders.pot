@@ -835,6 +835,9 @@ msgstr ""
 msgid "MG Orders log"
 msgstr ""
 
+msgid "MG Orders packing"
+msgstr ""
+
 msgid "MG Orders requires WooCommerce to be installed and active."
 msgstr ""
 
@@ -1195,6 +1198,9 @@ msgid "Overdue"
 msgstr ""
 
 msgid "Pack with a scanner"
+msgstr ""
+
+msgid "Packages packed"
 msgstr ""
 
 msgid "Packed"
@@ -2046,7 +2052,7 @@ msgstr[1] ""
 msgid "When does a rule run?"
 msgstr ""
 
-msgid "When orders are packed on the Packing tab, MG Orders also saves who packed an order, how long it took and at which station. Erasing the personal data of an employee removes them."
+msgid "When orders are packed on the Packing tab, MG Orders also saves who packed an order, how long it took and at which station, and counts the packages of each account. Erasing the personal data of an employee removes them."
 msgstr ""
 
 msgid "When something happens to an order and the conditions match, MG Orders does the actions for you."
@@ -2178,6 +2184,9 @@ msgid "You can keep up to %d views. Delete one first."
 msgstr ""
 
 msgid "You can use in notes:"
+msgstr ""
+
+msgid "You cannot see the packing of other people."
 msgstr ""
 
 msgid "You do not have permission to manage orders."

@@ -765,12 +765,15 @@ final class MGOMS_Orders_Service {
 
 	/* ------------------------------------------------------------------ dashboard numbers */
 
-	/** Days after which an order "To pack" counts as overdue. */
+	/** Days after which an order "To pack" counts as overdue (filter "mgoms_orders_overdue_days", default 2). */
 	public static function overdue_days() {
 		return max( 1, (int) apply_filters( 'mgoms_orders_overdue_days', 2 ) );
 	}
 
-	/** True when the order waits to be packed for too long. */
+	/**
+	 * The shop's rule for "waiting too long" (also for the MG OMS Center connector and its apps): a "Processing" order
+	 * created more than overdue_days() ago. Public and stable.
+	 */
 	public static function is_overdue( WC_Order $order ) {
 		$created = $order->get_date_created();
 		return 'processing' === $order->get_status() && $created && $created->getTimestamp() < time() - self::overdue_days() * DAY_IN_SECONDS;
@@ -787,9 +790,88 @@ final class MGOMS_Orders_Service {
 			'new'           => $count( array( 'status' => array( 'pending', 'on-hold', 'processing' ), 'date_created' => '>' . ( time() - DAY_IN_SECONDS ) ) ),
 			'to_pack'       => $count( array( 'status' => array( 'processing' ) ) ),
 			'overdue'       => $count( array( 'status' => array( 'processing' ), 'date_created' => '<' . ( time() - self::overdue_days() * DAY_IN_SECONDS ) ) ),
-			'shipped_today' => $count( array( 'status' => array( 'completed' ), 'date_completed' => '>=' . $today ) ),
+			'shipped_today' => self::shipped_rows( $today, $today + DAY_IN_SECONDS, true ),
 		);
 		return (array) apply_filters( 'mgoms_orders_counts', $c );
+	}
+
+	/**
+	 * Statuses that mean "sent": "Completed", the status set after packing (for example an own "Packed" or "Sent") when it is not
+	 * a status waiting to be packed, and more with the filter "mgoms_orders_shipped_statuses". Slugs without "wc-".
+	 */
+	public static function shipped_statuses() {
+		$list = array( 'completed' );
+		if ( class_exists( 'MGOMS_Orders_Packing' ) ) {
+			$after = MGOMS_Orders_Packing::default_status();
+			if ( ! in_array( $after, MGOMS_Orders_Packing::pack_statuses(), true ) ) {
+				$list[] = $after;
+			}
+		}
+		$known = self::statuses();
+		return array_values( array_unique( array_filter( array_map( 'sanitize_key', (array) apply_filters( 'mgoms_orders_shipped_statuses', $list ) ), function ( $s ) use ( $known ) {
+			return isset( $known[ $s ] );
+		} ) ) );
+	}
+
+	/**
+	 * Orders sent on one day (local date of the shop): moved into a "sent" status (shipped_statuses()) that day, from the Log,
+	 * so own statuses count too; a move between two "sent" statuses is not sent again. For the MG OMS Center connector.
+	 *
+	 * @param string $date Y-m-d (default today).
+	 * @return array|WP_Error array( date, total, seconds (average from placing the order to sending, or null), orders[ id, seconds ] )
+	 */
+	public static function shipped( $date = '' ) {
+		$can = self::check_cap();
+		if ( is_wp_error( $can ) ) {
+			return $can;
+		}
+		$date = preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', (string) $date, $m ) && checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ? (string) $date : wp_date( 'Y-m-d' );
+		$from = ( new DateTime( $date . ' 00:00:00', wp_timezone() ) )->getTimestamp();
+		$rows = self::shipped_rows( $from, $from + DAY_IN_SECONDS );
+		$secs = array_filter( wp_list_pluck( $rows, 'seconds' ), 'is_int' );
+		return array(
+			'date'    => $date,
+			'total'   => count( $rows ),
+			'seconds' => $secs ? (int) round( array_sum( $secs ) / count( $secs ) ) : null,
+			'orders'  => $rows,
+		);
+	}
+
+	/** Orders moved into a "sent" status between two times (Unix), once per order; with $count only their number. */
+	private static function shipped_rows( $from, $to, $count = false ) {
+		global $wpdb;
+		$sent = self::shipped_statuses();
+		$utc  = new DateTimeZone( 'UTC' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own log table.
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT order_id, created_gmt, data FROM %i WHERE type = %s AND created_gmt >= %s AND created_gmt < %s ORDER BY created_gmt ASC LIMIT 5000', MGOMS_Orders_Log::table(), 'status', ( new DateTime( '@' . (int) $from ) )->setTimezone( $utc )->format( 'Y-m-d H:i:s' ), ( new DateTime( '@' . (int) $to ) )->setTimezone( $utc )->format( 'Y-m-d H:i:s' ) ) );
+		$out  = array();
+		foreach ( (array) $rows as $row ) {
+			$d  = json_decode( (string) $row->data, true );
+			$id = (int) $row->order_id;
+			if ( ! is_array( $d ) || isset( $out[ $id ] ) || ! in_array( (string) ( $d['to'] ?? '' ), $sent, true ) || in_array( (string) ( $d['from'] ?? '' ), $sent, true ) ) {
+				continue;
+			}
+			$out[ $id ] = array( 'id' => $id, 'seconds' => null, 'time' => strtotime( $row->created_gmt . ' UTC' ) );
+		}
+		if ( $count ) {
+			return count( $out );
+		}
+		foreach ( $out as $id => &$r ) {
+			$order   = wc_get_order( $id );
+			$created = $order instanceof WC_Order ? $order->get_date_created() : null;
+			$r['seconds'] = $created ? max( 0, $r['time'] - $created->getTimestamp() ) : null;
+			unset( $r['time'] );
+		}
+		unset( $r );
+		return array_values( $out );
+	}
+
+	/** Pieces of an order line still to send: the ordered quantity minus the refunded pieces (partial refunds). */
+	public static function qty_to_ship( WC_Order $order, $item ) {
+		if ( ! $item instanceof WC_Order_Item_Product ) {
+			return 0.0;
+		}
+		return max( 0.0, (float) $item->get_quantity() + (float) $order->get_qty_refunded_for_item( $item->get_id() ) ); // The refunded quantity is negative.
 	}
 
 	/* ------------------------------------------------------------------ order details */
@@ -848,6 +930,7 @@ final class MGOMS_Orders_Service {
 				'ean'      => self::ean( $product ),
 				'location' => self::location( (int) $item->get_product_id(), (int) $item->get_variation_id() ),
 				'qty'      => (float) $item->get_quantity(),
+				'to_ship'  => self::qty_to_ship( $order, $item ),
 				'total'    => self::money( (float) $item->get_total() + (float) $item->get_total_tax(), $order ),
 			);
 		}
@@ -947,6 +1030,10 @@ final class MGOMS_Orders_Service {
 			}
 			$numbers[] = $order->get_order_number();
 			foreach ( $order->get_items() as $item ) {
+				$to_ship = self::qty_to_ship( $order, $item );
+				if ( $to_ship <= 0 ) {
+					continue; // Refunded in full: nothing to pick.
+				}
 				$product = $item->get_product();
 				$key     = $item->get_variation_id() ? 'v' . $item->get_variation_id() : ( $item->get_product_id() ? 'p' . $item->get_product_id() : 'n' . md5( $item->get_name() ) );
 				if ( ! isset( $rows[ $key ] ) ) {
@@ -961,7 +1048,7 @@ final class MGOMS_Orders_Service {
 						'orders'       => array(),
 					);
 				}
-				$rows[ $key ]['qty']     += (float) $item->get_quantity();
+				$rows[ $key ]['qty']     += $to_ship; // Refunded pieces are not picked.
 				$rows[ $key ]['orders'][] = $order->get_order_number();
 			}
 		}

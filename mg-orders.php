@@ -3,7 +3,7 @@
  * Plugin Name:          MG Orders – Order Fulfillment Desk for WooCommerce
  * Description:          Order fulfillment desk for WooCommerce: orders board by status, quick view, printable pick list, tracking numbers and order source badges.
  * Plugin URI:           https://mgoms.pl/mg-orders/
- * Version:              0.9.0
+ * Version:              0.9.1
  * Author:               MG OMS
  * Author URI:           https://mgoms.pl
  * Text Domain:          mg-orders
@@ -19,7 +19,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MGOMS_ORDERS_RELEASE', '0.9.0' );
+define( 'MGOMS_ORDERS_RELEASE', '0.9.1' );
 define( 'MGOMS_ORDERS_RELEASE_DATE', '2026-11-28' );
 // In WP_DEBUG the asset version changes with every edit (no stale browser cache while developing).
 define( 'MGOMS_ORDERS_VERSION', MGOMS_ORDERS_RELEASE . ( defined( 'WP_DEBUG' ) && WP_DEBUG ? '.' . max( array_map( 'filemtime', glob( __DIR__ . '/assets/*' ) ?: array( __FILE__ ) ) ) : '' ) );

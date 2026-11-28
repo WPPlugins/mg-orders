@@ -24,6 +24,7 @@ delete_option( 'mgoms_orders_uninstall_data' );
 wp_clear_scheduled_hook( 'mgoms_orders_backup_daily' );
 wp_clear_scheduled_hook( 'mgoms_orders_shipments_sweep' );
 wp_clear_scheduled_hook( 'mgoms_orders_rules_stale' );
+wp_clear_scheduled_hook( 'mgoms_orders_packed_count_fill' );
 // Only this plugin's group (rules and bulk status changes in the background); Action Scheduler itself comes from WooCommerce.
 if ( function_exists( 'as_unschedule_all_actions' ) && ( ! class_exists( 'ActionScheduler' ) || ActionScheduler::is_initialized() ) ) {
 	as_unschedule_all_actions( '', array(), 'mg-orders' );
@@ -80,6 +81,7 @@ delete_option( 'mgoms_orders_db' );
 delete_option( 'mgoms_orders_shipments_since' );
 delete_option( 'mgoms_orders_shipments_resumed' );
 delete_option( 'mgoms_orders_pack_status' );
+delete_option( 'mgoms_orders_packed_count_fill' );
 
 // Backup & transfer: settings of the last load and the automatic backups folder (uploads/mg-orders-kopie-<random>).
 $mgoms_orders_key = get_option( 'mgoms_orders_backup_key' );
@@ -102,6 +104,8 @@ foreach ( array( 'mgoms_orders_backup_key', 'mgoms_orders_backup_last', 'mgoms_o
 
 // Saved filter views of every user (user meta).
 delete_metadata( 'user', 0, 'mgoms_orders_views', '', true );
+// Package counters of the accounts (MG OMS Desktop).
+delete_metadata( 'user', 0, '_mgoms_orders_packed_count', '', true );
 
 // Operations log (own table) and the plugin's markers in orders (tracking numbers and notes stay).
 // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.SlowDBQuery -- removing the plugin's own data, once.

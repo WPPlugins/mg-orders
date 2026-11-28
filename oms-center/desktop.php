@@ -411,6 +411,8 @@ final class MGOMS_Center_Desktop {
         self::$dir=$dir;
         add_action('load-toplevel_page_'.MGOMS_Center::SLUG,[__CLASS__,'handle_post'],6);
         add_action('deleted_user',[__CLASS__,'on_deleted_user']);
+        // 1.6.3: po spakowaniu (także poza aplikacją, hak MG Zamówień) dzisiejszy dzień „Moja praca” i zespołu liczy się od nowa.
+        add_action('mgoms_orders_packed',[__CLASS__,'day_cache_clear'],10,0);
         // Dziennik pracy: zadanie sprzątania wraca samo, gdyby zginęło (np. przenosiny sklepu).
         if(get_option('mgoms_center_desktop_db','')===self::DB_VER&&function_exists('wp_next_scheduled')&&!wp_next_scheduled('mgoms_center_desktop_sprzatanie'))wp_schedule_event(time()+HOUR_IN_SECONDS,'daily','mgoms_center_desktop_sprzatanie');
     }
@@ -1058,7 +1060,7 @@ final class MGOMS_Center_Desktop {
         foreach(array_slice((array)($p['items']??[]),0,200) as $i){
             if(!is_array($i))continue;
             $items[]=['id'=>(int)($i['item_id']??0),'nazwa'=>self::txt($i['name']??'',200),'sku'=>self::txt($i['sku']??'',80),'ean'=>self::txt($i['ean']??'',20),
-                'lokalizacja'=>self::txt($i['location']??'',40),'ilosc'=>(float)($i['qty']??0),'miniatura'=>self::image($i['image']??''),'wirtualny'=>!empty($i['virtual']),
+                'lokalizacja'=>self::txt($i['location']??'',40),'ilosc'=>(float)($i['qty']??0),'zamowione'=>(float)($i['ordered']??($i['qty']??0)),'miniatura'=>self::image($i['image']??''),'wirtualny'=>!empty($i['virtual']),
                 'kody'=>array_values(array_map(static fn($c)=>self::txt($c,80),array_slice(array_filter((array)($i['codes']??[]),'is_scalar'),0,20)))];
         }
         $methods=[];
@@ -1067,7 +1069,7 @@ final class MGOMS_Center_Desktop {
         return ['id'=>(int)($p['id']??0),'numer'=>self::txt($p['number']??'',40),'stan'=>sanitize_key((string)($p['status']??'')),'stan_nazwa'=>self::txt($p['status_label']??'',60),
             'data'=>self::txt($p['date']??'',40),'zrodlo'=>self::txt($p['source_label']??'',60),'kupujacy'=>self::buyer($o),'wysylka'=>array_values(array_filter($methods,'strlen')),
             'oplacone'=>!empty($p['paid']),'uwaga_kupujacego'=>self::has('dane_kupujacych')?self::txt($p['note']??'',500):null,'zalegle'=>!empty($p['overdue']),
-            'wartosc'=>self::has('kwoty')&&$o instanceof WC_Order?MGOMS_Center_Mobile::amount($o->get_total(),['kwoty'=>true]):null,
+            'wartosc'=>self::has('kwoty')&&$o instanceof WC_Order?MGOMS_Center_Mobile::amount($o->get_total(),['kwoty'=>true],(string)$o->get_currency()):null,
             'pozycje'=>$items,'pakuje'=>self::lock_out($p['lock']??null),
             'spakowano'=>$h?['kto'=>self::txt($h['user']??'',60),'kiedy'=>!empty($h['time'])?gmdate('c',(int)$h['time']):null,'sekundy'=>isset($h['seconds'])?(int)$h['seconds']:null,'stanowisko'=>self::txt($h['station']??'',60),
                 'pozycje'=>(float)($h['items']??0),'zeskanowane'=>(float)($h['scanned']??0),'recznie'=>(float)($h['manual']??0),'wpisane'=>(float)($h['entered']??0),'bez_wysylki'=>(float)($h['auto']??0)]:null,
@@ -1091,15 +1093,19 @@ final class MGOMS_Center_Desktop {
         unset($d);
         $f=self::filters($req);
         if($f===null)return self::err('zle_parametry',400);
-        return self::pack_result(self::pack_call('kolejka',[$f]),static function($rows){
+        return self::pack_result(self::pack_call('kolejka',[$f]),static function($rows)use($f){
             $out=[];
             foreach(array_slice(is_array($rows)?$rows:[],0,100) as $r){
                 if(!is_array($r))continue;
                 $o=self::has('dane_kupujacych')?wc_get_order((int)$r['id']):null;
                 $out[]=['id'=>(int)$r['id'],'numer'=>self::txt($r['number']??'',40),'kupujacy'=>self::buyer($o),'data'=>self::txt($r['date']??'',40),'zalegle'=>!empty($r['overdue']),
-                    'wysylka'=>self::txt($r['shipping']??'',80),'pozycje'=>(int)($r['items']??0),'pakuje'=>self::lock_out($r['lock']??null),'spakowane'=>!empty($r['packed'])];
+                    'wysylka'=>self::txt($r['shipping']??'',80),'pozycje'=>(int)($r['items']??0),'pakuje'=>self::lock_out($r['lock']??null),'spakowane'=>!empty($r['packed']),
+                    'wyslij_do'=>is_string($r['ship_by']??null)&&$r['ship_by']!==''?self::txt($r['ship_by'],40):null];
             }
-            return ['zamowienia'=>$out];
+            // 1.6.6: liczba całej kolejki z tymi samymi filtrami (MG Zamówienia, desktop.pakowanie.razem); bez funkcji: długość listy.
+            $cb=self::packing_cb('razem');
+            $n=$cb?self::as_account(static fn()=>call_user_func($cb,$f)):null;
+            return ['zamowienia'=>$out,'razem'=>is_numeric($n)?max(count($out),(int)$n):count($out)];
         });
     }
     private static function p_next($req,$d){
@@ -1180,6 +1186,7 @@ final class MGOMS_Center_Desktop {
         });
         if($r instanceof WP_REST_Response)return $r;
         $dn=(string)$d['nazwa'];
+        if(!is_wp_error($r))self::day_cache_clear(self::$sess['u']); // 1.6.3: także gdy moduł nie ma haka mgoms_orders_packed
         return self::remember($req,self::pack_result($r,static function($x)use($dn){
             $o=wc_get_order((int)($x['id']??0));
             self::work(['rodzaj'=>'zmiana','akcja'=>'pakowanie','konto'=>self::$sess['u'],'komputer'=>$dn,'modul'=>'zamowienia','prawo'=>'pakowanie','opis'=>sprintf(self::x('Packed order %s'),self::txt($x['number']??'',40))]);
@@ -1204,7 +1211,11 @@ final class MGOMS_Center_Desktop {
                 foreach(array_slice((array)($x['emails']??[]),0,10) as $m)$mails[]=self::txt(is_array($m)?($m['title']??($m['name']??'')):$m,120);
                 $out[]=['stan'=>sanitize_key((string)$slug),'nazwa'=>self::txt($x['label']??'',60),'emaile'=>array_values(array_filter($mails,'strlen'))];
             }
-            return ['statusy'=>$out];
+            // 1.6.6: domyślny stan po spakowaniu z ustawienia sklepu w MG Zamówieniach (desktop.pakowanie.domyslny); null bez tej funkcji.
+            $cb=self::packing_cb('domyslny');
+            $def=$cb?self::as_account(static fn()=>call_user_func($cb)):null;
+            $def=is_string($def)&&self::status_ok(sanitize_key($def))?sanitize_key($def):null;
+            return ['statusy'=>$out,'domyslny'=>$def];
         });
     }
     private static function p_day($req,$d){
@@ -1216,10 +1227,33 @@ final class MGOMS_Center_Desktop {
     private static function day_out($x){
         $x=is_array($x)?$x:[];
         $people=[];
-        foreach(array_slice((array)($x['people']??[]),0,100) as $p)if(is_array($p))$people[]=['nazwa'=>self::txt($p['name']??'',60),'zamowienia'=>(int)($p['orders']??0),'sekundy'=>(int)($p['seconds']??0)];
+        // 1.6.2: konto i suma paczek osoby od początku (MG Zamówienia, desktop.pakowanie.suma); cudze sumy tylko z prawem „zespół” albo „przejmowanie”.
+        $team=self::has('zespol')||self::has('przejmowanie');
+        foreach(array_slice((array)($x['people']??[]),0,100) as $p){
+            if(!is_array($p))continue;
+            $row=['nazwa'=>self::txt($p['name']??'',60),'zamowienia'=>(int)($p['orders']??0),'sekundy'=>(int)($p['seconds']??0)];
+            $uid=(int)($p['user_id']??0);
+            if(isset($p['user_id'])){
+                $row['konto']=max(0,$uid);
+                if($uid>0&&($team||$uid===(int)self::$sess['u'])&&($t=self::pack_total($uid)))$row+=$t;
+            }
+            $people[]=$row;
+        }
         $orders=[];
         foreach(array_slice((array)($x['orders']??[]),0,500) as $o)if(is_array($o))$orders[]=['id'=>(int)($o['id']??0),'numer'=>self::txt($o['number']??'',40),'kto'=>self::txt($o['who']??'',60),'czas'=>self::txt($o['time']??'',40),'sekundy'=>isset($o['seconds'])?(int)$o['seconds']:null,'stanowisko'=>self::txt($o['station']??'',60)];
         return ['data'=>self::txt($x['date']??'',10),'razem'=>(int)($x['total']??count($orders)),'osoby'=>$people,'zamowienia'=>$orders];
+    }
+
+    /**
+     * Suma paczek konta od początku (1.6.2) z `desktop.pakowanie.suma` modułu (MG Zamówienia: total($user_id) → {user_id, total, complete})
+     * jako ['razem'=>int,'razem_pelne'=>bool] albo null (bez modułu, bez klucza, błąd albo brak prawa w module): pole wtedy pomijane.
+     */
+    private static function pack_total($uid){
+        $cb=self::packing_cb('suma');
+        if(!$cb)return null;
+        $r=self::as_account(static fn()=>call_user_func($cb,(int)$uid));
+        if(!is_array($r)||!isset($r['total'])||!is_numeric($r['total'])||(int)($r['user_id']??$uid)!==(int)$uid)return null;
+        return ['razem'=>max(0,(int)$r['total']),'razem_pelne'=>!empty($r['complete'])];
     }
 
     /* ----- Ekrany startowe (tylko odczyt) ----- */
@@ -1254,13 +1288,72 @@ final class MGOMS_Center_Desktop {
             if($a&&$b&&$b->getTimestamp()>=$a->getTimestamp()){$sum+=$b->getTimestamp()-$a->getTimestamp();$n++;}
         }
         if($n)$avg=round($sum/$n/HOUR_IN_SECONDS,1);
-        $v=['do_spakowania'=>self::count_orders(['status'=>$pack]),'zalegle'=>self::count_orders(['status'=>$pack,'date_created'=>'<'.$today]),
+        // 1.6.6: „zaległe” i „wysłane” według MG Zamówień (desktop.pakowanie.zalegle i .wyslane), bez nich jak dotąd.
+        $late=self::overdue_count($pack,$now);
+        $ship=self::shipped_block($today,$week,$month);
+        if($ship['sredni']!==null)$avg=$ship['sredni'];
+        $v=['do_spakowania'=>self::count_orders(['status'=>$pack]),'zalegle'=>$late??self::count_orders(['status'=>$pack,'date_created'=>'<'.$today]),
             'przyszlo_dzis'=>self::count_orders(['status'=>array_keys(self::real_statuses()),'date_created'=>'>='.$today]),
-            'wyslane'=>['dzis'=>self::count_orders(['status'=>['completed'],'date_completed'=>$today.'...'.$now]),'wczoraj'=>self::count_orders(['status'=>['completed'],'date_completed'=>($today-DAY_IN_SECONDS).'...'.($today-1)]),
+            'wyslane'=>$ship['wyslane']??['dzis'=>self::count_orders(['status'=>['completed'],'date_completed'=>$today.'...'.$now]),'wczoraj'=>self::count_orders(['status'=>['completed'],'date_completed'=>($today-DAY_IN_SECONDS).'...'.($today-1)]),
                 'tydzien'=>self::count_orders(['status'=>['completed'],'date_completed'=>$week.'...'.$now]),'miesiac'=>self::count_orders(['status'=>['completed'],'date_completed'=>$month.'...'.$now])],
             'najstarsze_godziny'=>$created?(int)floor(($now-$created->getTimestamp())/HOUR_IN_SECONDS):null,'sredni_czas_wysylki_godziny'=>$avg];
         set_transient('mgoms_dk_panel_z',['d'=>wp_date('Y-m-d'),'v'=>$v],5*MINUTE_IN_SECONDS);
         return $v;
+    }
+    /**
+     * Liczba zaległych według reguły MG Zamówień (`is_overdue(WC_Order)`, np. „W realizacji” starsze niż 2 dni) albo null bez tej funkcji.
+     * Sprawdza zamówienia do spakowania starsze niż doba (krótszy próg moduł i tak nie przyjmuje), najwyżej 1000 najstarszych.
+     */
+    private static function overdue_count($pack,$now){
+        $cb=self::packing_cb('zalegle');
+        if(!$cb)return null;
+        $n=0;
+        foreach((array)wc_get_orders(['status'=>$pack,'date_created'=>'<'.($now-DAY_IN_SECONDS),'limit'=>1000,'orderby'=>'date','order'=>'ASC','return'=>'objects']) as $o){
+            if(!$o instanceof WC_Order)continue;
+            try{if(call_user_func($cb,$o))$n++;}catch(Throwable $e){return null;}
+        }
+        return $n;
+    }
+    /**
+     * „Wysłane” według MG Zamówień (`shipped($data)` → {date, total, seconds, orders[{id, seconds}]}: stany wysłania ze sklepu, także własne),
+     * dziś, wczoraj, w tym tygodniu i miesiącu, i średni czas wysyłki z 30 dni (godziny). Minione dni zapamiętane (40 dni), dziś liczone na bieżąco.
+     * Bez funkcji modułu albo przy błędzie: ['wyslane' => null, 'sredni' => null].
+     */
+    private static function shipped_block($today,$week,$month){
+        $cb=self::packing_cb('wyslane');
+        $none=['wyslane'=>null,'sredni'=>null];
+        if(!$cb)return $none;
+        $tz=wp_timezone();
+        $day=static function($ts)use($cb,$tz){
+            $d=(new DateTime('@'.$ts))->setTimezone($tz)->format('Y-m-d');
+            $past=$d!==wp_date('Y-m-d');
+            $key='mgoms_dk_wys_'.$d;
+            if($past&&is_array($c=get_transient($key)))return $c;
+            $r=self::as_account(static fn()=>call_user_func($cb,$d));
+            if(!is_array($r)||!isset($r['total']))return null;
+            $secs=[];
+            foreach(array_slice((array)($r['orders']??[]),0,500) as $x)if(is_array($x)&&is_int($x['seconds']??null)&&$x['seconds']>=0)$secs[]=$x['seconds'];
+            $c=['n'=>max(0,(int)$r['total']),'s'=>$secs];
+            if($past)set_transient($key,$c,40*DAY_IN_SECONDS);
+            return $c;
+        };
+        // Dni od północy do północy w strefie sklepu (DateTime, bez dodawania 24 h: doba przy zmianie czasu ma 23 albo 25 godzin).
+        $d30=(new DateTime('today',$tz))->modify('-29 days')->getTimestamp();
+        $yest=(new DateTime('yesterday',$tz))->getTimestamp();
+        $cur=(new DateTime('@'.min($month,$week,$d30)))->setTimezone($tz)->setTime(0,0);
+        $days=[];
+        for($i=0;$i<62&&$cur->getTimestamp()<=$today;$i++){
+            $t=$cur->getTimestamp();
+            $x=$day($t);
+            if($x===null)return $none;
+            $days[$t]=$x;
+            $cur->modify('+1 day');
+        }
+        $sum=static function($a)use($days){$n=0;foreach($days as $t=>$x)if($t>=$a)$n+=$x['n'];return $n;};
+        $all=[];
+        foreach($days as $t=>$x)if($t>=$d30)$all=array_merge($all,$x['s']);
+        return ['wyslane'=>['dzis'=>$days[$today]['n']??0,'wczoraj'=>$days[$yest]['n']??0,'tydzien'=>$sum($week),'miesiac'=>$sum($month)],
+            'sredni'=>$all?round(array_sum($all)/count($all)/HOUR_IN_SECONDS,1):null];
     }
     /** Stany zamówień poza szkicami, nieudanymi i anulowanymi (do „przyszło dziś”). */
     private static function real_statuses(){
@@ -1286,7 +1379,8 @@ final class MGOMS_Center_Desktop {
         $low=null;$noean=null;
         if(!empty($wpdb->wc_product_meta_lookup)){
             $th=max(0,(int)get_option('woocommerce_notify_low_stock_amount',2));
-            $low=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->wc_product_meta_lookup} l JOIN {$wpdb->posts} p ON p.ID=l.product_id WHERE p.post_status='publish' AND l.stock_quantity IS NOT NULL AND l.stock_quantity>0 AND l.stock_quantity<=%d",$th)); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela WooCommerce z $wpdb; wartości przez prepare
+            // 1.6.5: próg z produktu („Niski stan” w zakładce Magazyn produktu, wariant dziedziczy z produktu głównego), jak wc_get_low_stock_amount() i MG Magazyn; brak = próg sklepu.
+            $low=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->wc_product_meta_lookup} l JOIN {$wpdb->posts} p ON p.ID=l.product_id LEFT JOIN {$wpdb->postmeta} pm ON pm.post_id=p.ID AND pm.meta_key='_low_stock_amount' LEFT JOIN {$wpdb->postmeta} pp ON p.post_parent>0 AND pp.post_id=p.post_parent AND pp.meta_key='_low_stock_amount' WHERE p.post_status='publish' AND l.stock_quantity IS NOT NULL AND l.stock_quantity>0 AND l.stock_quantity<=CAST(COALESCE(NULLIF(pm.meta_value,''),NULLIF(pp.meta_value,''),%d) AS DECIMAL(20,4))",$th)); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.SlowDBQuery -- tabele WooCommerce z $wpdb; wartości przez prepare
             $cols=$wpdb->get_col("SHOW COLUMNS FROM {$wpdb->wc_product_meta_lookup}"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- czy WooCommerce 9.2+ ma kolumnę EAN
             if(in_array('global_unique_id',(array)$cols,true))$noean=(int)$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->wc_product_meta_lookup} l JOIN {$wpdb->posts} p ON p.ID=l.product_id WHERE p.post_type IN ('product','product_variation') AND p.post_status='publish' AND l.virtual=0 AND (l.global_unique_id IS NULL OR l.global_unique_id='') AND NOT EXISTS (SELECT 1 FROM {$wpdb->posts} c WHERE c.post_parent=p.ID AND c.post_type='product_variation')"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela WooCommerce z $wpdb, bez danych z wejścia
         }
@@ -1321,6 +1415,12 @@ final class MGOMS_Center_Desktop {
         return array_values(array_filter($list,static fn($sec)=>is_array($sec)&&(!isset($sec['dla'])||(is_array($sec['dla'])&&array_intersect([$p,$b],array_map('strval',$sec['dla']))))));
     }
     /** Liczby pakowania z MG Zamówień (`dzien`) za dni [od..do], na osobę; pamięć 10 minut (dzień bieżący) i doba (dni miniony). */
+    /** 1.6.3: kasuje zapamiętany dzisiejszy dzień pakowania konta i zespołu (team_days), żeby po spakowaniu liczby nie czekały 10 minut. */
+    public static function day_cache_clear($uid=0){
+        delete_transient('mgoms_dk_t_all_d');
+        $uid=(int)$uid?:get_current_user_id();
+        if($uid>0)delete_transient('mgoms_dk_t_u'.$uid.'_d');
+    }
     private static function team_days($days,$own){
         $cb=self::packing_cb('dzien');
         if(!$cb)return null;
@@ -1416,6 +1516,7 @@ final class MGOMS_Center_Desktop {
                 $month=self::days_since((new DateTime('first day of this month 00:00',$tz))->getTimestamp());
                 $sum=static fn($list)=>array_sum(array_intersect_key($per,array_flip($list)));
                 $out['moje']=['dzis'=>$per[$today]??0,'wczoraj'=>$per[$yest]??0,'tydzien'=>$sum($week),'miesiac'=>$sum($month),'najlepszy_dzien'=>$per?max($per):0];
+                if($t=self::pack_total(self::$sess['u']))$out['moje']+=$t; // 1.6.2: suma paczek od początku
             }
         }
         return $out;

@@ -39,6 +39,7 @@ final class MGOMS_Orders_Oms {
 			'mobile'     => array(
 				'dziennik'    => array( __CLASS__, 'mobile_changelog' ),
 				'kompletacja' => array( __CLASS__, 'mobile_pick' ),
+				'kompletacja_razem' => array( __CLASS__, 'mobile_pick_total' ),
 				'statusy'     => array( __CLASS__, 'mobile_statuses' ),
 			),
 			// MG OMS Desktop (packing assistant, shared plan accepted by the owner 27.11.2026): the same functions as the Packing tab.
@@ -46,6 +47,10 @@ final class MGOMS_Orders_Oms {
 			'desktop'    => array(
 				'pakowanie' => array(
 					'kolejka'    => array( 'MGOMS_Orders_Packing', 'queue' ),
+					'razem'      => array( 'MGOMS_Orders_Packing', 'queue_total' ),
+					'domyslny'   => array( 'MGOMS_Orders_Packing', 'default_status' ),
+					'zalegle'    => array( 'MGOMS_Orders_Service', 'is_overdue' ),
+					'wyslane'    => array( 'MGOMS_Orders_Service', 'shipped' ),
 					'nastepne'   => array( 'MGOMS_Orders_Packing', 'next' ),
 					'zamowienie' => array( 'MGOMS_Orders_Packing', 'load_id' ),
 					'znajdz'     => array( __CLASS__, 'desktop_find' ),
@@ -55,6 +60,7 @@ final class MGOMS_Orders_Oms {
 					'zakoncz'    => array( 'MGOMS_Orders_Packing', 'done' ),
 					'statusy'    => array( 'MGOMS_Orders_Packing', 'statuses' ),
 					'dzien'      => array( 'MGOMS_Orders_Packing', 'day' ),
+					'suma'       => array( 'MGOMS_Orders_Packing', 'total' ),
 					'polecenia'  => MGOMS_Orders_Packing::COMMANDS,
 				),
 			),
@@ -142,9 +148,14 @@ final class MGOMS_Orders_Oms {
 		return array( 'grupy' => $groups, 'statusy' => $statuses );
 	}
 
+	/** Statuses of the orders to pick: the same as the packing queue (MGOMS_Orders_Packing::pack_statuses()). */
+	private static function pick_statuses() {
+		return class_exists( 'MGOMS_Orders_Packing' ) ? MGOMS_Orders_Packing::pack_statuses() : array( 'processing' );
+	}
+
 	/**
-	 * Orders to pick for the MG OMS Mobile app: the same orders as "To pack" on the tile (status Processing),
-	 * oldest first, at most 100. Read only: one query that returns ids.
+	 * Orders to pick for the MG OMS apps: the same statuses as the packing queue, oldest first, at most 100
+	 * (the number of all of them: mobile_pick_total()). Read only: one query that returns ids.
 	 */
 	public static function mobile_pick() {
 		if ( ! function_exists( 'wc_get_orders' ) ) {
@@ -153,7 +164,7 @@ final class MGOMS_Orders_Oms {
 		$ids = wc_get_orders(
 			array(
 				'type'    => 'shop_order',
-				'status'  => array( 'processing' ),
+				'status'  => self::pick_statuses(),
 				'limit'   => 100,
 				'orderby' => 'date',
 				'order'   => 'ASC',
@@ -161,5 +172,14 @@ final class MGOMS_Orders_Oms {
 			)
 		);
 		return array_values( array_map( 'intval', (array) $ids ) );
+	}
+
+	/** Number of all orders to pick (mobile_pick() gives at most 100 of them). */
+	public static function mobile_pick_total() {
+		if ( ! function_exists( 'wc_get_orders' ) ) {
+			return 0;
+		}
+		$res = wc_get_orders( array( 'type' => 'shop_order', 'status' => self::pick_statuses(), 'limit' => 1, 'paginate' => true, 'return' => 'ids' ) );
+		return (int) $res->total;
 	}
 }

@@ -11,7 +11,7 @@ if(!defined('ABSPATH'))exit;
  * nie zależy od żadnego modułu i nie miesza domen tekstów wtyczki w katalogu WordPress.org.
  */
 final class MGOMS_Center {
-    const VERSION='1.6.1';
+    const VERSION='1.6.6';
     const SLUG='mgoms-center';
     const SHOP='https://mgoms.pl';
     /** Publiczna lista najnowszych wersji modułów (bez danych sklepu w zapytaniu). */
@@ -331,7 +331,6 @@ final class MGOMS_Center {
         add_action('admin_post_mgoms_center_ai',[__CLASS__,'save_ai']);
         add_filter('login_redirect',[__CLASS__,'login_redirect'],20,3);
         add_action('load-toplevel_page_'.self::SLUG,[__CLASS__,'old_tabs'],1);
-        add_filter('submenu_file',[__CLASS__,'apps_submenu']);
         add_filter('admin_title',[__CLASS__,'apps_title']);
         add_action('wp_ajax_mgoms_center_tour',[__CLASS__,'tour_seen']);
         // 1.2.0: telefony z aplikacją MG OMS Mobile. Część dla aplikacji (mobile.php) jest wczytywana tylko wtedy, gdy sklep ma telefon,
@@ -643,9 +642,7 @@ final class MGOMS_Center {
         // WordPress liczy prefiks hooków podstron z nazwy w menu; ustawiamy stały „mgoms-center_page_<slug>” (moduły porównują końcówkę „_page_<slug>”).
         $admin_page_hooks[self::SLUG]=self::SLUG; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- stały prefiks hooków stron modułów mimo krótszej nazwy w menu
         add_submenu_page(self::SLUG,self::t('Dashboard - MG OMS Center'),self::t('Dashboard'),$cap,self::SLUG,[__CLASS__,'page']);
-        // 1.6.0 (właściciel 28.11.2026): „Pracownicy i aplikacje” jako własna pozycja menu zaraz po Pulpicie (odnośnik do zakładki tej samej strony).
-        // Tylko sprawdzenie pliku: mobile.php i desktop.php wczytują się dopiero na stronie zakładki (zasada 15).
-        if(self::$dir!==''&&is_file(self::$dir.'/mobile.php'))add_submenu_page(self::SLUG,self::t('Employees and apps - MG OMS Center'),'👥 '.esc_html(self::t('Employees and apps')),$cap,self::APPS_SLUG);
+        // 1.6.4 (właściciel 28.11.2026: „nie muszą być pracownicy na bocznym”): „Pracownicy i aplikacje” to tylko zakładka pulpitu, bez pozycji w menu bocznym.
         // 1.3.5: numer wersji przy module (opcja administratora), tylko przy modułach rodziny; pozycje innych wtyczek bez zmian.
         $ver=get_option(self::OPT_MENU_VERSION,'no')==='yes';
         foreach(self::modules() as $m){
@@ -655,15 +652,7 @@ final class MGOMS_Center {
             add_submenu_page(self::SLUG,(string)$m['name'],$label,(string)($m['capability']??$cap),(string)$m['page'],$m['callback']);
         }
     }
-    /** Adres pozycji menu „Pracownicy i aplikacje” (1.6.0): zakładka strony MG OMS Center, bez osobnej strony. */
-    const APPS_SLUG='admin.php?page=mgoms-center&tab=apps';
-    /** Podświetlenie pozycji „Pracownicy i aplikacje” w menu, gdy otwarta jest jej zakładka. */
-    public static function apps_submenu($file){
-        global $plugin_page;
-        $tab=isset($_GET['tab'])?sanitize_key(wp_unslash($_GET['tab'])):''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- tylko podświetlenie pozycji menu
-        return $plugin_page===self::SLUG&&$tab==='apps'?self::APPS_SLUG:$file;
-    }
-    /** Tytuł karty przeglądarki w zakładce „Pracownicy i aplikacje” (pozycja menu to odnośnik do zakładki strony Pulpitu). */
+    /** Tytuł karty przeglądarki w zakładce „Pracownicy i aplikacje” (zakładka strony Pulpitu). */
     public static function apps_title($title){
         global $plugin_page;
         $tab=isset($_GET['tab'])?sanitize_key(wp_unslash($_GET['tab'])):''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- tylko tytuł karty
@@ -745,7 +734,7 @@ final class MGOMS_Center {
         if($tab==='dashboard')self::head_chips($tiles);
         echo '</header>';
         echo '<nav class="mgoms-nav" aria-label="'.esc_attr(self::t('MG OMS Center tabs')).'">';
-        foreach(self::TABS as $key=>$label)if($key!=='apps'||is_file(self::$dir.'/mobile.php'))echo '<a class="'.($key===$tab?'is-active':'').'" href="'.esc_url($key==='dashboard'?self::url():self::url().'&tab='.$key).'"'.($key===$tab?' aria-current="page"':'').'>'.esc_html(self::t($label)).'</a>';
+        foreach(self::TABS as $key=>$label)if($key!=='apps'||is_file(self::$dir.'/mobile.php'))echo '<a class="'.($key===$tab?'is-active':'').'" href="'.esc_url($key==='dashboard'?self::url():self::url().'&tab='.$key).'"'.($key===$tab?' aria-current="page"':'').'>'.($key==='apps'?'<span aria-hidden="true">👥</span> ':'').esc_html(self::t($label)).'</a>';
         // Komunikaty WordPressa trafiają za ten znacznik: pod pasek zakładek, nie między nagłówek a zakładki.
         echo '</nav><hr class="wp-header-end">';
         if($tab==='apps')self::apps_tab();

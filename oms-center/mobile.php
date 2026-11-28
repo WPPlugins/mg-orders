@@ -26,8 +26,10 @@ if(!defined('ABSPATH'))exit;
  *     'zdarzenia'   => callable(int $od): [['id', 'rodzaj', 'czas' (znacznik czasu albo ISO), 'tekst', 'cel'?, 'kwota'? (liczba w walucie sklepu albo false), 'dane_osobowe'?], ...]
  *     'stan'        => callable(): [[id, 'blad'|'uwaga', tekst, od (ISO albo znacznik), link?, 'kwota' => false, 'osobowe' => bool], ...]
  *     'produkt'     => callable(int $product_id): [Sekcja, ...]
+ *     'zamowienie'  => callable(int $order_id): [Sekcja, ...]                     (1.6.5: sekcje modułu w szczegółach zamówienia)
  *     'lokalizacje' => callable(int[] $product_ids): [product_id => 'A-03-2', ...]   (MG Magazyn)
  *     'kompletacja' => callable(): [order_id, ...]                                   (MG Zamówienia)
+ *     'kompletacja_razem' => callable(): int                                        (1.6.6: liczba wszystkich do kompletacji)
  *     'statusy'     => callable(): ['grupy' => [['id', 'nazwa'], …], 'statusy' => [slug => ['kolor' => '#rrggbb', 'grupa' => id], …]] (MG Zamówienia, 1.3.1)
  *     'dziennik'    => callable(): [['wersja' => ..., 'data' => 'RRRR-MM-DD', 'zmiany' => [tekst, ...]], ...] (od najnowszej)
  *   ]
@@ -96,6 +98,9 @@ final class MGOMS_Center_Mobile {
     const LOCALES=['pl'=>'pl_PL','en'=>'en_US','de'=>'de_DE'];
     /** Teksty: źródło angielskie => [polski, niemiecki]. */
     const TR=[
+        // 1.6.5: ramka Allegro w szczegółach zamówienia
+        'yes'=>['tak','ja'],'no'=>['nie','nein'],'Buyer on Allegro'=>['Kupujący na Allegro','Käufer auf Allegro'],'Delivery'=>['Dostawa','Lieferung'],
+        'Cash on delivery'=>['Pobranie','Nachnahme'],'Ship by'=>['Wyślij do','Versand bis'],'Packages expected by Allegro'=>['Paczki oczekiwane przez Allegro','Von Allegro erwartete Pakete'],'Pickup point'=>['Punkt odbioru','Abholstelle'],
         // 1.6.0: strona „Pracownicy i aplikacje”, kreator, samouczek
         'Employees'=>['Pracownicy','Mitarbeiter'],
         'Profiles and rights'=>['Profile i prawa','Profile und Rechte'],
@@ -1126,7 +1131,7 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
         add_filter('rest_pre_dispatch',[__CLASS__,'gate'],1,3);
         add_filter('rest_pre_serve_request',[__CLASS__,'headers'],11,4);
         if(!$active)return;
-        $map=['/info'=>'info','/pulpit'=>'pulpit','/karta/(?P<id>[a-z0-9_-]{1,40})'=>'karta','/zamowienia'=>'zamowienia','/zamowienie/(?P<id>\d{1,12})'=>'zamowienie',
+        $map=['/info'=>'info','/pulpit'=>'pulpit','/karta/(?P<id>[a-z0-9_-]{1,40})'=>'karta','/zamowienia'=>'zamowienia','/zamowienia/stany'=>'zamowienia_stany','/zamowienie/(?P<id>\d{1,12})'=>'zamowienie',
             '/dziennik/(?P<id>[a-z0-9_-]{1,40})'=>'dziennik','/zdarzenia'=>'zdarzenia','/zdarzenia/rodzaje'=>'rodzaje','/stan'=>'stan','/statystyki'=>'statystyki',
             '/szukaj'=>'szukaj','/produkt'=>'produkty_ean','/produkt/(?P<id>\d{1,12})'=>'produkt','/kompletacja'=>'kompletacja'];
         foreach($map as $route=>$method){
@@ -1302,11 +1307,11 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
         return self::$started===null||microtime(true)-self::$started<5;
     }
 
-    /** Kwota {tekst, grosze, waluta} albo null, gdy telefon nie ma prawa do kwot. */
-    public static function amount($value,$s){
+    /** Kwota {tekst, grosze, waluta} albo null, gdy telefon nie ma prawa do kwot. $cur (1.6.5): waluta zamówienia (np. EUR z Allegro); pusta = waluta sklepu. */
+    public static function amount($value,$s,$cur=''){
         if(!$s['kwoty']||$value===null||$value==='')return null;
         $value=(float)$value;
-        $cur=function_exists('get_woocommerce_currency')?(string)get_woocommerce_currency():'';
+        $cur=is_string($cur)&&preg_match('/^[A-Z]{3}\z/',$cur)?$cur:(function_exists('get_woocommerce_currency')?(string)get_woocommerce_currency():'');
         $text=function_exists('wc_price')?html_entity_decode(wp_strip_all_tags((string)wc_price($value,['currency'=>$cur])),ENT_QUOTES,'UTF-8'):number_format_i18n($value,2).' '.$cur;
         return ['tekst'=>trim($text),'grosze'=>(int)round($value*100),'waluta'=>$cur];
     }
@@ -1553,6 +1558,7 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
         if($zakres==='wczoraj')return [$mid->modify('-1 day')->getTimestamp(),$mid->getTimestamp()];
         if($zakres==='7dni')return [$mid->modify('-6 days')->getTimestamp(),$now->getTimestamp()+1];
         if($zakres==='dzien'){$a=$mid->modify('-'.(int)$days_back.' days');return [$a->getTimestamp(),$a->modify('+1 day')->getTimestamp()];}
+        if($zakres==='wszystkie')return [0,$now->getTimestamp()+1]; // 1.6.4: wszystkie zamówienia, bez zakresu dat
         return [$mid->getTimestamp(),$now->getTimestamp()+1];
     }
     /**
@@ -1615,7 +1621,7 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
             $buyer=['nazwa'=>self::txt($name,80),'miasto'=>self::txt($o->get_shipping_city()?:$o->get_billing_city(),60)];
         }
         $st=(string)$o->get_status();
-        return ['id'=>(int)$o->get_id(),'numer'=>self::txt($o->get_order_number(),30),'czas'=>$created?$created->format(DATE_ATOM):'','kwota'=>self::amount($o->get_total(),$s),
+        return ['id'=>(int)$o->get_id(),'numer'=>self::txt($o->get_order_number(),30),'czas'=>$created?$created->format(DATE_ATOM):'','kwota'=>self::amount($o->get_total(),$s,(string)$o->get_currency()),
             'stan'=>$st,'stan_nazwa'=>$names[$st]??self::txt(wc_get_order_status_name($st),60),'stan_kolor'=>self::status_info()['statusy'][$st]['kolor']??null,'dostawa'=>self::txt($o->get_shipping_method(),120),'platnosc'=>self::txt($o->get_payment_method_title(),80),
             'kraj'=>strtoupper(self::txt($o->get_shipping_country()?:$o->get_billing_country(),2)),'kupujacy'=>$buyer,'kanal'=>self::order_channel($o,$s)];
     }
@@ -1672,7 +1678,7 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
         if($kanal!==''&&$kanal!=='sklep'&&!isset($chs[$kanal]))return self::bad();
         if($kanal==='sklep'&&!$chs)$kanal='';
         $zakres=$zakres??'dzis';
-        if(!in_array($zakres,['dzis','wczoraj','7dni'],true))return self::bad();
+        if(!in_array($zakres,['dzis','wczoraj','7dni','wszystkie'],true))return self::bad();
         $page=max(1,min(1000,(int)($page??1)));
         $names=self::statuses();
         $filter=sanitize_key((string)($filter??''));
@@ -1716,12 +1722,50 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
         if(!$list)return ['api'=>self::API,'zakres'=>$zakres,'strona'=>$page,'stron'=>1,'razem'=>0,'suma'=>self::amount(0,$s),'zamowienia'=>[],'stan'=>$filter,'stany'=>$stany,'kanal'=>'','kanaly'=>$kanaly]+$extra;
         // HPOS: znaczniki czasu (indeks po dacie GMT). Stary zapis: daty dzienne, bo wtedy WooCommerce filtruje po dacie lokalnej, która ma indeks.
         $dates=self::hpos()?$from.'...'.($to-1):wp_date('Y-m-d',$from).'...'.wp_date('Y-m-d',$to-1);
-        $res=wc_get_orders(['type'=>'shop_order','status'=>array_map(static fn($x)=>'wc-'.$x,$list),'date_created'=>$dates,'limit'=>50,'paged'=>$page,'paginate'=>true,'orderby'=>'date','order'=>'DESC']);
+        $q=['type'=>'shop_order','status'=>array_map(static fn($x)=>'wc-'.$x,$list),'limit'=>50,'paged'=>$page,'paginate'=>true,'orderby'=>'date','order'=>'DESC'];
+        if($zakres!=='wszystkie')$q['date_created']=$dates; // 1.6.4: „wszystkie” bez warunku daty
+        $res=wc_get_orders($q);
         $orders=[];
         foreach((array)($res->orders??[]) as $o)if(self::is_order($o))$orders[]=self::order_short($o,$s,$names);
         $total=self::sum_statuses($agg,$list);
         $sum=$narrow?$total[1]:self::sum_statuses($agg,self::sales())[1];
         return ['api'=>self::API,'zakres'=>$zakres,'strona'=>$page,'stron'=>max(1,(int)($res->max_num_pages??1)),'razem'=>$total[0],'suma'=>self::amount($sum,$s),'zamowienia'=>$orders,'stan'=>$filter,'stany'=>$stany,'kanal'=>'','kanaly'=>$kanaly]+$extra;
+    }
+    /**
+     * 1.6.4: wszystkie stany zamówień WooCommerce (także z zerem) z liczbą zamówień od początku, w grupach i kolejności tablicy MG Zamówień
+     * (`mobile.statusy`); stany spoza grup w `bez_grupy` (kolejność WooCommerce). Bez modułu: `grupy` puste, wszystkie stany w `bez_grupy`.
+     * Same liczby (bez kwot), jedno zapytanie COUNT według stanu.
+     */
+    private static function zamowienia_stany($req,$s){
+        unset($req);
+        if(!$s['zamowienia'])return self::deny();
+        if(!self::wc())return self::none();
+        $names=self::statuses();
+        $info=self::status_info();
+        $n=self::count_by_status();
+        $row=static fn($k)=>['stan'=>$k,'nazwa'=>$names[$k],'kolor'=>$info['statusy'][$k]['kolor']??null,'ile'=>(int)($n[$k]??0)];
+        $groups=[];
+        foreach($info['grupy'] as $g=>$gname)$groups[$g]=['id'=>$g,'nazwa'=>$gname,'stany'=>[]];
+        $done=[];
+        // Kolejność stanów w grupie jak w module (tablica MG Zamówień), potem pozostałe stany tej grupy w kolejności WooCommerce.
+        foreach(array_merge(array_keys($info['statusy']),array_keys($names)) as $k){
+            $g=$info['statusy'][$k]['grupa']??null;
+            if(isset($done[$k])||!isset($names[$k])||$g===null||!isset($groups[$g]))continue;
+            $groups[$g]['stany'][]=$row($k);
+            $done[$k]=true;
+        }
+        $rest=[];
+        foreach(array_keys($names) as $k)if(!isset($done[$k]))$rest[]=$row($k);
+        return ['api'=>self::API,'wszystkie'=>array_sum(array_map(static fn($k)=>(int)($n[$k]??0),array_keys($names))),'grupy'=>array_values($groups),'bez_grupy'=>$rest];
+    }
+    /** Liczba wszystkich zamówień według stanu (bez wc-), bez zakresu dat. */
+    private static function count_by_status(){
+        global $wpdb;
+        if(self::hpos())$rows=$wpdb->get_results("SELECT status AS k, COUNT(*) AS n FROM {$wpdb->prefix}wc_orders WHERE type='shop_order' GROUP BY status",ARRAY_A); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela HPOS z prefiksu bazy, bez danych wejściowych
+        else $rows=$wpdb->get_results("SELECT post_status AS k, COUNT(*) AS n FROM {$wpdb->posts} WHERE post_type='shop_order' GROUP BY post_status",ARRAY_A); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- liczba zamówień według stanu, bez danych wejściowych (indeks typ, stan)
+        $out=[];
+        foreach((array)$rows as $r)$out[preg_replace('/^wc-/','',(string)$r['k'])]=(int)$r['n'];
+        return $out;
     }
     /** Strona (50) zamówień kanału w zakresie dat i stanów, od najnowszych: identyfikatory z SQL (z warunkiem kanału), potem obiekty zamówień. */
     private static function channel_orders($from,$to,$list,$kanal,$page){
@@ -1755,16 +1799,75 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
         $o=wc_get_order((int)self::url_id($req));
         if(!self::is_order($o))return self::none();
         $out=self::order_short($o,$s,self::statuses());
+        $cur=(string)$o->get_currency();
         $items=[];
         foreach(array_slice($o->get_items('line_item'),0,200) as $item){
             $p=is_callable([$item,'get_product'])?$item->get_product():null;
-            $items[]=['nazwa'=>self::txt($item->get_name(),200),'ilosc'=>(int)$item->get_quantity(),'kwota'=>self::amount((float)$item->get_total()+(float)$item->get_total_tax(),$s),'sku'=>$p?self::txt($p->get_sku(),60):''];
+            $items[]=['nazwa'=>self::txt($item->get_name(),200),'ilosc'=>(int)$item->get_quantity(),'kwota'=>self::amount((float)$item->get_total()+(float)$item->get_total_tax(),$s,$cur),'sku'=>$p?self::txt($p->get_sku(),60):''];
         }
         $out['pozycje']=$items;
-        $out['wysylka']=self::amount((float)$o->get_shipping_total()+(float)$o->get_shipping_tax(),$s);
-        $out['razem']=self::amount($o->get_total(),$s);
+        $out['wysylka']=self::amount((float)$o->get_shipping_total()+(float)$o->get_shipping_tax(),$s,$cur);
+        $out['razem']=self::amount($o->get_total(),$s,$cur);
         $out['link']=self::link($o->get_edit_order_url());
+        // 1.6.5: opłacone, przesyłki (MG Zamówienia i MG Allegro), ramka Allegro i sekcje modułów (klucz mobile.zamowienie).
+        $paid=$o->get_date_paid();
+        $out['oplacone']=(bool)$o->is_paid();
+        $out['oplacone_kiedy']=$paid?$paid->format(DATE_ATOM):null;
+        $out['przesylki']=self::order_shipments($o);
+        $sections=self::allegro_frame($o,$s);
+        foreach(self::modules() as $id=>$m){
+            if(count($sections)>=10||!self::visible($s,$id))continue;
+            $cb=self::mobile_cb($m,'zamowienie');
+            if($cb)$sections=array_merge($sections,self::sections(self::raw_sections(self::call($cb,(int)$o->get_id())),$s));
+        }
+        $out['sekcje']=array_slice($sections,0,10);
         return ['api'=>self::API,'zamowienie'=>$out];
+    }
+    /**
+     * Numery przesyłek zamówienia (1.6.5): z MG Zamówień (MGOMS_Orders_Shipments::get: InPost, Furgonetka, Apaczka, wpisane ręcznie)
+     * i numery wysłane do Allegro (MGA_Shipments::sent); funkcje innych modułów tylko po sprawdzeniu, że są (zasada 7). Bez nich: [].
+     */
+    private static function order_shipments($o){
+        $out=[];
+        if(method_exists('MGOMS_Orders_Shipments','get')){
+            $list=self::call(['MGOMS_Orders_Shipments','get'],$o);
+            foreach(array_slice(is_array($list)?$list:[],0,20) as $sh){
+                if(!is_array($sh))continue;
+                $n=self::txt($sh['number']??'',60);
+                if($n===''||isset($out[$n]))continue;
+                $out[$n]=['numer'=>$n,'przewoznik'=>self::txt($sh['carrier']??'',60),'zrodlo'=>self::txt($sh['source_label']??'',60),'stan'=>self::txt($sh['status_label']??'',60),'link'=>is_string($sh['url']??null)&&preg_match('#^https://#',$sh['url'])?esc_url_raw($sh['url']):null];
+            }
+        }
+        if(method_exists('MGA_Shipments','sent')){
+            $list=self::call(['MGA_Shipments','sent'],$o);
+            foreach(array_slice(is_array($list)?$list:[],0,20) as $n){
+                $n=self::txt(is_scalar($n)?(string)$n:'',60);
+                if($n!==''&&!isset($out[$n]))$out[$n]=['numer'=>$n,'przewoznik'=>'','zrodlo'=>'Allegro','stan'=>'','link'=>null];
+            }
+        }
+        return array_values($out);
+    }
+    /**
+     * Ramka Allegro (1.6.5, jak w panelu zamówienia MG Allegro): z jego mety zamówienia, bez zmian w MG Allegro (zasada 8: tylko odczyt).
+     * Tylko zamówienie z Allegro (`_mga_order_id`), z modułem MG Allegro włączonym i w zakresie telefonu; login kupującego jest daną osobową.
+     */
+    private static function allegro_frame($o,$s){
+        if((string)$o->get_meta('_mga_order_id')==='')return [];
+        $mods=self::modules();
+        if(!isset($mods['allegro'])||!self::visible($s,'allegro')||!self::module_allowed($mods['allegro']))return [];
+        $yes=static fn($v)=>$v==='yes'?self::x('yes'):($v==='no'?self::x('no'):null);
+        $rows=[];
+        $add=static function($label,$value,$personal=false)use(&$rows){if($value!==null&&$value!=='')$rows[]=[$label,$value,false,'','kwota'=>false,'osobowe'=>$personal];};
+        $add(self::x('Buyer on Allegro'),(string)$o->get_meta('_mga_buyer_login'),true);
+        $add(self::x('Delivery'),(string)$o->get_meta('_mga_delivery'));
+        $add('Smart',$yes((string)$o->get_meta('_mga_smart')));
+        $add(self::x('Cash on delivery'),$yes((string)$o->get_meta('_mga_cod')));
+        $by=(string)$o->get_meta('_mga_ship_by');
+        if(ctype_digit($by)&&(int)$by>0)$add(self::x('Ship by'),(string)wp_date('d.m.Y H:i',(int)$by));
+        $pk=(string)$o->get_meta('_mga_packages');
+        if(ctype_digit($pk)&&(int)$pk>0)$add(self::x('Packages expected by Allegro'),(string)(int)$pk);
+        $add(self::x('Pickup point'),(string)$o->get_meta('_mga_pickup_point'));
+        return $rows?self::sections([['tytul'=>'Allegro','wiersze'=>$rows]],$s):[];
     }
     private static function statystyki($req,$s){
         if(!$s['statystyki'])return self::deny();
@@ -1811,7 +1914,7 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
         set_transient($key,$c,MINUTE_IN_SECONDS);
         return true;
     }
-    /** Szukanie zamówień: numer (dokładny albo początek), nazwisko tylko przy zgodzie na dane kupujących. Produkty: nazwa, SKU, EAN. */
+    /** Szukanie zamówień: numer (dokładny albo początek), numer przesyłki; nazwisko, firma, adres dostawy, e-mail i telefon tylko przy zgodzie na dane kupujących. Produkty: nazwa, SKU, EAN. */
     private static function szukaj($req,$s,$d){
         $typ=self::param($req,'typ');
         $q=self::param($req,'q');
@@ -1842,8 +1945,28 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
             else $ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key='_order_number' AND meta_value LIKE %s ORDER BY post_id DESC LIMIT 20",$like)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery -- numery zamówień wtyczek numeracji, wartości przez prepare
         }elseif($s['dane_kupujacych']){
             // Bez zgody na dane kupujących sklep po nazwisku nie szuka (umowa API, decyzja właściciela).
-            if($hpos)$ids=array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT order_id FROM {$wpdb->prefix}wc_order_addresses WHERE address_type='billing' AND (last_name LIKE %s OR first_name LIKE %s OR CONCAT(first_name,' ',last_name) LIKE %s) ORDER BY order_id DESC LIMIT 20",$like,$like,$like))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela HPOS z prefiksu bazy; wartości przez prepare
-            else $ids=array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ('_billing_last_name','_billing_first_name') AND meta_value LIKE %s ORDER BY post_id DESC LIMIT 20",$like))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery -- nazwisko kupującego tylko przy zgodzie, wartości przez prepare
+            // 1.6.5: też firma, adres dostawy (ulica, miasto), e-mail i telefon; wynik to dalej tylko imię i miasto (zgoda „dane kupujących”).
+            $mid='%'.$wpdb->esc_like($q).'%';
+            if($hpos)$ids=array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT order_id FROM {$wpdb->prefix}wc_order_addresses WHERE (address_type='billing' AND (last_name LIKE %s OR first_name LIKE %s OR CONCAT(first_name,' ',last_name) LIKE %s OR company LIKE %s OR email LIKE %s)) OR (address_type='shipping' AND (address_1 LIKE %s OR city LIKE %s OR company LIKE %s)) ORDER BY order_id DESC LIMIT 20",$like,$like,$like,$like,$like,$mid,$like,$like))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela HPOS z prefiksu bazy; wartości przez prepare
+            else{
+                $ids=array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ('_billing_last_name','_billing_first_name','_billing_company','_billing_email','_shipping_city','_shipping_company') AND meta_value LIKE %s ORDER BY post_id DESC LIMIT 20",$like))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery -- dane kupującego tylko przy zgodzie, wartości przez prepare
+                $ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key='_shipping_address_1' AND meta_value LIKE %s ORDER BY post_id DESC LIMIT 20",$mid)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery -- adres dostawy tylko przy zgodzie, wartości przez prepare
+            }
+        }
+        // 1.6.5: telefon kupującego (same cyfry, bez spacji i myślników), tylko przy zgodzie na dane kupujących.
+        $digits=preg_replace('/\D+/','',$q);
+        if($s['dane_kupujacych']&&preg_match('/^\+?[\d\s()-]{7,20}\z/',$q)&&strlen((string)$digits)>=7){
+            $ph='%'.$wpdb->esc_like(substr((string)$digits,-9)).'%';
+            if($hpos)$ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT order_id FROM {$wpdb->prefix}wc_order_addresses WHERE REPLACE(REPLACE(REPLACE(phone,' ',''),'-',''),'+','') LIKE %s ORDER BY order_id DESC LIMIT 20",$ph)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela HPOS z prefiksu bazy; wartości przez prepare
+            else $ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ('_billing_phone','_shipping_phone') AND REPLACE(REPLACE(REPLACE(meta_value,' ',''),'-',''),'+','') LIKE %s ORDER BY post_id DESC LIMIT 20",$ph)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery -- telefon kupującego tylko przy zgodzie, wartości przez prepare
+        }
+        // 1.6.5: numer przesyłki (MG Zamówienia, InPost, Furgonetka, Allegro, WooCommerce Shipment Tracking); bez danych osobowych, więc bez zgody.
+        if(preg_match('/^[A-Za-z0-9-]{8,40}\z/',$q)){
+            $tr='%'.$wpdb->esc_like($q).'%';
+            $keys=['_mgoms_orders_tracking','tracking_info','_easypack_parcel_tracking','_mga_shipments_sent','_wc_shipment_tracking_items','_tracking_number'];
+            $in=implode(',',array_fill(0,count($keys),'%s'));
+            if($hpos)$ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT order_id FROM {$wpdb->prefix}wc_orders_meta WHERE meta_key IN ({$in}) AND meta_value LIKE %s ORDER BY order_id DESC LIMIT 20",array_merge($keys,[$tr]))))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- tabela HPOS z prefiksu bazy; {$in} to same %s (stała lista kluczy); wartości przez prepare
+            else $ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ({$in}) AND meta_value LIKE %s ORDER BY post_id DESC LIMIT 20",array_merge($keys,[$tr]))))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- {$in} to same %s (stała lista kluczy); wartości przez prepare
         }
         $out=[];
         $names=self::statuses();
@@ -1864,7 +1987,8 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
             $ids=$wpdb->get_col($wpdb->prepare("SELECT l.product_id FROM {$wpdb->wc_product_meta_lookup} l JOIN {$wpdb->posts} p ON p.ID=l.product_id WHERE l.global_unique_id=%s AND p.post_status<>'trash' LIMIT 20",$ean)); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela WooCommerce z $wpdb; wartości przez prepare
             if(is_array($ids)&&$ids)return array_map('intval',$ids);
         }
-        return array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT pm.post_id FROM {$wpdb->postmeta} pm JOIN {$wpdb->posts} p ON p.ID=pm.post_id WHERE pm.meta_key='_global_unique_id' AND pm.meta_value=%s AND p.post_type IN ('product','product_variation') AND p.post_status<>'trash' LIMIT 20",$ean))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery -- EAN (wspólna dana rodziny: _global_unique_id), wartości przez prepare
+        // 1.6.5: także EAN z popularnych wtyczek (`_ean`, `_gtin`); `_mg_importownik_ean` to prywatna kopia Importownika (zasady: EAN 15.11.2026), nie czytamy.
+        return array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT DISTINCT pm.post_id FROM {$wpdb->postmeta} pm JOIN {$wpdb->posts} p ON p.ID=pm.post_id WHERE pm.meta_key IN ('_global_unique_id','_ean','_gtin') AND pm.meta_value=%s AND p.post_type IN ('product','product_variation') AND p.post_status<>'trash' LIMIT 20",$ean))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery -- EAN (wspólna dana rodziny: _global_unique_id), wartości przez prepare
     }
     private static function find_products($q){
         $ids=preg_match('/^\d{8,14}\z/',$q)?self::ean_ids($q):[];
@@ -1925,7 +2049,7 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
         foreach($mods as $id=>$m)if(self::mobile_cb($m,'kompletacja')){$source=$id;break;}
         if($source===null||!self::wc())return self::none();
         if(!self::visible($s,$source))return self::deny();
-        $ids=array_values(array_filter(array_slice(array_unique(array_map('intval',(array)self::call(self::mobile_cb($mods[$source],'kompletacja')))),0,100),static fn($i)=>$i>0));
+        $ids=array_values(array_filter(array_slice(array_unique(array_map('intval',(array)self::call(self::mobile_cb($mods[$source],'kompletacja')))),0,300),static fn($i)=>$i>0));
         // Jedno wczytanie wszystkich zamówień (WooCommerce ładuje wtedy hurtem pozycje i produkty) zamiast setek pojedynczych zapytań.
         $found=[];
         if($ids)foreach((array)wc_get_orders(['type'=>'shop_order','post__in'=>$ids,'limit'=>count($ids),'orderby'=>'none']) as $o)if(self::is_order($o))$found[(int)$o->get_id()]=$o;
@@ -1939,7 +2063,19 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
                 $pid=(int)($item->get_variation_id()?:$item->get_product_id());
                 $p=$pid?wc_get_product($pid):null;
                 $ean=$p?(method_exists($p,'get_global_unique_id')?(string)$p->get_global_unique_id():(string)get_post_meta($pid,'_global_unique_id',true)):'';
-                $rows[]=['produkt_id'=>$pid,'nazwa'=>self::txt($item->get_name(),200),'sku'=>$p?self::txt($p->get_sku(),60):'','ean'=>self::txt($ean,14),'ilosc'=>(int)$item->get_quantity(),'lokalizacja'=>''];
+                // 1.6.5: zestaw MG Magazyn (MGM_Zestawy, po sprawdzeniu, że jest): zamiast zestawu jego składniki z ilością razy liczba zestawów.
+                $kit=$pid?self::kit_parts($pid):[];
+                if($kit){
+                    foreach($kit as [$cid,$cq]){
+                        $c=wc_get_product($cid);
+                        if(!$c)continue;
+                        $cean=method_exists($c,'get_global_unique_id')?(string)$c->get_global_unique_id():(string)get_post_meta($cid,'_global_unique_id',true);
+                        $rows[]=['produkt_id'=>$cid,'nazwa'=>self::txt($c->get_name(),200),'sku'=>self::txt($c->get_sku(),60),'ean'=>self::txt($cean,14),'ilosc'=>(int)$item->get_quantity()*$cq,'lokalizacja'=>'','zestaw'=>self::txt($item->get_name(),200)];
+                        $products[$cid]=true;
+                    }
+                    continue;
+                }
+                $rows[]=['produkt_id'=>$pid,'nazwa'=>self::txt($item->get_name(),200),'sku'=>$p?self::txt($p->get_sku(),60):'','ean'=>self::txt($ean,14),'ilosc'=>(int)$item->get_quantity(),'lokalizacja'=>'','zestaw'=>null];
                 if($pid)$products[$pid]=true;
             }
             $orders[]=['id'=>(int)$o->get_id(),'numer'=>self::txt($o->get_order_number(),30),'pozycje'=>$rows];
@@ -1963,7 +2099,19 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
         unset($o);
         $all=array_values($all);
         usort($all,static fn($a,$b)=>[$a['lokalizacja']==='',$a['lokalizacja'],$a['nazwa']]<=>[$b['lokalizacja']==='',$b['lokalizacja'],$b['nazwa']]);
-        return ['api'=>self::API,'zamowienia'=>$orders,'zbiorczo'=>$all];
+        // 1.6.6: liczba wszystkich zamówień do kompletacji (MG Zamówienia, mobile.kompletacja_razem), także ponad pokazane 300.
+        $tot=self::mobile_cb($mods[$source],'kompletacja_razem');
+        $n=$tot?self::call($tot):null;
+        return ['api'=>self::API,'zamowienia'=>$orders,'zbiorczo'=>$all,'razem'=>is_numeric($n)?max(count($orders),(int)$n):count($orders)];
+    }
+
+    /** Skład zestawu MG Magazyn [[id składnika, ilość], …] albo [] (produkt nie jest zestawem albo MG Magazyn wyłączony); najwyżej 50 składników. */
+    private static function kit_parts($pid){
+        if(!method_exists('MGM_Zestawy','czy_zestaw')||!method_exists('MGM_Zestawy','sklad'))return [];
+        if(!self::call(['MGM_Zestawy','czy_zestaw'],$pid))return [];
+        $out=[];
+        foreach(array_slice((array)self::call(['MGM_Zestawy','sklad'],$pid),0,50) as $w)if(is_array($w)&&(int)($w[0]??0)>0&&(int)($w[1]??0)>0)$out[]=[(int)$w[0],(int)$w[1]];
+        return $out;
     }
 
     /* ----- Stan sklepu ----- */
