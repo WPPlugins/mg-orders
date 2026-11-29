@@ -899,6 +899,9 @@ final class MGOMS_Orders_Rules {
 		if ( '' !== $rule['set_status'] ) {
 			/* translators: %s: status name */
 			$parts[] = sprintf( __( 'status → %s', 'mg-orders' ), MGOMS_Orders_Service::status_label( $rule['set_status'] ) );
+			if ( 'completed' === $rule['set_status'] && MGOMS_Orders_Empik::active() ) {
+				$parts[] = __( 'for Empik orders the Empik plugin sends the shipping confirmation to Empik (cannot be taken back)', 'mg-orders' );
+			}
 		}
 		if ( '' !== $rule['note'] ) {
 			$parts[] = __( 'internal note', 'mg-orders' );

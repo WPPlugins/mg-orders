@@ -5,6 +5,9 @@ if(!defined('ABSPATH'))exit;
  * Każda zmiana: [tekst angielski, tłumaczenie polskie].
  */
 return [
+    '1.6.7'=>['2026-11-28',[
+        ['MG OMS Center dashboard (connector 1.6.7): new permission of a computer "Shipping data" (delivery address, phone, buyer note and order notes) for packing: selected by itself when you allow packing on a new computer, off for existing computers until you select it, never for phones; in the profiles Warehouse worker, Manager and Administrator it is on by default. Who turned it on or off is in the log, and the privacy policy text describes it.','Pulpit MG OMS Center (łącznik 1.6.7): nowe uprawnienie komputera „Dane do wysyłki” (adres dostawy, telefon, uwaga kupującego i notatki zamówienia) do pakowania: zaznacza się samo, gdy pozwolisz na pakowanie na nowym komputerze, dla istniejących komputerów wyłączone, dopóki go nie zaznaczysz, nigdy dla telefonów; w profilach Magazynier, Kierownik i Administrator domyślnie włączone. Kto je włączył albo wyłączył, widać w dzienniku, a opisuje je tekst do polityki prywatności.'],
+    ]],
     '1.6.6'=>['2026-11-28',[
         ['MG OMS Center dashboard (connector 1.6.6): the MG OMS Desktop app takes from MG Zamówienia the default status after packing set in the store, the same rule of overdue orders, the number of shipped orders with own statuses (for example "Shipped") and the average shipping time, the whole number of orders in the packing queue and in the pick list (also over 100) and the dispatch deadline from the sales channel.','Pulpit MG OMS Center (łącznik 1.6.6): aplikacja MG OMS Desktop bierze z MG Zamówień domyślny stan po spakowaniu ustawiony w sklepie, tę samą regułę zaległych zamówień, liczbę wysłanych z własnymi stanami (np. „Wysłane”) i średni czas wysyłki, pełną liczbę zamówień w kolejce pakowania i w kompletacji (także ponad 100) oraz termin „wyślij do” z kanału sprzedaży.'],
     ]],

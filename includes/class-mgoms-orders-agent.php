@@ -398,7 +398,7 @@ final class MGOMS_Orders_Agent {
 					'bylo_status' => $c['from'],
 					'pewnosc'     => 'pewna',
 					'zaznaczony'  => true,
-					'uwagi'       => $c['emails'] ? array( sprintf( /* translators: %s: e-mail titles */ __( 'E-mail to the customer: %s', 'mg-orders' ), implode( ', ', $c['emails'] ) ) ) : array(),
+					'uwagi'       => array_merge( $c['emails'] ? array( sprintf( /* translators: %s: e-mail titles */ __( 'E-mail to the customer: %s', 'mg-orders' ), implode( ', ', $c['emails'] ) ) ) : array(), (array) ( $c['warnings'] ?? array() ) ),
 				);
 			}
 			$skipped = array();

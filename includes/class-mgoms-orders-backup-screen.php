@@ -230,7 +230,7 @@ final class MGOMS_Orders_Backup_Screen {
 				<button class="button button-primary"><?php esc_html_e( 'Download backup', 'mg-orders' ); ?></button>
 			</div>
 			</form>
-			<p class="mgoms-orders-admin-muted"><?php esc_html_e( 'In the file: your own statuses and groups, the colours, groups and board columns of all statuses, and the automation rules. Not in the file: orders, customers, notes, tracking numbers and the Log; they belong to the shop and are in a normal site backup.', 'mg-orders' ); ?></p>
+			<p class="mgoms-orders-admin-muted"><?php esc_html_e( 'In the file: your own statuses and groups, the colours and groups of all statuses, and the automation rules. Not in the file: orders, customers, notes, tracking numbers and the Log; they belong to the shop and are in a normal site backup.', 'mg-orders' ); ?></p>
 		</section>
 
 		<section class="mgoms-orders-admin-card">

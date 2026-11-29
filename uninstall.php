@@ -82,6 +82,8 @@ delete_option( 'mgoms_orders_shipments_since' );
 delete_option( 'mgoms_orders_shipments_resumed' );
 delete_option( 'mgoms_orders_pack_status' );
 delete_option( 'mgoms_orders_packed_count_fill' );
+delete_option( 'mgoms_orders_overdue_days' );
+delete_option( 'mgoms_orders_per_page' );
 
 // Backup & transfer: settings of the last load and the automatic backups folder (uploads/mg-orders-kopie-<random>).
 $mgoms_orders_key = get_option( 'mgoms_orders_backup_key' );

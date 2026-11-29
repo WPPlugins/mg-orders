@@ -202,6 +202,7 @@ final class MGOMS_Orders_Service {
 				'from'   => $from,
 				'to'     => $to,
 				'emails' => self::emails_for( $from, $to ),
+				'warnings' => MGOMS_Orders_Empik::warnings( $order, $to ),
 			);
 			if ( ! $dry_run ) {
 				do_action( 'mgoms_orders_before_status_change', $order, $from, $to );
@@ -705,17 +706,17 @@ final class MGOMS_Orders_Service {
 				$out[ $id ] = $c['name'];
 			}
 		}
+		if ( MGOMS_Orders_Empik::active() && ! isset( $out['empik'] ) ) {
+			$out['empik'] = 'Empik'; // Orders of the Empik plugin (read only).
+		}
 		return $out ? array( 'sklep' => __( 'Shop', 'mg-orders' ) ) + $out : array();
 	}
 
 	/** Sales channel of an order (name, color, icon, seller account) or null for a normal shop order or without channels. */
 	public static function order_channel( WC_Order $order ) {
-		if ( ! class_exists( 'MGOMS_Center', false ) || ! method_exists( 'MGOMS_Center', 'order_channel' ) ) {
-			return null;
-		}
-		$c = MGOMS_Center::order_channel( $order );
+		$c = class_exists( 'MGOMS_Center', false ) && method_exists( 'MGOMS_Center', 'order_channel' ) ? MGOMS_Center::order_channel( $order ) : null;
 		if ( ! is_array( $c ) || empty( $c['id'] ) || empty( $c['nazwa'] ) ) {
-			return null;
+			return MGOMS_Orders_Empik::channel( $order ); // Orders of the Empik plugin (no MG module behind them).
 		}
 		return array(
 			'id'      => (string) $c['id'],
@@ -732,6 +733,9 @@ final class MGOMS_Orders_Service {
 	 */
 	private static function channel_order_ids( $id ) {
 		global $wpdb;
+		if ( 'empik' === $id && MGOMS_Orders_Empik::active() && ! isset( self::channels()['empik'] ) ) {
+			return MGOMS_Orders_Empik::order_ids();
+		}
 		if ( ! method_exists( 'MGOMS_Center', 'channels_ready' ) || ! MGOMS_Center::channels_ready() || ! method_exists( 'MGOMS_Center_Channels', 'order_where' ) ) {
 			return null;
 		}
@@ -757,6 +761,7 @@ final class MGOMS_Orders_Service {
 			'admin'      => __( 'Admin', 'mg-orders' ),
 			'rest-api'   => __( 'REST API', 'mg-orders' ),
 			'mg-allegro' => 'Allegro',
+			'Empik Woocommerce' => 'Empik', // created_via of the Empik plugin.
 			''           => __( 'Unknown', 'mg-orders' ),
 		);
 		$label = $known[ $via ] ?? $via;
@@ -765,9 +770,9 @@ final class MGOMS_Orders_Service {
 
 	/* ------------------------------------------------------------------ dashboard numbers */
 
-	/** Days after which an order "To pack" counts as overdue (filter "mgoms_orders_overdue_days", default 2). */
+	/** Days after which an order "To pack" counts as overdue (Settings → Orders list, default 2; filter "mgoms_orders_overdue_days"). */
 	public static function overdue_days() {
-		return max( 1, (int) apply_filters( 'mgoms_orders_overdue_days', 2 ) );
+		return max( 1, (int) apply_filters( 'mgoms_orders_overdue_days', (int) get_option( 'mgoms_orders_overdue_days', 2 ) ) ); // Settings → Orders list.
 	}
 
 	/**
@@ -921,7 +926,12 @@ final class MGOMS_Orders_Service {
 		$items = array();
 		foreach ( $order->get_items() as $item ) {
 			$product = $item->get_product();
-			$image   = $product ? wp_get_attachment_image_url( (int) $product->get_image_id(), 'thumbnail' ) : '';
+			$img_id  = $product ? (int) $product->get_image_id() : 0;
+			if ( ! $img_id && $product && $product->get_parent_id() ) { // A variation without its own picture: the product's.
+				$parent = wc_get_product( $product->get_parent_id() );
+				$img_id = $parent ? (int) $parent->get_image_id() : 0;
+			}
+			$image   = $img_id ? wp_get_attachment_image_url( $img_id, 'thumbnail' ) : '';
 			$items[] = array(
 				'item_id'  => (int) $item->get_id(),
 				'image'    => $image ? (string) $image : '',
@@ -957,6 +967,8 @@ final class MGOMS_Orders_Service {
 			'edit_url'     => $order->get_edit_order_url(),
 			'source'       => $order->get_created_via(),
 			'source_label' => self::source_label( $order->get_created_via() ),
+			'channel'      => self::order_channel( $order ),
+			'empik'        => MGOMS_Orders_Empik::info( $order ),
 			'customer'     => trim( $order->get_formatted_billing_full_name() ),
 			'email'        => $order->get_billing_email(),
 			'phone'        => $order->get_billing_phone(),

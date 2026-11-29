@@ -4,18 +4,18 @@ Tags: woocommerce, orders, order management, pick list, tracking
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.9.1
+Stable tag: 0.9.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Order fulfillment desk for WooCommerce: orders board by status, quick view, printable pick list, tracking numbers and order source badges.
+Order fulfillment desk for WooCommerce: orders list with a status panel, quick view, printable pick list, tracking numbers and order source badges.
 
 == Description ==
 
 MG Orders is a free order fulfillment desk for small and medium WooCommerce shops. It helps with the daily work after an order comes in: what to pack today, what to ship and what is waiting too long.
 
-* **Orders board** – orders in columns by status (Pending payment, On hold, Processing, Completed). Drag an order to another column and WooCommerce changes its status and sends its usual e-mails. Before a change that sends an e-mail to the customer you see which e-mail will go out, and right after a move you can undo it.
-* **Order statuses and groups** – add your own order statuses (for example "Packed" or "Waiting for supplier") with a colour, group them like folders, set their order and choose which ones are board columns. A side panel shows the groups with the number of orders in each status. Own statuses are real WooCommerce statuses, send no e-mails and can be marked as paid.
+* **Orders list** – every order with its number, sales channel and customer, the products with pictures, the total, the status with the shipping method, icons (paid, cash on delivery, customer note, parcel) and the dates (placed, in the status since, ship by). A side panel shows the statuses with their numbers: drag an order (or the ticked ones) onto a status and WooCommerce changes it and sends its usual e-mails. Before a change that sends an e-mail to the customer you see which e-mail will go out, and right after a change you can undo it.
+* **Order statuses and groups** – add your own order statuses (for example "Packed" or "Waiting for supplier") with a colour, group them like folders, set their order. A side panel shows the groups with the number of orders in each status. Own statuses are real WooCommerce statuses, send no e-mails and can be marked as paid.
 * **Automation rules** – WHEN an order is new, paid or gets a status, IF the source, shipping method, payment method, country, products (only digital or with products to ship), product category and total match, THEN change its status, add an internal note or a note to the customer (with placeholders such as the order number or the tracking link). Rules run in the background, only for new events, never start themselves again, and can be checked on an existing order without changing it.
 * **Operations log** – every order status change with the date, time and who did it (a person, a rule or the system), also changes made outside MG Orders, plus new and paid orders, notes, tracking numbers, rule runs and settings changes. Filter by operation, order and date; entries are kept for 90 days.
 * **Backup & transfer** – your statuses, groups and automation rules in one JSON file: download it, load it in another shop with a preview of every change (rules come in turned off, missing statuses, shipping and payment methods or product categories are listed), undo the last load with one button. Automatic backups once a day and before every load, in a protected folder of the shop.
@@ -23,11 +23,11 @@ MG Orders is a free order fulfillment desk for small and medium WooCommerce shop
 * **Printable pick list** – the products of all ticked orders summed up on one page, with SKU, EAN, quantities and order numbers.
 * **Packing with a barcode scanner** – a queue of orders to pack with a "being packed by …" marker for several people; scan the order number (or the tracking number), then every product (EAN or SKU). A beep tells you right away when a product is not in the order or one too many; products without a code are confirmed by hand. When everything is packed, a note goes to the order and the next status can be set. Any USB or Bluetooth scanner that works like a keyboard; no app needed.
 * **Printable packing slips** – one page per order with the shipping address, shipping method, products with quantities and the customer's note, without prices.
-* **Shipping plugins: Furgonetka, InPost, Apaczka** – parcels sent with the Furgonetka.pl, InPost PL (official) or Apaczka plugin show up on their own: carrier, tracking number with its link and the parcel state on the board, in the list (filter: with / without a tracking number) and in the quick view, with a button that opens the plugin (the yellow "Ship with InPost" works when the official InPost PL plugin is set up). MG Orders only reads what those plugins saved in the order; labels and sending stay there. Other plugins can be added with a filter, with their own button colour.
+* **Shipping plugins: Furgonetka, InPost, Apaczka** – parcels sent with the Furgonetka.pl, InPost PL (official) or Apaczka plugin show up on their own: carrier, tracking number with its link and the parcel state in the list (filter: with / without a tracking number) and in the quick view, with a button that opens the plugin (the yellow "Ship with InPost" works when the official InPost PL plugin is set up). MG Orders only reads what those plugins saved in the order; labels and sending stay there. Other plugins can be added with a filter, with their own button colour.
 * **Tracking number** – entered by hand, with a tracking link of the chosen carrier, shown in the "Completed order" e-mail, on the customer's account and on the order screen. No carrier accounts or API keys needed.
 * **Filters** – order number or customer, product (name, SKU or EAN), status, shipping method, payment method, shipping country and order source.
 * **Order source badge** – where each order came from: shop checkout, admin, REST API or another plugin (for example orders created by other plugins with their own `created_via` value).
-* **List view** with bulk status change (large sets are changed in the background in parts) and pick list printing.
+* **Bulk actions** in the list: status change with a preview (large sets are changed in the background in parts), pick lists and packing slips.
 * **MG OMS Center dashboard** – a tile with new orders (24 h), orders to pack, orders waiting too long and orders shipped today.
 
 MG Orders works on normal WooCommerce orders. It supports High-Performance Order Storage (HPOS) and the older posts storage, and does not change how orders are saved (the operations log has its own table). Every change made in MG Orders leaves a note in the order, so the order history shows who changed what.
@@ -38,7 +38,6 @@ MG Orders is part of MG OMS, a family of WooCommerce plugins by MG OMS (https://
 
 All actions are plain PHP functions in the `MGOMS_Orders_Service` class (find orders, details, change status with a dry run, add a note, save a tracking number with a dry run, pick list, dashboard numbers), used by the screen and available for other code. Filters and actions:
 
-* `mgoms_orders_board_statuses` – board columns (statuses without "wc-"; by default the ones marked "On the board" in the Statuses tab).
 * `mgoms_orders_status_saved`, `mgoms_orders_status_deleted` – after an order status is added, changed or deleted in the Statuses tab.
 * `mgoms_orders_rule_saved`, `mgoms_orders_rule_deleted`, `mgoms_orders_rule_applied` – automation rules (class `MGOMS_Orders_Rules`: save, delete, move, check on an order without changes); `mgoms_orders_rules_async` – false runs rules right away instead of in the background.
 * `mgoms_orders_order_created`, `mgoms_orders_order_paid` – an order was placed / paid for the first time (also in the admin or by the REST API).
@@ -73,7 +72,7 @@ MG Orders does not connect to any external service without your consent. There i
 
 = Can two people pack at the same time? =
 
-Yes. An order somebody is packing shows "being packed by …" on the board, in the list and on the Packing tab, and "Next order" gives the next free one. The marker ends 30 minutes after the last scan or with "Stop"; a shop manager can take it over. The order status does not change, and the Log keeps who packed, how long it took and at which station.
+Yes. An order somebody is packing shows "being packed by …" in the list and on the Packing tab, and "Next order" gives the next free one. The marker ends 30 minutes after the last scan or with "Stop"; a shop manager can take it over. The order status does not change, and the Log keeps who packed, how long it took and at which station.
 
 = Can I work with the barcode scanner only? =
 
@@ -85,7 +84,7 @@ No. It works on normal WooCommerce orders. When you turn the plugin off, everyth
 
 = Does it send e-mails? =
 
-MG Orders uses the normal WooCommerce status change, so WooCommerce sends the e-mails you have switched on (for example "Processing order" or "Completed order"). Before a change that sends an e-mail to the customer, the board asks you to confirm. In the quick view (Order actions) you can send the order details to the customer or the new order e-mail to the shop again; a refund sends the WooCommerce "Refunded order" e-mail when it is switched on.
+MG Orders uses the normal WooCommerce status change, so WooCommerce sends the e-mails you have switched on (for example "Processing order" or "Completed order"). Before a change that sends an e-mail to the customer, MG Orders asks you to confirm. In the quick view (Order actions) you can send the order details to the customer or the new order e-mail to the shop again; a refund sends the WooCommerce "Refunded order" e-mail when it is switched on.
 
 = Can I refund an order? =
 
@@ -93,7 +92,7 @@ Yes, in the quick view. Choose products and quantities, shipping or an extra amo
 
 = Does deleting the plugin delete my data? =
 
-No, unless you want it to. Deactivating the plugin never deletes anything; while it is off, orders in your own statuses are not shown in the WooCommerce order lists and come back when you turn it on. Deleting the plugin (Plugins → Delete) keeps your own statuses and groups, the rules, the operations log and the automatic backups, so after installing it again MG Orders works as before. If deleting the plugin should also delete its data, tick "Also delete the data when the plugin is deleted" at the bottom of the Backup & transfer tab. Orders, their notes and tracking numbers always stay.
+No, unless you want it to. Deactivating the plugin never deletes anything; while it is off, orders in your own statuses are not shown in the WooCommerce order lists and come back when you turn it on. Deleting the plugin (Plugins → Delete) keeps your own statuses and groups, the rules, the operations log and the automatic backups, so after installing it again MG Orders works as before. If deleting the plugin should also delete its data, tick "Also delete the data when the plugin is deleted" in Settings → Backup & transfer. Orders, their notes and tracking numbers always stay.
 
 = What happens to my own statuses when I delete the plugin? =
 
@@ -145,6 +144,14 @@ Yes. The plugin is written in English and ships with a Polish translation (MG Za
 6. Operations log: every status change, rule run, note and tracking number with the date, time and who did it.
 
 == Changelog ==
+
+= 0.9.2 =
+* New: one orders list instead of the board and the List tab. Every order shows its products with pictures, the total, the status with the shipping method, icons (paid, cash on delivery, customer note, parcel) and the dates: placed, in the status since and "ship by". Drag an order (or the ticked ones) onto a status in the side panel to change it, with the same preview and undo as before. Old addresses of the Board and List tabs open the new list.
+* New: Settings tab with cards: Statuses and groups, Packing (status after packing), Orders list (days after which an order waits too long, orders on a page) and Backup & transfer (moved here, with "Also delete the data…"). The old Statuses and Backup & transfer addresses open their cards.
+* New: product pictures in the quick view.
+* Orders from Empik: with the "Empik for WooCommerce" plugin switched on, its orders get a black "Empik" badge in the list, in the quick view and in the packing queue, and the "Channel" filter can show only them. MG Orders only reads the Empik number of the order; importing orders and sending the parcel data to Empik stay in that plugin.
+* Empik: every preview of a change to "Completed" (list, bulk change, packing, rules, MG Agent) says that the Empik plugin will send the shipping confirmation to Empik, and asks for the tracking number for Empik first when it is missing.
+* Empik: the quick view shows the Empik order number, the Empik delivery, the pickup point, NIP, cash on delivery and the tracking number for Empik; that tracking number is also a shipment with the source "Empik". The packing queue puts Empik orders by their "ship by" time.
 
 = 0.9.1 =
 * Packing: every account has a package counter since the beginning (for the MG OMS Desktop app); packing done before is added once in the background. The day summary gives the account of each person. The counter is in the personal data export and erasing.

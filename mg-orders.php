@@ -1,9 +1,9 @@
 <?php
 /**
  * Plugin Name:          MG Orders – Order Fulfillment Desk for WooCommerce
- * Description:          Order fulfillment desk for WooCommerce: orders board by status, quick view, printable pick list, tracking numbers and order source badges.
+ * Description:          Order fulfillment desk for WooCommerce: orders list with a status panel, quick view, printable pick list, tracking numbers and order source badges.
  * Plugin URI:           https://mgoms.pl/mg-orders/
- * Version:              0.9.1
+ * Version:              0.9.2
  * Author:               MG OMS
  * Author URI:           https://mgoms.pl
  * Text Domain:          mg-orders
@@ -19,8 +19,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MGOMS_ORDERS_RELEASE', '0.9.1' );
-define( 'MGOMS_ORDERS_RELEASE_DATE', '2026-11-28' );
+define( 'MGOMS_ORDERS_RELEASE', '0.9.2' );
+define( 'MGOMS_ORDERS_RELEASE_DATE', '2026-11-29' );
 // In WP_DEBUG the asset version changes with every edit (no stale browser cache while developing).
 define( 'MGOMS_ORDERS_VERSION', MGOMS_ORDERS_RELEASE . ( defined( 'WP_DEBUG' ) && WP_DEBUG ? '.' . max( array_map( 'filemtime', glob( __DIR__ . '/assets/*' ) ?: array( __FILE__ ) ) ) : '' ) );
 define( 'MGOMS_ORDERS_FILE', __FILE__ );
@@ -44,6 +44,7 @@ require_once MGOMS_ORDERS_DIR . 'includes/class-mgoms-orders-agent.php';
 require_once MGOMS_ORDERS_DIR . 'includes/class-mgoms-orders-packing.php';
 require_once MGOMS_ORDERS_DIR . 'includes/class-mgoms-orders-barcode.php';
 require_once MGOMS_ORDERS_DIR . 'includes/class-mgoms-orders-actions.php';
+require_once MGOMS_ORDERS_DIR . 'includes/class-mgoms-orders-empik.php';
 
 // MG OMS Center connector: every MG module ships a copy, WordPress loads only the newest one.
 // Without it the plugin still works and keeps its page under WooCommerce.

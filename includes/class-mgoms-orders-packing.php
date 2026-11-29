@@ -401,6 +401,7 @@ final class MGOMS_Orders_Packing {
 				'customer' => '' !== $name ? $name : trim( $order->get_billing_company() ),
 				'date'     => $created ? $created->date( DATE_ATOM ) : '',
 				'ship_by'  => $row['ship_by'] ? wp_date( DATE_ATOM, $row['ship_by'] ) : '',
+				'channel'  => MGOMS_Orders_Service::order_channel( $order ),
 				'overdue'  => MGOMS_Orders_Service::is_overdue( $order ),
 				'shipping' => $order->get_shipping_method(),
 				'items'    => max( 0, (int) $order->get_item_count() - absint( $order->get_item_count_refunded() ) ),

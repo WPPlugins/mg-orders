@@ -98,6 +98,10 @@ final class MGOMS_Center_Mobile {
     const LOCALES=['pl'=>'pl_PL','en'=>'en_US','de'=>'de_DE'];
     /** Teksty: źródło angielskie => [polski, niemiecki]. */
     const TR=[
+        // 1.6.7: „Dane do wysyłki”
+        'Shipping data for packing on this computer: delivery address, phone, buyer note and order notes'=>['Dane do wysyłki przy pakowaniu na tym komputerze: adres dostawy, telefon, uwaga kupującego i notatki zamówienia','Versanddaten zum Verpacken an diesem Computer: Lieferadresse, Telefon, Käuferhinweis und Bestellnotizen'],
+        'The packer sees where and to whom the parcel goes. Selected by itself when you allow packing on a new computer; you can clear it. Off for existing computers until you select it. Only for computers, never for phones (GDPR: only for people who send parcels).'=>['Pakujący widzi, dokąd i do kogo idzie paczka. Zaznacza się samo, gdy pozwolisz na pakowanie na nowym komputerze; możesz to odznaczyć. Dla istniejących komputerów wyłączone, dopóki sam nie zaznaczysz. Tylko komputery, nigdy telefony (RODO: tylko dla osób, które wysyłają paczki).','Die packende Person sieht, wohin und an wen das Paket geht. Wird automatisch ausgewählt, wenn Sie das Verpacken an einem neuen Computer erlauben; Sie können es abwählen. Für bestehende Computer aus, bis Sie es auswählen. Nur Computer, nie Telefone (DSGVO: nur für Personen, die Pakete versenden).'],
+        'shipping data visible'=>['dane do wysyłki widoczne','Versanddaten sichtbar'],'shipping data hidden'=>['dane do wysyłki ukryte','Versanddaten verborgen'],'Shipping data'=>['Dane do wysyłki','Versanddaten'],
         // 1.6.5: ramka Allegro w szczegółach zamówienia
         'yes'=>['tak','ja'],'no'=>['nie','nein'],'Buyer on Allegro'=>['Kupujący na Allegro','Käufer auf Allegro'],'Delivery'=>['Dostawa','Lieferung'],
         'Cash on delivery'=>['Pobranie','Nachnahme'],'Ship by'=>['Wyślij do','Versand bis'],'Packages expected by Allegro'=>['Paczki oczekiwane przez Allegro','Von Allegro erwartete Pakete'],'Pickup point'=>['Punkt odbioru','Abholstelle'],
@@ -546,7 +550,7 @@ final class MGOMS_Center_Mobile {
     }
     /** Zakres nowego telefonu w formularzu („Pełny podgląd”, bez danych kupujących). */
     private static function default_scope(){
-        return ['kwoty'=>true,'statystyki'=>true,'zamowienia'=>true,'produkty'=>true,'kompletacja'=>true,'stan'=>true,'dane_kupujacych'=>false,'pakowanie'=>false,'stanowisko'=>false,'zapis'=>false,'moduly'=>null];
+        return ['kwoty'=>true,'statystyki'=>true,'zamowienia'=>true,'produkty'=>true,'kompletacja'=>true,'stan'=>true,'dane_kupujacych'=>false,'dane_wysylki'=>false,'pakowanie'=>false,'stanowisko'=>false,'zapis'=>false,'moduly'=>null];
     }
     /**
      * Zapisany zakres telefonu. Brakujący albo uszkodzony przełącznik znaczy „nie” (zakres nigdy nie otwiera się sam,
@@ -557,6 +561,8 @@ final class MGOMS_Center_Mobile {
         $s=[];
         foreach(self::SCOPES as $k)$s[$k]=!empty($z[$k])&&$z[$k]!=='0';
         $s['dane_kupujacych']=!empty($z['dane_kupujacych']);
+        // 1.6.7 (właściciel 28.11.2026, „Tak, tak zrób”): „Dane do wysyłki” (adres, telefon, uwagi kupującego, notatki), tylko komputer, domyślnie nie.
+        $s['dane_wysylki']=!empty($z['dane_wysylki']);
         // 1.4.0: uprawnienie komputera „pakowanie” (pierwszy zapis z aplikacji), domyślnie wyłączone; telefon nigdy go nie dostaje (bramka desktop.php).
         $s['pakowanie']=!empty($z['pakowanie']);
         // 1.4.0 (prośba czatu MG OMS Desktop 28.11.2026): komputer przypięty do trybu stanowiska (pełny ekran magazynu), domyślnie nie.
@@ -655,7 +661,7 @@ final class MGOMS_Center_Mobile {
             if($name===''){self::$notice='Enter the phone name.';return;}
             $scope=self::scope_from_post('');
             if($scope===null){self::$notice='Choose what the phone sees.';return;}
-            if($kind!=='komputer')$scope['pakowanie']=$scope['stanowisko']=$scope['zapis']=false;
+            if($kind!=='komputer')$scope['pakowanie']=$scope['stanowisko']=$scope['zapis']=$scope['dane_wysylki']=false;
             $id=bin2hex(random_bytes(6));
             $secret=rtrim(strtr(base64_encode(random_bytes(32)),'+/','-_'),'=');
             $now=time();
@@ -667,7 +673,7 @@ final class MGOMS_Center_Mobile {
                 foreach($devices as $old_id=>$d)if(is_array($d)&&empty($d['uzyty'])&&(int)($d['user']??0)===$new['user']&&(string)($d['nazwa']??'')===$new['nazwa']&&self::kind($d)===$kind){unset($devices[$old_id]);$entries[]=['replaced',$d];}
                 if(isset($devices[$id])||count($devices)>=self::MAX_DEVICES){$full=true;return [];}
                 $devices[$id]=$new;
-                $entries[]=['added',$new,self::scope_summary($new['zakres'])];
+                $entries[]=['added',$new,self::scope_summary($new['zakres'],$kind)];
                 return $entries;
             });
             if($full){self::$notice='Too many phones. Revoke access for unused phones first.';return;}
@@ -718,10 +724,10 @@ final class MGOMS_Center_Mobile {
                 $kind=self::kind($devices[$id]);
                 if(!self::can_edit($devices[$id])){$state='denied';return [];}
                 $sc=$scope;
-                if($kind!=='komputer')$sc['pakowanie']=$sc['stanowisko']=$sc['zapis']=false;
+                if($kind!=='komputer')$sc['pakowanie']=$sc['stanowisko']=$sc['zapis']=$sc['dane_wysylki']=false;
                 if(self::scope($devices[$id])===self::scope(['zakres'=>$sc])){$state='same';return [];}
                 $devices[$id]['zakres']=$sc;
-                return [['changed',$devices[$id],self::scope_summary($sc)]];
+                return [['changed',$devices[$id],self::scope_summary($sc,$kind)]];
             });
             if($state==='missing'){self::$notice='This phone no longer exists.';return;}
             if($state==='denied'){self::$notice='Only the person who added this phone or an administrator can change what it sees.';return;}
@@ -751,15 +757,18 @@ final class MGOMS_Center_Mobile {
             $s['moduly']=$all?null:array_values(array_intersect($known,$picked));
         }
         $s['dane_kupujacych']=!empty($f('dane'));
+        $s['dane_wysylki']=!empty($f('wysylka'));
         $s['pakowanie']=!empty($f('pakowanie'));
         $s['stanowisko']=!empty($f('stanowisko'));
         $s['zapis']=!empty($f('zapis'));
         return $s;
     }
     /** Opis zakresu do listy i dziennika; zgoda na dane kupujących na początku (w dzienniku musi być widać, kiedy ją włączono). */
-    private static function scope_summary($s){
+    private static function scope_summary($s,$kind='telefon'){
         $s=self::scope(['zakres'=>$s]);
         $parts=[self::x($s['dane_kupujacych']?'buyer data visible':'buyer data hidden')];
+        // 1.6.7: dla komputera zawsze stan „Dane do wysyłki” (w dzienniku widać, kto i kiedy je włączył albo wyłączył).
+        if($kind==='komputer')$parts[]=self::x($s['dane_wysylki']?'shipping data visible':'shipping data hidden');
         $off=[];
         if(!$s['kwoty'])$parts[]=self::x('no amounts');
         if($s['pakowanie'])$parts[]=self::x('packing allowed');
@@ -940,7 +949,7 @@ final class MGOMS_Center_Mobile {
                 $who=$user?$user->display_name:'—';
                 $p=self::problem($d);
                 $stored=self::scope($d);
-                echo '<tr><td><strong>'.esc_html((string)$d['nazwa']).'</strong><br>'.self::pills($stored,$kind,self::scope_summary($d['zakres']??[])); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- pills(): każdy tekst przez esc_html/esc_attr
+                echo '<tr><td><strong>'.esc_html((string)$d['nazwa']).'</strong><br>'.self::pills($stored,$kind,self::scope_summary($d['zakres']??[],$kind)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- pills(): każdy tekst przez esc_html/esc_attr
                 if($p==='nocap')echo '<br><span class="mgoms-phones-off">'.esc_html(sprintf(self::x('Disabled: %s no longer has shop manager rights.'),$who)).' '.esc_html(sprintf(self::x('It will work again when %s gets the rights back; to remove it for good, revoke access.'),$who)).'</span>';
                 elseif($p==='nouser')echo '<br><span class="mgoms-phones-off">'.esc_html(self::x('Disabled: the user who added it no longer exists.')).'</span>';
                 elseif($p==='noadmin')echo '<br><span class="mgoms-phones-off">'.esc_html(sprintf(self::x('Disabled: the dashboard is for administrators only and %s is not one.'),$who)).' '.esc_html(sprintf(self::x('It will work again when %s gets the rights back; to remove it for good, revoke access.'),$who)).'</span>';
@@ -995,6 +1004,7 @@ final class MGOMS_Center_Mobile {
             if(!$read)$read[]='Nothing';
         }
         if(!empty($s['dane_kupujacych']))$read[]='Buyer data';
+        if($kind==='komputer'&&!empty($s['dane_wysylki']))$read[]='Shipping data';
         $out='<span class="mgoms-pills" title="'.esc_attr($summary).'">';
         foreach($read as $l)$out.='<span class="mgoms-pill is-read">👁 '.esc_html(self::x($l)).'</span>';
         if($kind==='komputer'){
@@ -1024,12 +1034,14 @@ final class MGOMS_Center_Mobile {
         foreach($modules as $id=>$m)echo '<label class="mgoms-radio"><input type="checkbox" name="'.esc_attr($n('moduly')).'[]" value="'.esc_attr((string)$id).'" data-module="'.esc_attr((string)$id).'"'.checked($s['moduly']===null||in_array((string)$id,$s['moduly'],true),true,false).'> '.esc_html((string)$m['name']).'</label>';
         echo '</div></div></fieldset>';
         echo '<p class="mgoms-option"><label><input type="checkbox" name="'.esc_attr($n('dane')).'" value="1"'.checked($s['dane_kupujacych'],true,false).'> <strong>'.esc_html(self::kx('Show buyer data to this phone',$kind)).'</strong></label><span class="mgoms-muted">'.esc_html(self::x('Only the buyer\'s name and city, never e-mail, phone or address. Turn it on only for a phone of a person who handles orders (GDPR: minimum data). Notifications never contain buyer data.')).'</span></p></div></details>';
+        // 1.6.7: „Dane do wysyłki” tylko dla komputera; w „Dodaj komputer” zaznacza się samo przy pakowaniu (skrypt), póki osoba sama go nie zmieni.
+        if($kind==='komputer')echo '<p class="mgoms-option"><label><input type="checkbox" name="'.esc_attr($n('wysylka')).'" value="1" data-wysylka="'.($suffix===''?'auto':'1').'"'.checked(!empty($s['dane_wysylki']),true,false).'> <strong>'.esc_html(self::x('Shipping data for packing on this computer: delivery address, phone, buyer note and order notes')).'</strong></label><span class="mgoms-muted">'.esc_html(self::x('The packer sees where and to whom the parcel goes. Selected by itself when you allow packing on a new computer; you can clear it. Off for existing computers until you select it. Only for computers, never for phones (GDPR: only for people who send parcels).')).'</span></p>';
         if($kind!=='komputer'){echo '<p class="mgoms-apps-note">'.esc_html(self::x('The phone app only views the store: it changes nothing, so there are no write rights here.')).'</p>';return;}
         $on=(int)!empty($s['zapis'])+(int)!empty($s['pakowanie']);
         echo '<details class="mgoms-grp is-write" open><summary><span aria-hidden="true">✎</span> '.esc_html(self::x('Write: what may be changed from this computer')).' <span class="mgoms-grp-n">'.esc_html(sprintf(self::x('on: %d'),$on)).'</span></summary><div class="mgoms-grp-body">';
         $stanowisko='<details class="mgoms-grp is-plain"'.(!empty($s['stanowisko'])?' open':'').'><summary><span aria-hidden="true">🖥</span> '.esc_html(self::x('Workstation and login')).'</summary><div class="mgoms-grp-body"><p class="mgoms-option"><label><input type="checkbox" name="'.esc_attr($n('stanowisko')).'" value="1"'.checked(!empty($s['stanowisko']),true,false).'> <strong>'.esc_html(self::x('Pinned to the workstation mode')).'</strong></label><span class="mgoms-muted">'.esc_html(self::x('The app on this computer opens full screen for the warehouse; leaving it needs a login of an Administrator or a Manager. Off by default.')).'</span></p></div></details>';
         if($kind==='komputer')echo '<p class="mgoms-option"><label><input type="checkbox" name="'.esc_attr($n('zapis')).'" value="1"'.checked(!empty($s['zapis']),true,false).'> <strong>'.esc_html(self::x('Changes of store data from this computer')).'</strong></label><span class="mgoms-muted">'.esc_html(self::x('Off by default. A logged-in employee changes only what the profile allows (orders, products, prices, offers, content) through the tasks of MG modules: always after a preview, logged and, where the module allows, with undo.')).'</span></p>';
-        if($kind==='komputer')echo '<p class="mgoms-option"><label><input type="checkbox" name="'.esc_attr($n('pakowanie')).'" value="1"'.checked(!empty($s['pakowanie']),true,false).'> <strong>'.esc_html(self::x('Packing from this computer (start, stop and finish packing; the first change of store data from the app)')).'</strong></label><span class="mgoms-muted">'.esc_html(self::x('Off by default. Works only for a logged-in employee whose profile has the right "Packing" and only with MG Orders.')).'</span></p></div></details>'.$stanowisko; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $stanowisko: zbudowane wyżej z esc_html/esc_attr
+        if($kind==='komputer')echo '<p class="mgoms-option"><label><input type="checkbox" name="'.esc_attr($n('pakowanie')).'" value="1" data-pakowanie="1"'.checked(!empty($s['pakowanie']),true,false).'> <strong>'.esc_html(self::x('Packing from this computer (start, stop and finish packing; the first change of store data from the app)')).'</strong></label><span class="mgoms-muted">'.esc_html(self::x('Off by default. Works only for a logged-in employee whose profile has the right "Packing" and only with MG Orders.')).'</span></p></div></details>'.$stanowisko; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $stanowisko: zbudowane wyżej z esc_html/esc_attr
     }
     private static function qr_svg($text,$px){
         if(!class_exists('MGOMS_Center_Qr',false)&&is_file(self::$dir.'/mobile-qr.php'))require_once self::$dir.'/mobile-qr.php';
@@ -1086,6 +1098,8 @@ go.addEventListener("click",start);if(C.auto)setTimeout(start,400);})();');
     }
     private static function panel_script(){
         if(!wp_script_is('mgoms-center','enqueued'))return;
+        // 1.6.7: w formularzu „Dodaj komputer” zaznaczenie pakowania zaznacza też „Dane do wysyłki”, dopóki osoba sama nie zmieniła tego pola.
+        wp_add_inline_script('mgoms-center','document.addEventListener("change",function(e){var t=e.target;if(!t||!t.matches)return;if(t.matches("[data-wysylka]")){t.setAttribute("data-wysylka","1");return;}if(t.matches("[data-pakowanie]")&&t.checked&&t.form){var w=t.form.querySelector("[data-wysylka=\\"auto\\"]");if(w)w.checked=true;}});');
         wp_add_inline_script('mgoms-center','(function(){var b=document.querySelector(".mgoms-apps-tabs");if(!b)return;var t=b.querySelectorAll("a[data-pane]");if(!t.length)return;
 var M={"mgoms-phones":"mgoms-pane-phones","mgoms-computers":"mgoms-pane-computers","mgoms-accounts":"mgoms-pane-accounts","mgoms-profiles":"mgoms-pane-profiles","mgoms-accounts-settings":"mgoms-pane-log","mgoms-accounts-log":"mgoms-pane-log","mgoms-apps-log":"mgoms-pane-log","mgoms-wiz-done":"mgoms-pane-accounts"};
 function show(id){var hit=false;t.forEach(function(a){var on=a.getAttribute("data-pane")===id;if(on)hit=true;a.classList.toggle("is-on",on);a.setAttribute("aria-selected",on?"true":"false");});if(!hit)return false;t.forEach(function(a){var p=document.getElementById(a.getAttribute("data-pane"));if(p)p.hidden=a.getAttribute("data-pane")!==id;});return true;}
@@ -1255,7 +1269,7 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
      * którymi WooCommerce chroni je w panelu (standardowy kierownik sklepu i administrator mają wszystkie).
      */
     public static function effective($s,$user){
-        if(!user_can($user,'edit_shop_orders')){$s['zamowienia']=false;$s['kompletacja']=false;}
+        if(!user_can($user,'edit_shop_orders')){$s['zamowienia']=false;$s['kompletacja']=false;$s['dane_wysylki']=false;}
         if(!user_can($user,'edit_products'))$s['produkty']=false;
         if(!user_can($user,'view_woocommerce_reports'))$s['statystyki']=false;
         return $s;
@@ -1821,7 +1835,37 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
             if($cb)$sections=array_merge($sections,self::sections(self::raw_sections(self::call($cb,(int)$o->get_id())),$s));
         }
         $out['sekcje']=array_slice($sections,0,10);
+        // 1.6.7: adres dostawy, uwaga kupującego i notatki tylko z uprawnieniem komputera „Dane do wysyłki” (telefon nigdy); bez niego null.
+        $ship=!empty($s['dane_wysylki']);
+        $out['adres_dostawy']=$ship?self::shipping_address($o):null;
+        $out['uwaga_kupujacego']=$ship?self::no_email(self::txt($o->get_customer_note(),1000)):null;
+        $out['notatki']=$ship?self::order_notes($o):null;
         return ['api'=>self::API,'zamowienie'=>$out];
+    }
+    /** 1.6.7: adres dostawy (bez adresu dostawy: adres rozliczeniowy) z telefonem, bez e-maila; tylko przy „Dane do wysyłki”. */
+    public static function shipping_address($o){
+        if(!$o instanceof WC_Order)return null;
+        $t=$o->has_shipping_address()?'shipping':'billing';
+        $g=static fn($f)=>is_callable([$o,'get_'.$t.'_'.$f])?(string)call_user_func([$o,'get_'.$t.'_'.$f]):'';
+        $phone=(string)(is_callable([$o,'get_shipping_phone'])?$o->get_shipping_phone():'')?:(string)$o->get_billing_phone();
+        return ['nazwa'=>self::txt(trim($g('first_name').' '.$g('last_name')),120),'firma'=>self::txt($g('company'),120),'ulica'=>self::txt(trim($g('address_1').' '.$g('address_2')),200),
+            'kod'=>self::txt($g('postcode'),20),'miasto'=>self::txt($g('city'),80),'kraj'=>strtoupper(self::txt($g('country'),2)),'telefon'=>self::txt($phone,40)];
+    }
+    /** 1.6.7: adresy e-mail zakryte („…”): „Dane do wysyłki” obejmują adres, telefon, uwagi i notatki, ale nie e-mail. */
+    public static function no_email($t){
+        $m=preg_replace('/[^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,}/iu','…',(string)$t);
+        return is_string($m)?$m:'';
+    }
+    /** 1.6.7: notatki zamówienia (najnowsze 20): czas, tekst bez HTML, czy dla klienta, kto dodał (system albo osoba). */
+    private static function order_notes($o){
+        if(!function_exists('wc_get_order_notes'))return [];
+        $out=[];
+        foreach(array_slice((array)wc_get_order_notes(['order_id'=>(int)$o->get_id(),'limit'=>20,'orderby'=>'date_created','order'=>'DESC']),0,20) as $n){
+            if(!is_object($n))continue;
+            $d=$n->date_created??null;
+            $out[]=['czas'=>$d instanceof WC_DateTime?$d->format(DATE_ATOM):'','tekst'=>self::no_email(self::txt(wp_strip_all_tags((string)($n->content??'')),1000)),'dla_klienta'=>!empty($n->customer_note),'autor'=>self::txt((string)($n->added_by??''),60)];
+        }
+        return $out;
     }
     /**
      * Numery przesyłek zamówienia (1.6.5): z MG Zamówień (MGOMS_Orders_Shipments::get: InPost, Furgonetka, Apaczka, wpisane ręcznie)
@@ -1943,7 +1987,7 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
             // Numery nadawane przez wtyczki numeracji (pole _order_number).
             if($hpos)$ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT order_id FROM {$wpdb->prefix}wc_orders_meta WHERE meta_key='_order_number' AND meta_value LIKE %s ORDER BY order_id DESC LIMIT 20",$like)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela HPOS z prefiksu bazy; wartości przez prepare
             else $ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key='_order_number' AND meta_value LIKE %s ORDER BY post_id DESC LIMIT 20",$like)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery -- numery zamówień wtyczek numeracji, wartości przez prepare
-        }elseif($s['dane_kupujacych']){
+        }elseif($s['dane_kupujacych']||!empty($s['dane_wysylki'])){
             // Bez zgody na dane kupujących sklep po nazwisku nie szuka (umowa API, decyzja właściciela).
             // 1.6.5: też firma, adres dostawy (ulica, miasto), e-mail i telefon; wynik to dalej tylko imię i miasto (zgoda „dane kupujących”).
             $mid='%'.$wpdb->esc_like($q).'%';
@@ -1955,7 +1999,7 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
         }
         // 1.6.5: telefon kupującego (same cyfry, bez spacji i myślników), tylko przy zgodzie na dane kupujących.
         $digits=preg_replace('/\D+/','',$q);
-        if($s['dane_kupujacych']&&preg_match('/^\+?[\d\s()-]{7,20}\z/',$q)&&strlen((string)$digits)>=7){
+        if(($s['dane_kupujacych']||!empty($s['dane_wysylki']))&&preg_match('/^\+?[\d\s()-]{7,20}\z/',$q)&&strlen((string)$digits)>=7){
             $ph='%'.$wpdb->esc_like(substr((string)$digits,-9)).'%';
             if($hpos)$ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT order_id FROM {$wpdb->prefix}wc_order_addresses WHERE REPLACE(REPLACE(REPLACE(phone,' ',''),'-',''),'+','') LIKE %s ORDER BY order_id DESC LIMIT 20",$ph)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela HPOS z prefiksu bazy; wartości przez prepare
             else $ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ('_billing_phone','_shipping_phone') AND REPLACE(REPLACE(REPLACE(meta_value,' ',''),'-',''),'+','') LIKE %s ORDER BY post_id DESC LIMIT 20",$ph)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery -- telefon kupującego tylko przy zgodzie, wartości przez prepare

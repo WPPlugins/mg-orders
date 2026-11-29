@@ -490,6 +490,8 @@ final class MGOMS_Orders_Log {
 					'rule_off'       => __( 'Rule turned off: %s', 'mg-orders' ),
 					/* translators: %s: status or rule name */
 					'rule_deleted'   => __( 'Rule deleted: %s', 'mg-orders' ),
+					/* translators: %s: settings card */
+					'settings_saved' => __( 'Settings saved: %s', 'mg-orders' ),
 				);
 				$key = $d['what'] ?? '';
 				if ( 'backup_loaded' === $key ) {

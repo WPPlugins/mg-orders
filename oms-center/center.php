@@ -11,7 +11,7 @@ if(!defined('ABSPATH'))exit;
  * nie zależy od żadnego modułu i nie miesza domen tekstów wtyczki w katalogu WordPress.org.
  */
 final class MGOMS_Center {
-    const VERSION='1.6.6';
+    const VERSION='1.6.7';
     const SLUG='mgoms-center';
     const SHOP='https://mgoms.pl';
     /** Publiczna lista najnowszych wersji modułów (bez danych sklepu w zapytaniu). */

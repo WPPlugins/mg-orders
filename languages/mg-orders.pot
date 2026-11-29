@@ -36,13 +36,13 @@ msgid_plural "%d fields changed"
 msgstr[0] ""
 msgstr[1] ""
 
-msgid "%d item"
-msgid_plural "%d items"
+msgid "%d order"
+msgid_plural "%d orders"
 msgstr[0] ""
 msgstr[1] ""
 
-msgid "%d order"
-msgid_plural "%d orders"
+msgid "%d order from Empik: the Empik plugin will send the shipping confirmation to Empik (this cannot be taken back)."
+msgid_plural "%d orders from Empik: the Empik plugin will send the shipping confirmation to Empik (this cannot be taken back)."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -100,6 +100,11 @@ msgstr ""
 
 msgid "(text removed with the personal data)"
 msgstr ""
+
+msgid "+%d more product"
+msgid_plural "+%d more products"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "A USB or Bluetooth barcode scanner works like a keyboard: no app or setup is needed. Products without a code are confirmed by hand with the + button. For many pieces type the quantity, press Enter and scan the product."
 msgstr ""
@@ -179,9 +184,6 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-msgid "All %d in the list →"
-msgstr ""
-
 msgid "All chosen conditions must match. Leave a field empty (or “Any”) where it does not matter. In lists you can choose several values with Ctrl (Cmd on a Mac) + click: any of them matches."
 msgstr ""
 
@@ -195,6 +197,9 @@ msgid "All rules"
 msgstr ""
 
 msgid "Also delete the data when the plugin is deleted"
+msgstr ""
+
+msgid "An order in “Processing” waits too long after (days)"
 msgstr ""
 
 msgid "Any"
@@ -240,9 +245,6 @@ msgid "Backup saved."
 msgstr ""
 
 msgid "Billing address"
-msgstr ""
-
-msgid "Board"
 msgstr ""
 
 msgid "Bring back the statuses and rules from before the load?"
@@ -297,6 +299,9 @@ msgid "Carrier"
 msgstr ""
 
 msgid "Carrier; \"other\" needs the tracking link."
+msgstr ""
+
+msgid "Cash on delivery"
 msgstr ""
 
 msgid "Category “%s” no longer exists"
@@ -386,6 +391,9 @@ msgstr ""
 msgid "Choose…"
 msgstr ""
 
+msgid "Chosen first on the Packing tab; the status chosen there last time is remembered here too. The MG OMS apps use it as their default."
+msgstr ""
+
 msgid "City"
 msgstr ""
 
@@ -393,6 +401,9 @@ msgid "Clear"
 msgstr ""
 
 msgid "Click a question to see the answer."
+msgstr ""
+
+msgid "Click the order number for the quick view."
 msgstr ""
 
 msgid "Close"
@@ -437,6 +448,9 @@ msgstr ""
 msgid "Customer data"
 msgstr ""
 
+msgid "Customer note"
+msgstr ""
+
 msgid "Customers get the e-mail \"%1$s\" (%2$d orders). An e-mail cannot be taken back."
 msgstr ""
 
@@ -446,10 +460,10 @@ msgstr ""
 msgid "Dashboard numbers"
 msgstr ""
 
-msgid "Date"
+msgid "Date and time"
 msgstr ""
 
-msgid "Date and time"
+msgid "Dates"
 msgstr ""
 
 msgid "Deactivating the plugin never deletes anything."
@@ -530,10 +544,13 @@ msgstr ""
 msgid "Download backup"
 msgstr ""
 
-msgid "Drag an order to another column to change its status. Click the order number for the quick view."
+msgid "Drag an order (or the ticked ones) onto a status to change it."
 msgstr ""
 
-msgid "Drag the order card to another column on the board, or open the quick view and choose the new status. MG Orders uses the normal WooCommerce status change, so WooCommerce sends its usual e-mails. Before a change that sends an e-mail to the customer you see which e-mail will go out."
+msgid "Drag onto a status in the side panel"
+msgstr ""
+
+msgid "Drag the order in the list onto a status in the side panel, or open the quick view and choose the new status. MG Orders uses the normal WooCommerce status change, so WooCommerce sends its usual e-mails. Before a change that sends an e-mail to the customer you see which e-mail will go out."
 msgstr ""
 
 msgid "E-mail to the customer"
@@ -543,6 +560,9 @@ msgid "E-mail to the customer: %s"
 msgstr ""
 
 msgid "EAN"
+msgstr ""
+
+msgid "Each order with its number, sales channel and customer, the products with pictures, the total, the status with the shipping method, icons (paid, cash on delivery, customer note, parcel) and the dates: placed, in the present status since, and “ship by” when a sales channel gives it. The side panel shows the statuses with the number of orders; click one to see only its orders."
 msgstr ""
 
 msgid "Edit"
@@ -563,7 +583,13 @@ msgstr ""
 msgid "Email the order details to the customer"
 msgstr ""
 
+msgid "Empik order number"
+msgstr ""
+
 msgid "Enter the carrier and the number in the quick view. The customer sees the number with a tracking link in the “Completed order” e-mail and on the order page in their account. Enter it before you move the order to “Completed”."
+msgstr ""
+
+msgid "Enter the tracking number for Empik first (on the order screen, “Empik” box)."
 msgstr ""
 
 msgid "Error"
@@ -602,6 +628,9 @@ msgstr ""
 msgid "Find the orders of Jan Kowalski"
 msgstr ""
 
+msgid "Finish again to confirm."
+msgstr ""
+
 msgid "Finish or stop this order first."
 msgstr ""
 
@@ -624,6 +653,9 @@ msgid "Free, licensed under GPL-2.0-or-later, without locked features and withou
 msgstr ""
 
 msgid "From"
+msgstr ""
+
+msgid "From 10 to 100. Default: 25."
 msgstr ""
 
 msgid "From this day."
@@ -668,7 +700,7 @@ msgstr ""
 msgid "Group name"
 msgstr ""
 
-msgid "Group statuses, give them colours and choose the board columns. The order here is the order on the board and in the side panel."
+msgid "Group statuses and give them colours. The order here is the order in the side panel of the orders list."
 msgstr ""
 
 msgid "Group “%1$s” → “%2$s”"
@@ -728,7 +760,7 @@ msgstr ""
 msgid "If"
 msgstr ""
 
-msgid "In a protected folder of your shop (wp-content/uploads/mg-orders-kopie-…): once a day when something changed, and before every load. The last 14 are kept and can be downloaded in the Backup & transfer tab. Deleting the plugin keeps them, unless you tick “Also delete the data when the plugin is deleted”."
+msgid "In a protected folder of your shop (wp-content/uploads/mg-orders-kopie-…): once a day when something changed, and before every load. The last 14 are kept and can be downloaded in Settings → Backup & transfer. Deleting the plugin keeps them, unless you tick “Also delete the data when the plugin is deleted”."
 msgstr ""
 
 msgid "In progress"
@@ -737,13 +769,13 @@ msgstr ""
 msgid "In the background, usually within a minute after the event, so the checkout is not slowed down. Every run leaves a note in the order and an entry in the Log."
 msgstr ""
 
-msgid "In the file: your own statuses and groups, the colours, groups and board columns of all statuses, and the automation rules. Not in the file: orders, customers, notes, tracking numbers and the Log. They belong to the shop, and a normal backup of the whole site has them too."
+msgid "In the file: your own statuses and groups, the colours and groups of all statuses, and the automation rules. Not in the file: orders, customers, notes, tracking numbers and the Log. They belong to the shop, and a normal backup of the whole site has them too."
 msgstr ""
 
-msgid "In the file: your own statuses and groups, the colours, groups and board columns of all statuses, and the automation rules. Not in the file: orders, customers, notes, tracking numbers and the Log; they belong to the shop and are in a normal site backup."
+msgid "In the file: your own statuses and groups, the colours and groups of all statuses, and the automation rules. Not in the file: orders, customers, notes, tracking numbers and the Log; they belong to the shop and are in a normal site backup."
 msgstr ""
 
-msgid "In the old shop: Backup & transfer → Download backup. In the new shop: Load a backup, check the preview and click Load. Loaded rules come in turned off; turn them on after a check. Statuses and shipping or payment methods are matched by name and ID, product categories by their slug; a rule whose status, method or category is missing in the new shop stays off, and the preview says why. The last load can be undone with one button."
+msgid "In the old shop: Settings → Backup & transfer → Download backup. In the new shop: Load a backup, check the preview and click Load. Loaded rules come in turned off; turn them on after a check. Statuses and shipping or payment methods are matched by name and ID, product categories by their slug; a rule whose status, method or category is missing in the new shop stays off, and the preview says why. The last load can be undone with one button."
 msgstr ""
 
 msgid "Install and set up the InPost plugin"
@@ -762,9 +794,6 @@ msgid "Is MG Orders really free?"
 msgstr ""
 
 msgid "It shows where the order came from: the shop checkout, the admin panel, the REST API or another plugin (for example “Allegro” for orders from MG Allegro). You can filter orders by source."
-msgstr ""
-
-msgid "Items"
 msgstr ""
 
 msgid "Keep the present statuses"
@@ -794,9 +823,6 @@ msgid "Last load"
 msgstr ""
 
 msgid "Last name"
-msgstr ""
-
-msgid "List"
 msgstr ""
 
 msgid "Load"
@@ -952,9 +978,6 @@ msgstr ""
 msgid "No orders match the filters."
 msgstr ""
 
-msgid "No orders."
-msgstr ""
-
 msgid "No rules yet. Example: when an order is paid and the shipping method is “Courier”, change the status to “Packed”."
 msgstr ""
 
@@ -964,10 +987,13 @@ msgstr ""
 msgid "No shop account with this email address."
 msgstr ""
 
+msgid "No tracking number for Empik yet (enter it on the order screen, “Empik” box)."
+msgstr ""
+
 msgid "No tracking number yet"
 msgstr ""
 
-msgid "No, unless you want it to. Deactivating the plugin never deletes anything; while it is off, orders in your own statuses are not shown in the WooCommerce order lists and come back when you turn it on. Deleting the plugin (Plugins → Delete) keeps your own statuses and groups, the rules, the Log and the automatic backups, so after installing it again MG Orders works as before. Orders in your own statuses are always moved then, with an order note naming the old status: to “Processing” when the order was paid (WooCommerce saved its payment date), otherwise to “On hold”, because without the plugin WooCommerce does not know these statuses and would hide such orders. No e-mail goes to the customer for this change; if the stock of such an order was not reduced yet, WooCommerce reduces it now, as for every order in these statuses. If deleting the plugin should also delete its data, tick “Also delete the data when the plugin is deleted” at the bottom of the Backup & transfer tab (an administrator can do it). Orders, their notes and tracking numbers always stay."
+msgid "No, unless you want it to. Deactivating the plugin never deletes anything; while it is off, orders in your own statuses are not shown in the WooCommerce order lists and come back when you turn it on. Deleting the plugin (Plugins → Delete) keeps your own statuses and groups, the rules, the Log and the automatic backups, so after installing it again MG Orders works as before. Orders in your own statuses are always moved then, with an order note naming the old status: to “Processing” when the order was paid (WooCommerce saved its payment date), otherwise to “On hold”, because without the plugin WooCommerce does not know these statuses and would hide such orders. No e-mail goes to the customer for this change; if the stock of such an order was not reduced yet, WooCommerce reduces it now, as for every order in these statuses. If deleting the plugin should also delete its data, tick “Also delete the data when the plugin is deleted” in Settings → Backup & transfer (an administrator can do it). Orders, their notes and tracking numbers always stay."
 msgstr ""
 
 msgid "No. It works on normal WooCommerce orders, with the new order storage (HPOS) and with the older one. When you turn the plugin off, everything stays in WooCommerce; only the tracking number is kept as an extra field of the order."
@@ -1018,9 +1044,6 @@ msgstr ""
 msgid "OK: %s"
 msgstr ""
 
-msgid "On the board"
-msgstr ""
-
 msgid "Once a day (when something changed) and before every load; the last %d are kept in a protected folder of the shop."
 msgstr ""
 
@@ -1034,6 +1057,9 @@ msgid "Only a shop manager can stop the packing of somebody else."
 msgstr ""
 
 msgid "Only a shop manager can take over an order somebody else is packing."
+msgstr ""
+
+msgid "Only a shop manager or an administrator can change these settings."
 msgstr ""
 
 msgid "Only an administrator can change what happens when the plugin is deleted."
@@ -1061,6 +1087,9 @@ msgid "Operations log"
 msgstr ""
 
 msgid "Order"
+msgstr ""
+
+msgid "Order #%1$s: %2$s → %3$s. Continue?"
 msgstr ""
 
 msgid "Order #%1$s: %2$s → %3$s. WooCommerce will send: %4$s. An e-mail cannot be taken back. Continue?"
@@ -1096,7 +1125,7 @@ msgstr ""
 msgid "Order details manually sent to customer."
 msgstr ""
 
-msgid "Order fulfillment desk for WooCommerce: orders board by status, quick view, printable pick list, tracking numbers and order source badges."
+msgid "Order fulfillment desk for WooCommerce: orders list with a status panel, quick view, printable pick list, tracking numbers and order source badges."
 msgstr ""
 
 msgid "Order fulfillment desk: what to pack today, what to ship and what is waiting too long."
@@ -1170,19 +1199,19 @@ msgstr ""
 msgid "Orders are up to date."
 msgstr ""
 
-msgid "Orders board"
-msgstr ""
-
 msgid "Orders by number, customer, e-mail, status, product (name, SKU, EAN), shipping and payment method, country, source, tracking number and dates."
-msgstr ""
-
-msgid "Orders in columns by status."
 msgstr ""
 
 msgid "Orders list"
 msgstr ""
 
-msgid "Orders wait in columns by status. You print one pick list for many orders, pack, enter the tracking number and move the order on – WooCommerce sends its usual e-mails. MG Orders is part of MG OMS, a family of WooCommerce plugins; each one works on its own."
+msgid "Orders on one page of the list"
+msgstr ""
+
+msgid "Orders wait in one list with their products, status and dates. You print one pick list for many orders, pack, enter the tracking number and move the order on – WooCommerce sends its usual e-mails. MG Orders is part of MG OMS, a family of WooCommerce plugins; each one works on its own."
+msgstr ""
+
+msgid "Orders with products, status and dates."
 msgstr ""
 
 msgid "Orders, their notes and tracking numbers always stay. Orders in your own statuses are always moved with a note naming the old status: to “Processing” when the order was paid (WooCommerce saved its payment date), otherwise to “On hold”, because without the plugin WooCommerce does not know these statuses and would hide such orders from its lists."
@@ -1266,9 +1295,6 @@ msgstr ""
 msgid "Payment: %s"
 msgstr ""
 
-msgid "Pending payment, On hold, Processing and Completed. Each column shows the newest 30 orders; the link under the column opens all of them in the list. Developers can add statuses of other plugins with the “mgoms_orders_board_statuses” filter."
-msgstr ""
-
 msgid "Phone"
 msgstr ""
 
@@ -1276,6 +1302,12 @@ msgid "Pick list"
 msgstr ""
 
 msgid "Picked"
+msgstr ""
+
+msgid "Pickup point"
+msgstr ""
+
+msgid "Picture"
 msgstr ""
 
 msgid "Placed on or after this day."
@@ -1314,13 +1346,7 @@ msgstr ""
 msgid "Print packing slips"
 msgstr ""
 
-msgid "Print packing slips for ticked orders"
-msgstr ""
-
 msgid "Print pick list"
-msgstr ""
-
-msgid "Print pick list for ticked orders"
 msgstr ""
 
 msgid "Product"
@@ -1494,6 +1520,9 @@ msgstr ""
 msgid "Save rule"
 msgstr ""
 
+msgid "Save settings"
+msgstr ""
+
 msgid "Save these filters as a view"
 msgstr ""
 
@@ -1552,6 +1581,12 @@ msgid "Sending could not be confirmed. Your text is kept – you can send the sa
 msgstr ""
 
 msgid "Settings"
+msgstr ""
+
+msgid "Settings saved."
+msgstr ""
+
+msgid "Settings saved: %s"
 msgstr ""
 
 msgid "Ship in %s"
@@ -1629,6 +1664,12 @@ msgstr ""
 msgid "Status added: %s"
 msgstr ""
 
+msgid "Status after packing"
+msgstr ""
+
+msgid "Status and shipping"
+msgstr ""
+
 msgid "Status before deleting"
 msgstr ""
 
@@ -1670,6 +1711,9 @@ msgstr ""
 msgid "Statuses"
 msgstr ""
 
+msgid "Statuses and groups"
+msgstr ""
+
 msgid "Statuses from before deleting the plugin"
 msgstr ""
 
@@ -1677,6 +1721,9 @@ msgid "Stop"
 msgstr ""
 
 msgid "Stop packing"
+msgstr ""
+
+msgid "Such orders are marked in the list, on the dashboard tile and in the packing queue. Default: 2."
 msgstr ""
 
 msgid "System"
@@ -1689,6 +1736,9 @@ msgid "Take over"
 msgstr ""
 
 msgid "Thank you for your order!"
+msgstr ""
+
+msgid "The Empik plugin will send the shipping confirmation to Empik (this cannot be taken back)."
 msgstr ""
 
 msgid "The Log is kept in your shop’s database for 90 days and is not sent anywhere. The WordPress privacy tools include it: “Export Personal Data” adds a customer’s Log entries, and “Erase Personal Data” (also WooCommerce removing the personal data of an order) removes the texts of notes from them. Settings → Privacy has a suggested text for your privacy policy."
@@ -1757,7 +1807,7 @@ msgstr ""
 msgid "The order has no products."
 msgstr ""
 
-msgid "The order has the status “Processing” for more than 2 days. Developers can change the number of days with the “mgoms_orders_overdue_days” filter."
+msgid "The order has the status “Processing” for more days than set in Settings → Orders list (2 by default)."
 msgstr ""
 
 msgid "The order is packed, but the status was not changed: %s"
@@ -1794,6 +1844,9 @@ msgid "The rule would set the same status that starts it. Choose another status.
 msgstr ""
 
 msgid "The settings from before the load are back."
+msgstr ""
+
+msgid "The station name, “open the next order” and “packed items to the bottom” are settings of each computer, on the Packing tab."
 msgstr ""
 
 msgid "The status was changed again in the meantime (now: %s)."
@@ -1877,19 +1930,16 @@ msgstr ""
 msgid "Tick all"
 msgstr ""
 
-msgid "Tick all orders in this column"
-msgstr ""
-
 msgid "Tick at least one order first."
 msgstr ""
 
 msgid "Tick order #%s"
 msgstr ""
 
-msgid "Tick orders on the board (or a whole column) or in the list and click “Print pick list”. You get one page with the products of all chosen orders summed up, with SKU, EAN and order numbers."
+msgid "Tick orders in the list and click “Print packing slips”, or use “Print packing slip” in the quick view. Each order gets its own page: shipping address, shipping method, products with quantities and the customer note, without prices."
 msgstr ""
 
-msgid "Tick orders on the board or in the list and click “Print packing slips”, or use “Print packing slip” in the quick view. Each order gets its own page: shipping address, shipping method, products with quantities and the customer note, without prices."
+msgid "Tick orders in the list and click “Print pick list”. You get one page with the products of all chosen orders summed up, with SKU, EAN and order numbers."
 msgstr ""
 
 msgid "To"
@@ -1929,6 +1979,9 @@ msgid "Tracking number"
 msgstr ""
 
 msgid "Tracking number added"
+msgstr ""
+
+msgid "Tracking number for Empik"
 msgstr ""
 
 msgid "Tracking number."
@@ -2020,6 +2073,9 @@ msgstr ""
 msgid "What do I need from the warehouse for today's orders?"
 msgstr ""
 
+msgid "What does the orders list show?"
+msgstr ""
+
 msgid "What does “Waiting too long” mean?"
 msgstr ""
 
@@ -2065,9 +2121,6 @@ msgid "Where are the automatic backups kept?"
 msgstr ""
 
 msgid "Where does order 1024 go and how was it paid?"
-msgstr ""
-
-msgid "Which columns are on the board?"
 msgstr ""
 
 msgid "Which orders still have no tracking number?"
@@ -2120,7 +2173,7 @@ msgstr ""
 msgid "Yes, with a warehouse plugin such as MG Magazyn: the location is shown in the quick view and in its own column of the pick list, which is then sorted by location (a walk through the warehouse). Without such a plugin nothing changes."
 msgstr ""
 
-msgid "Yes. An order somebody is packing shows “being packed by …” on the board, in the list and on the Packing tab, and “Next order” gives the next free one. The marker ends 30 minutes after the last scan or with “Stop”; a shop manager can take it over. The order status does not change, and the Log keeps who packed, how long it took and at which station."
+msgid "Yes. An order somebody is packing shows “being packed by …” in the list and on the Packing tab, and “Next order” gives the next free one. The marker ends 30 minutes after the last scan or with “Stop”; a shop manager can take it over. The order status does not change, and the Log keeps who packed, how long it took and at which station."
 msgstr ""
 
 msgid "Yes. Everybody who can manage WooCommerce orders (administrators and shop managers) can use MG Orders. The order notes show who changed what."
@@ -2129,13 +2182,13 @@ msgstr ""
 msgid "Yes. It is a full plugin from the WordPress.org directory, without locked features and without a subscription. It also brings the MG OMS Center dashboard, where you can see the paid MG modules if you ever need them."
 msgstr ""
 
-msgid "Yes. Parcels sent with the Furgonetka.pl, InPost PL or Apaczka plugin show up in MG Orders on their own: the carrier, the tracking number with its link and the parcel state, on the board, in the list and in the quick view. When such a plugin is active and the order has no parcel yet, the quick view has a “Ship in …” button that opens the plugin. Labels and sending stay in that plugin; MG Orders only reads what it saved in the order."
+msgid "Yes. Parcels sent with the Furgonetka.pl, InPost PL or Apaczka plugin show up in MG Orders on their own: the carrier, the tracking number with its link and the parcel state, in the list and in the quick view. When such a plugin is active and the order has no parcel yet, the quick view has a “Ship in …” button that opens the plugin. Labels and sending stay in that plugin; MG Orders only reads what it saved in the order."
 msgstr ""
 
 msgid "Yes. Print the command cards on the Packing tab (Next order, Finish packing, Stop packing, Ship) and scan them like products. The packing slip has the order number as a barcode, and the tracking number from a label opens the order too. For many pieces type the quantity, press Enter and scan the product once."
 msgstr ""
 
-msgid "Yes. Set the filters on the Board or in the List, type a name and click “Save these filters as a view”. Your views are shown under the filters: one click opens a view. Every user has their own views; they change nothing in the shop."
+msgid "Yes. Set the filters in the orders list, type a name and click “Save these filters as a view”. Your views are shown under the filters: one click opens a view. Every user has their own views; they change nothing in the shop."
 msgstr ""
 
 msgid "Yes. The event “Order waits in the status… for days” runs once when an order stays in the chosen status for so many days (checked every hour, only for orders that got the status after the rule was turned on). The event “Parcel delivered” runs when Furgonetka, InPost or Apaczka marks the parcel as delivered. Conditions can also have several values (e.g. two countries), a carrier and product SKU or EAN codes."
@@ -2150,13 +2203,13 @@ msgstr ""
 msgid "Yes: remove the tracking number."
 msgstr ""
 
-msgid "Yes: right after a move on the board click “Undo”, or change the status back. Every change leaves a note in the order (who changed what), so it is visible in the order history. An e-mail that was already sent to the customer cannot be taken back."
+msgid "Yes: right after the change click “Undo” next to the list tools, or change the status back. Every change leaves a note in the order (who changed what), so it is visible in the order history. An e-mail that was already sent to the customer cannot be taken back."
 msgstr ""
 
 msgid "Yes: the “Tracking number added” event starts once for every new number, from any plugin or typed in MG Orders. Example: change the status to “Shipped” and send the customer a note with {tracking_link}."
 msgstr ""
 
-msgid "Yes: tick orders in the List, choose the new status and click “Preview the change”. You see every order with its present and new status and the e-mails WooCommerce will send; nothing changes until you confirm. Afterwards “Undo…” above the list brings the orders back to their previous status (for one day, after the same preview). An order changed again in the meantime is left as it is."
+msgid "Yes: tick orders in the list, choose the new status and click “Preview the change” (or drag the ticked orders onto a status in the side panel). You see every order with its present and new status and the e-mails WooCommerce will send; nothing changes until you confirm. Afterwards “Undo…” above the list brings the orders back to their previous status (for one day, after the same preview). An order changed again in the meantime is left as it is."
 msgstr ""
 
 msgid "You are not allowed to back up or load the MG Orders settings."
@@ -2261,6 +2314,9 @@ msgstr ""
 msgid "every order"
 msgstr ""
 
+msgid "for Empik orders the Empik plugin sends the shipping confirmation to Empik (cannot be taken back)"
+msgstr ""
+
 msgid "from"
 msgstr ""
 
@@ -2270,6 +2326,9 @@ msgstr ""
 msgid "in MG Orders"
 msgstr ""
 
+msgid "in status since %s"
+msgstr ""
+
 msgid "installed"
 msgstr ""
 
@@ -2277,6 +2336,9 @@ msgid "internal note"
 msgstr ""
 
 msgid "items in the parcel"
+msgstr ""
+
+msgid "j.m H:i"
 msgstr ""
 
 msgid "made by hand"
@@ -2339,6 +2401,9 @@ msgstr ""
 msgid "returned to the sender"
 msgstr ""
 
+msgid "ship by %s"
+msgstr ""
+
 msgid "status → %s"
 msgstr ""
 
@@ -2352,9 +2417,6 @@ msgid "through the payment gateway"
 msgstr ""
 
 msgid "to the customer"
-msgstr ""
-
-msgid "tracking"
 msgstr ""
 
 msgid "tracking link"

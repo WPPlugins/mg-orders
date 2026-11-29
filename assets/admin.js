@@ -1,4 +1,4 @@
-/* MG Orders – admin page: board (drag and drop), quick view, pick list, list bulk actions, FAQ search. */
+/* MG Orders – admin page: orders list (drag onto a status), quick view, pick list, list bulk actions, FAQ search. */
 (function () {
 	'use strict';
 
@@ -54,55 +54,50 @@
 		}
 	}
 
-	/* ---------------------------------------------------------------- status change (board and quick view) */
+	/* ---------------------------------------------------------------- status change (list and quick view) */
 
-	var board = document.querySelector('[data-mgoms-orders-board]');
+	var list = document.querySelector('[data-mgoms-orders-list]');
+	var panel = document.querySelector('.mgoms-orders-panel');
 
-	function updateCounts() {
-		if (!board) { return; }
-		board.querySelectorAll('[data-mgoms-orders-column]').forEach(function (col) {
-			var count = col.querySelector('[data-mgoms-orders-count]');
-			var before = parseInt(count.getAttribute('data-base') || count.textContent, 10) || 0;
-			if (!count.hasAttribute('data-base')) { count.setAttribute('data-base', before); count.setAttribute('data-cards', col.querySelectorAll('[data-mgoms-orders-card]').length); }
-			var diff = col.querySelectorAll('[data-mgoms-orders-card]').length - parseInt(count.getAttribute('data-cards'), 10);
-			count.textContent = Math.max(0, parseInt(count.getAttribute('data-base'), 10) + diff);
-		});
-	}
-	if (board) { updateCounts(); }
-
-	/** Preview first; when WooCommerce would e-mail the customer, ask. Resolves with the change or null. */
+	/** Preview first; when WooCommerce would e-mail the customer (or another plugin acts), ask. Resolves with the change or null. */
 	function changeStatus(id, status, skipConfirm) {
 		return post('status', { id: id, status: status, dry_run: 1 }).then(function (r) {
 			var c = r.changes[0];
-			if (!skipConfirm && c.emails && c.emails.length && !window.confirm(fmt(T.confirmEmails, c.number, c.from_label, c.to_label, c.emails.join(', ')))) {
+			var warn = (c.warnings || []).join(' ');
+			if (!skipConfirm && ((c.emails && c.emails.length) || warn) && !window.confirm((c.emails && c.emails.length ? fmt(T.confirmEmails, c.number, c.from_label, c.to_label, c.emails.join(', ')) : fmt(T.confirmChange, c.number, c.from_label, c.to_label)) + (warn ? '\n\n' + warn : ''))) {
 				return null;
 			}
 			return post('status', { id: id, status: status }).then(function (done) {
-				changed = true;
 				return done.changes[0];
 			});
 		});
 	}
 
-	function moveCard(id, status) {
-		if (!board) { return; }
-		var card = board.querySelector('[data-mgoms-orders-card="' + id + '"]');
-		var col = board.querySelector('[data-mgoms-orders-column="' + status + '"] [data-mgoms-orders-cards]');
-		if (card && col) {
-			col.insertBefore(card, col.firstChild);
-			card.classList.toggle('is-overdue', false);
-		} else if (card) {
-			card.parentNode.removeChild(card); // Status without a column on the board.
+	/** The row and the counters of the side panel show the new status at once (no reload). */
+	function showStatus(id, c) {
+		var row = list && list.querySelector('[data-mgoms-orders-row="' + id + '"]');
+		if (row) {
+			var pill = row.querySelector('[data-mgoms-orders-row-status]');
+			if (pill) {
+				pill.textContent = c.to_label;
+				pill.style.setProperty('--mgoms-orders-status', (D.statusColors || {})[c.to] || '#64748b');
+			}
+			row.setAttribute('data-status', c.to);
+			row.classList.remove('is-overdue');
+			row.querySelectorAll('.mgoms-orders-row-dates .mgoms-orders-tag.is-warn').forEach(function (t) { t.remove(); }); // "Waiting too long" is about "Processing".
 		}
-		var empty = board.querySelectorAll('.mgoms-orders-column-empty');
-		empty.forEach(function (p) { p.hidden = !!p.parentNode.querySelector('[data-mgoms-orders-card]'); });
-		updateCounts();
+		if (panel) {
+			[[c.from, -1], [c.to, 1]].forEach(function (p) {
+				var n = panel.querySelector('[data-mgoms-orders-drop="' + p[0] + '"] [data-mgoms-orders-panel-count]');
+				if (n) { n.textContent = Math.max(0, (parseInt(n.textContent, 10) || 0) + p[1]); }
+			});
+		}
 	}
 
 	function applyStatus(id, status, skipConfirm) {
 		return changeStatus(id, status, skipConfirm).then(function (c) {
 			if (!c) { return null; }
-			moveCard(id, c.to);
+			showStatus(id, c);
 			toast(fmt(T.moved, c.number, c.to_label), function () {
 				applyStatus(id, c.from).then(function () { if (drawerId === id) { openView(id); } }).catch(function (e) { window.alert(e.message); });
 			});
@@ -110,45 +105,63 @@
 		});
 	}
 
-	if (board) {
+	/* Drag an order (or the ticked ones) onto a status in the side panel. One order: the change with its preview right here;
+	   several ticked orders: the bulk change with its preview page (and "Undo…"), like the button above the list. */
+	if (list && panel) {
 		var dragged = null;
-		board.addEventListener('dragstart', function (e) {
-			var card = e.target.closest && e.target.closest('[data-mgoms-orders-card]');
-			if (!card) { return; }
-			dragged = card;
-			card.classList.add('is-dragging');
+		list.addEventListener('dragstart', function (e) {
+			var grip = e.target.closest && e.target.closest('.mgoms-orders-grip');
+			var row = grip && grip.closest('[data-mgoms-orders-row]');
+			if (!row) { return; }
+			dragged = row;
+			row.classList.add('is-dragging');
+			panel.classList.add('is-drop-ready');
 			e.dataTransfer.effectAllowed = 'move';
-			e.dataTransfer.setData('text/plain', card.getAttribute('data-mgoms-orders-card'));
+			e.dataTransfer.setData('text/plain', row.getAttribute('data-mgoms-orders-row'));
 		});
-		board.addEventListener('dragend', function () {
-			if (dragged) { dragged.classList.remove('is-dragging'); }
-			board.querySelectorAll('.is-over').forEach(function (c) { c.classList.remove('is-over'); });
+		list.addEventListener('dragend', function () {
+			list.querySelectorAll('.is-dragging').forEach(function (r) { r.classList.remove('is-dragging'); }); // Also after a drop (dragged is cleared there).
+			panel.classList.remove('is-drop-ready');
+			panel.querySelectorAll('.is-over').forEach(function (t) { t.classList.remove('is-over'); });
 		});
-		board.addEventListener('dragover', function (e) {
-			var col = e.target.closest && e.target.closest('[data-mgoms-orders-column]');
-			if (!col || !dragged) { return; }
+		panel.addEventListener('dragover', function (e) {
+			var target = e.target.closest && e.target.closest('[data-mgoms-orders-drop]');
+			if (!target || !dragged) { return; }
 			e.preventDefault();
-			board.querySelectorAll('.is-over').forEach(function (c) { if (c !== col) { c.classList.remove('is-over'); } });
-			col.classList.add('is-over');
+			panel.querySelectorAll('.is-over').forEach(function (t) { if (t !== target) { t.classList.remove('is-over'); } });
+			target.classList.add('is-over');
 		});
-		board.addEventListener('drop', function (e) {
-			var col = e.target.closest && e.target.closest('[data-mgoms-orders-column]');
-			if (!col || !dragged) { return; }
+		panel.addEventListener('dragleave', function (e) {
+			var target = e.target.closest && e.target.closest('[data-mgoms-orders-drop]');
+			if (target && !target.contains(e.relatedTarget)) { target.classList.remove('is-over'); }
+		});
+		panel.addEventListener('drop', function (e) {
+			var target = e.target.closest && e.target.closest('[data-mgoms-orders-drop]');
+			if (!target || !dragged) { return; }
 			e.preventDefault();
-			col.classList.remove('is-over');
-			var card = dragged;
+			target.classList.remove('is-over');
+			panel.classList.remove('is-drop-ready');
+			var row = dragged;
 			dragged = null;
-			var to = col.getAttribute('data-mgoms-orders-column');
-			if (card.closest('[data-mgoms-orders-column]') === col) { return; }
-			card.classList.add('is-busy');
-			applyStatus(card.getAttribute('data-mgoms-orders-card'), to)
-				.catch(function (err) { window.alert(err.message); })
-				.then(function () { card.classList.remove('is-busy'); });
-		});
-		board.addEventListener('change', function (e) {
-			if (e.target.matches('[data-mgoms-orders-column-all]')) {
-				e.target.closest('[data-mgoms-orders-column]').querySelectorAll('[data-mgoms-orders-pick]').forEach(function (c) { c.checked = e.target.checked; });
+			row.classList.remove('is-dragging');
+			var to = target.getAttribute('data-mgoms-orders-drop');
+			var box = row.querySelector('input[name="ids[]"]');
+			var ticked = list.querySelectorAll('input[name="ids[]"]:checked');
+			if (box && box.checked && ticked.length > 1) {
+				var form = list.closest('form');
+				var sel = form.querySelector('[data-mgoms-orders-bulk-select]');
+				var btn = form.querySelector('[data-mgoms-orders-bulk-status]');
+				if (sel && btn) {
+					sel.value = to;
+					btn.click(); // Preview page of the bulk change: nothing changes before "Confirm".
+				}
+				return;
 			}
+			if (row.getAttribute('data-status') === to) { return; }
+			row.classList.add('is-busy');
+			applyStatus(row.getAttribute('data-mgoms-orders-row'), to)
+				.catch(function (err) { window.alert(err.message); })
+				.then(function () { row.classList.remove('is-busy'); });
 		});
 	}
 
@@ -162,18 +175,6 @@
 		if (!ids.length) { window.alert(T.chooseOrders); return; }
 		window.open(D.slipUrl + '&ids=' + ids.join(','), '_blank', 'noopener');
 	}
-	var slipButton = document.querySelector('[data-mgoms-orders-slip-selected]');
-	if (slipButton) {
-		slipButton.addEventListener('click', function () {
-			openSlips(Array.prototype.map.call(document.querySelectorAll('[data-mgoms-orders-pick]:checked'), function (c) { return c.value; }));
-		});
-	}
-	var pickButton = document.querySelector('[data-mgoms-orders-pick-selected]');
-	if (pickButton) {
-		pickButton.addEventListener('click', function () {
-			openPickList(Array.prototype.map.call(document.querySelectorAll('[data-mgoms-orders-pick]:checked'), function (c) { return c.value; }));
-		});
-	}
 
 	/* ---------------------------------------------------------------- quick view */
 
@@ -184,7 +185,7 @@
 		if (!drawer) { return; }
 		drawer.hidden = true;
 		drawerId = null;
-		if (changed && !board) { window.location.reload(); } // The list shows the new status after a reload.
+		if (changed && list) { window.location.reload(); } // Changes made in the quick view: the list shows them after a reload.
 	}
 
 	function section(title, children) {
@@ -342,7 +343,9 @@
 		drawer.appendChild(head);
 		drawer.appendChild(el('p', { class: 'mgoms-orders-drawer-sub' }, [
 			o.date + ' · ',
-			el('span', { class: 'mgoms-orders-source mgoms-orders-source-' + (o.source || 'unknown'), text: o.source_label }),
+			o.channel ? el('span', { class: 'mgoms-orders-channel' + (o.channel.solid ? ' is-solid' : ''), style: '--mgoms-orders-channel: ' + o.channel.color, text: o.channel.name }) : null,
+			o.channel ? ' ' : '',
+			!o.channel || String(o.channel.name).toLowerCase() !== String(o.source_label).toLowerCase() ? el('span', { class: 'mgoms-orders-source mgoms-orders-source-' + (o.source || 'unknown'), text: o.source_label }) : null,
 			o.overdue ? ' ' : '',
 			o.overdue ? el('span', { class: 'mgoms-orders-tag is-warn', text: T.overdue }) : null,
 			' ',
@@ -369,15 +372,17 @@
 		/* products */
 		var rows = o.items.map(function (it) {
 			var codes = [it.location ? T.location + ': ' + it.location : '', it.sku ? 'SKU ' + it.sku : '', it.ean ? 'EAN ' + it.ean : ''].filter(Boolean).join(' · ');
+			var pic = el('span', { class: 'mgoms-orders-thumb' }, [it.image ? el('img', { src: it.image, alt: '', width: '44', height: '44', loading: 'lazy' }) : el('span', { class: 'dashicons dashicons-format-image', 'aria-hidden': 'true' })]);
 			return el('tr', {}, [
 				el('td', { class: 'mgoms-orders-num', text: String(it.qty) }),
+				el('td', { class: 'mgoms-orders-items-pic' }, [pic]),
 				el('td', {}, [it.name, codes ? el('small', { text: codes }) : null]),
 				el('td', { class: 'mgoms-orders-num', text: it.total })
 			]);
 		});
-		rows.push(el('tr', { class: 'mgoms-orders-total' }, [el('td'), el('td', { text: T.total }), el('td', { class: 'mgoms-orders-num', text: o.total })]));
+		rows.push(el('tr', { class: 'mgoms-orders-total' }, [el('td'), el('td'), el('td', { text: T.total }), el('td', { class: 'mgoms-orders-num', text: o.total })]));
 		drawer.appendChild(section(T.products, [el('table', { class: 'mgoms-orders-items' }, [
-			el('thead', {}, [el('tr', {}, [el('th', { class: 'mgoms-orders-num', text: T.qty }), el('th', { text: T.products }), el('th', { class: 'mgoms-orders-num', text: T.total })])]),
+			el('thead', {}, [el('tr', {}, [el('th', { class: 'mgoms-orders-num', text: T.qty }), el('th', { class: 'mgoms-orders-items-pic', 'aria-label': T.picture }), el('th', { text: T.products }), el('th', { class: 'mgoms-orders-num', text: T.total })])]),
 			el('tbody', {}, rows)
 		])]));
 
@@ -422,6 +427,17 @@
 		}
 		if (o.refunded) { payParts.push(el('p', { class: 'mgoms-orders-tag is-warn', text: T.refunded + ': ' + o.refunded })); }
 		drawer.appendChild(section(T.payment + ' · ' + T.delivery, payParts));
+
+		/* Empik (read only, from the Empik plugin) */
+		if (o.empik) {
+			var ek = o.empik, eRows = [T.empikNumber + ': ' + ek.number];
+			if (ek.delivery) { eRows.push(T.delivery + ': ' + ek.delivery); }
+			if (ek.point) { eRows.push(T.empikPoint + ': ' + ek.point); }
+			if (ek.nip) { eRows.push('NIP: ' + ek.nip); }
+			if (ek.cod) { eRows.push(T.empikCod); }
+			eRows.push(ek.tracking ? T.empikTracking + ': ' + ek.tracking.number : T.empikNoTracking);
+			drawer.appendChild(section('Empik', [lines(eRows)]));
+		}
 
 		/* refund: products and quantities, shipping, an amount; through the gateway or by hand; back on stock */
 		var refundBox = el('div');
@@ -856,10 +872,11 @@
 				var run = status && status !== o.status && cur.confirmed !== status
 					? post('status', { id: o.id, status: status, dry_run: 1 }).then(function (r) {
 						var c = r.changes[0];
-						if (c && c.emails && c.emails.length) {
+						var warn = c && c.warnings && c.warnings.length ? c.warnings.join(' ') : '';
+						if (c && ((c.emails && c.emails.length) || warn)) {
 							cur.confirmed = status;
 							beep(false);
-							cur.say(fmt(T.packEmails, c.emails.join(', ')), 'warn');
+							cur.say((c.emails && c.emails.length ? fmt(T.packEmails, c.emails.join(', ')) + ' ' : '') + warn + (c.emails && c.emails.length ? '' : ' ' + T.finishAgain), 'warn');
 							return null;
 						}
 						return save();

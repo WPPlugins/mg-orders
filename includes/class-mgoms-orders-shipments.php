@@ -123,6 +123,14 @@ final class MGOMS_Orders_Shipments {
 					'meta'       => array( 'key' => '_apaczka', 'value' => 'waybill_number', 'compare' => 'LIKE' ),
 				),
 			);
+			// Empik: the parcel the seller entered for Empik in the Empik plugin (read only; it sends it to Empik itself).
+			$sources['empik'] = array(
+				'label'    => 'Empik',
+				'active'   => '__return_false', // No "Ship" button: parcels are made elsewhere.
+				'read'     => array( __CLASS__, 'read_empik' ),
+				'send_url' => '__return_empty_string',
+				'meta'     => array( 'key' => MGOMS_Orders_Empik::TRACKING_META, 'value' => '', 'compare' => '!=' ),
+			);
 			self::$sources = array();
 			foreach ( (array) apply_filters( 'mgoms_orders_shipment_sources', $sources ) as $id => $s ) {
 				if ( is_array( $s ) && isset( $s['read'] ) && is_callable( $s['read'] ) ) {
@@ -408,6 +416,19 @@ final class MGOMS_Orders_Shipments {
 			'number'  => (string) $num,
 			'url'     => is_scalar( $url ) ? (string) $url : '',
 			'status'  => is_scalar( $status ) ? strtolower( (string) $status ) : '',
+		) );
+	}
+
+	public static function read_empik( WC_Order $order ) {
+		$t = MGOMS_Orders_Empik::tracking( $order );
+		if ( null === $t ) {
+			return array();
+		}
+		return array( array(
+			'carrier' => '' !== $t['carrier'] ? self::carrier_name( $t['carrier'] ) : 'Empik',
+			'number'  => $t['number'],
+			'url'     => $t['url'],
+			'status'  => '',
 		) );
 	}
 

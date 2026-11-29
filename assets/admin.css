@@ -193,34 +193,15 @@
 .mgoms-orders-filters input[type="search"], .mgoms-orders-filters select { width: 100%; max-width: none; }
 .mgoms-orders-filter-buttons { display: flex; gap: 6px; }
 
-/* ------------------------------------------------------------------ board */
-.mgoms-orders-board-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 12px; }
-.mgoms-orders-board-tools .dashicons, .mgoms-orders-bulk .dashicons { margin-top: 3px; font-size: 17px; width: 17px; height: 17px; }
-.mgoms-orders-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 8px; align-items: start; }
-.mgoms-orders-column { display: flex; flex-direction: column; min-height: 200px; background: #f4f7f9; border: 1px solid var(--mgoms-orders-border); border-top: 4px solid var(--mgoms-orders-status, #94a3b8); border-radius: 0; transition: background .15s, box-shadow .15s; }
-.mgoms-orders-column.is-over { background: #e6f4f8; box-shadow: inset 0 0 0 2px var(--mgoms-orders-accent); }
-.mgoms-orders-column > header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; }
-.mgoms-orders-column-all { display: flex; align-items: center; gap: 6px; }
+/* ------------------------------------------------------------------ orders list tools */
+.mgoms-orders-bulk .dashicons { margin-top: 3px; font-size: 17px; width: 17px; height: 17px; }
 .mgoms-orders-count { min-width: 24px; padding: 1px 8px; background: #fff; border: 1px solid var(--mgoms-orders-border); border-radius: 999px; font-weight: 700; text-align: center; }
-.mgoms-orders-cards { display: grid; gap: 8px; padding: 0 10px 10px; min-height: 60px; }
-.mgoms-orders-column-more, .mgoms-orders-column-empty { margin: 0 12px 12px; color: var(--mgoms-orders-muted); }
-.mgoms-orders-card { padding: 10px 12px; background: #fff; border: 1px solid var(--mgoms-orders-border); border-radius: 8px; cursor: grab; box-shadow: 0 1px 2px #0f22330d; }
-.mgoms-orders-card:hover { border-color: var(--mgoms-orders-accent); }
-.mgoms-orders-card.is-dragging { opacity: .5; }
-.mgoms-orders-card.is-busy { opacity: .6; pointer-events: none; }
-.mgoms-orders-card.is-overdue { border-left: 4px solid #d97706; border-radius: 0; }
-.mgoms-orders-card p { margin: 2px 0 0; }
-.mgoms-orders-card-head { display: flex; align-items: center; gap: 8px; }
-.mgoms-orders-card-head input { margin: 0; }
-.mgoms-orders-admin a.mgoms-orders-card-number { font-weight: 800; font-size: 15px; text-decoration: none; }
-.mgoms-orders-card-head .mgoms-orders-source, .mgoms-orders-card-head .mgoms-orders-channel { margin-left: auto; }
-.mgoms-orders-card-head .mgoms-orders-channel + .mgoms-orders-source { margin-left: 4px; }
 .mgoms-orders-channel { display: inline-flex; align-items: center; gap: 4px; padding: 0 7px; background: #fff; border: 1px solid var(--mgoms-orders-channel, #64748b); border-radius: 999px; color: #1f2937; font-size: 11px; font-weight: 700; line-height: 16px; white-space: nowrap; }
 .mgoms-orders-channel::before { content: ""; flex: none; width: 8px; height: 8px; background: var(--mgoms-orders-channel, #64748b); border-radius: 50%; }
 .mgoms-orders-channel.has-icon::before { display: none; }
 .mgoms-orders-channel img { display: block; width: 14px; height: 14px; }
-.mgoms-orders-card-customer { font-weight: 600; }
-.mgoms-orders-card-meta { color: var(--mgoms-orders-muted); font-size: 12px; }
+.mgoms-orders-channel.is-solid { background: var(--mgoms-orders-channel, #000); border-color: var(--mgoms-orders-channel, #000); color: #fff; letter-spacing: .02em; }
+.mgoms-orders-channel.is-solid::before { display: none; }
 .mgoms-orders-source { display: inline-block; padding: 0 7px; background: #eef2f6; border-radius: 999px; color: #31424f; font-size: 11px; font-weight: 700; line-height: 18px; white-space: nowrap; }
 .mgoms-orders-source-checkout, .mgoms-orders-source-store-api { background: #e0f2f7; color: #0b5f76; }
 .mgoms-orders-source-admin { background: #f1edfd; color: #5b21b6; }
@@ -419,3 +400,45 @@ label.mgoms-orders-form-grid { grid-template-columns: 1fr; }
 .mgoms-orders-confirm { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0; }
 .mgoms-orders-confirm-msg { font-weight: 600; color: #8a5a00; }
 .mgoms-orders-confirm-msg:empty { display: none; }
+
+/* ------------------------------------------------------------------ orders list (0.9.2): rows with pictures, drag onto a status */
+.mgoms-orders-list td { vertical-align: top; }
+.mgoms-orders-grip { display: inline-flex; margin: 6px 0 0 1px; color: #94a3b8; cursor: grab; }
+.mgoms-orders-grip:hover { color: var(--mgoms-orders-accent); }
+.mgoms-orders-grip .dashicons { font-size: 18px; width: 18px; height: 18px; }
+.mgoms-orders-row.is-dragging { opacity: .45; }
+.mgoms-orders-row.is-busy { opacity: .6; pointer-events: none; }
+.mgoms-orders-row-order { min-width: 150px; }
+.mgoms-orders-row-order > * { margin: 0 4px 3px 0; }
+.mgoms-orders-admin a.mgoms-orders-row-number { display: inline-block; font-weight: 800; font-size: 15px; text-decoration: none; }
+.mgoms-orders-row-customer { display: block; font-weight: 600; }
+.mgoms-orders-row-items { min-width: 220px; }
+.mgoms-orders-row-item { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; line-height: 1.35; }
+.mgoms-orders-thumb { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: #f4f7f9; border: 1px solid var(--mgoms-orders-border); border-radius: 6px; color: #94a3b8; }
+.mgoms-orders-thumb img { display: block; width: 40px; height: 40px; object-fit: cover; border-radius: 5px; }
+.mgoms-orders-thumb b { position: absolute; right: -6px; bottom: -6px; min-width: 18px; padding: 0 4px; background: #1f2937; border-radius: 4px; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.mgoms-orders-row-status { min-width: 170px; }
+.mgoms-orders-row-status .mgoms-orders-status { background: #fff; background: color-mix(in srgb, var(--mgoms-orders-status, #94a3b8) 14%, #fff); font-weight: 600; }
+.mgoms-orders-row-ship { display: block; margin: 4px 0 2px; color: var(--mgoms-orders-muted); }
+.mgoms-orders-row-icons { display: flex; gap: 4px; margin: 2px 0 4px; }
+.mgoms-orders-icon { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; background: #eef2f6; border-radius: 5px; color: #475569; text-decoration: none; }
+.mgoms-orders-icon.is-ok { background: #dcfce7; color: #166534; }
+.mgoms-orders-icon .dashicons { font-size: 16px; width: 16px; height: 16px; }
+.mgoms-orders-row-dates { min-width: 130px; white-space: nowrap; }
+.mgoms-orders-row-dates > span { display: block; margin: 0 0 2px; }
+.mgoms-orders-row-dates .mgoms-orders-tag { display: inline-flex; margin-left: 0; }
+.mgoms-orders-row-shipby { color: #475569; }
+.mgoms-orders-row-shipby.is-late { color: #b91c1c; font-weight: 700; }
+.mgoms-orders-panel-hint { margin: 8px 12px 0; color: var(--mgoms-orders-muted); font-size: 12px; }
+.mgoms-orders-panel.is-drop-ready a[data-mgoms-orders-drop] { outline: 1px dashed #94a3b8; outline-offset: -3px; }
+.mgoms-orders-panel a[data-mgoms-orders-drop].is-over { background: #e6f4f8; box-shadow: inset 0 0 0 2px var(--mgoms-orders-accent); }
+
+/* ------------------------------------------------------------------ Settings tab: cards one at a time */
+.mgoms-orders-subnav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+.mgoms-orders-admin .mgoms-orders-subnav a { padding: 6px 12px; background: #fff; border: 1px solid var(--mgoms-orders-border); border-radius: 999px; color: var(--mgoms-orders-ink); font-weight: 600; text-decoration: none; }
+.mgoms-orders-admin .mgoms-orders-subnav a.is-current { background: var(--mgoms-orders-accent); border-color: var(--mgoms-orders-accent); color: #fff; }
+
+/* ------------------------------------------------------------------ quick view: product pictures */
+.mgoms-orders-items td.mgoms-orders-items-pic, .mgoms-orders-items th.mgoms-orders-items-pic { width: 52px; padding-right: 4px; }
+.mgoms-orders-items .mgoms-orders-thumb { width: 44px; height: 44px; }
+.mgoms-orders-items .mgoms-orders-thumb img { width: 44px; height: 44px; }

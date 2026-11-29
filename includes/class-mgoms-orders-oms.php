@@ -81,7 +81,7 @@ final class MGOMS_Orders_Oms {
 				/* translators: %d: number of overdue orders */
 				? sprintf( _n( '%d order is waiting to be packed for too long.', '%d orders are waiting to be packed for too long.', $c['overdue'], 'mg-orders' ), $c['overdue'] )
 				: __( 'Orders are up to date.', 'mg-orders' ),
-			'link'   => MGOMS_Orders_Admin::url( 'board' ),
+			'link'   => MGOMS_Orders_Admin::url( 'orders' ),
 			'kwota'  => false,
 			'facts'  => array(
 				array( __( 'New (24 h)', 'mg-orders' ), (string) $c['new'], 'kwota' => false ),

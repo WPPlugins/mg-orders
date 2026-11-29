@@ -56,6 +56,7 @@ final class MGOMS_Center_Desktop {
     /** Prawa profilu (0.7); identyfikatory jak przełączniki zakresu urządzenia, plus pulpit, pakowanie i zespół. */
     const RIGHTS=[
         'zamowienia'=>'Orders (list and order details)','kwoty'=>'Amounts (sales, prices, order values)','dane_kupujacych'=>'Buyer name and city',
+        'dane_wysylki'=>'Shipping data: delivery address, phone, buyer note and order notes (only on a computer with this permission)',
         'statystyki'=>'Sales statistics and charts','produkty'=>'Products and scanner','kompletacja'=>'Pick list','stan'=>'Store status (technical)',
         'pulpit'=>'Module cards on the dashboard','zespol'=>'Team results: who packed how much, who is packing now',
         'dziennik_zespolu'=>'Work log of the team (without it: only own entries)',
@@ -72,9 +73,9 @@ final class MGOMS_Center_Desktop {
     /** Uprawnienia WordPressa, które łącznik może dać kontu „MG Pracownik” na czas zadania (pole `uprawnienie`); nigdy manage_options. */
     const TASK_CAPS=['edit_shop_orders','edit_products','manage_woocommerce','edit_posts','publish_posts','edit_pages','upload_files','view_woocommerce_reports','manage_product_terms'];
     const DEFAULT_RIGHTS=[
-        'administrator'=>['zamowienia','kwoty','dane_kupujacych','statystyki','produkty','kompletacja','stan','pulpit','zespol','dziennik_zespolu','aktywnosc_zespolu','pakowanie','przejmowanie','zamowienia_zmiana','produkty_zmiana','ceny','oferty','tresci'],
-        'kierownik'=>['zamowienia','dane_kupujacych','produkty','kompletacja','zespol','dziennik_zespolu','pakowanie','przejmowanie','produkty_zmiana'],
-        'magazynier'=>['zamowienia','produkty','kompletacja','pakowanie'],
+        'administrator'=>['zamowienia','kwoty','dane_kupujacych','dane_wysylki','statystyki','produkty','kompletacja','stan','pulpit','zespol','dziennik_zespolu','aktywnosc_zespolu','pakowanie','przejmowanie','zamowienia_zmiana','produkty_zmiana','ceny','oferty','tresci'],
+        'kierownik'=>['zamowienia','dane_kupujacych','dane_wysylki','produkty','kompletacja','zespol','dziennik_zespolu','pakowanie','przejmowanie','produkty_zmiana'],
+        'magazynier'=>['zamowienia','dane_wysylki','produkty','kompletacja','pakowanie'],
         'ecommerce'=>['zamowienia','kwoty','statystyki','produkty','stan','pulpit','produkty_zmiana','ceny','oferty','tresci'],
     ];
     /** Ekran po zalogowaniu. */
@@ -312,6 +313,9 @@ final class MGOMS_Center_Desktop {
         'Packing'=>['Pakowanie','Verpacken'],
         'Orders (list and order details)'=>['Zamówienia (lista i szczegóły)','Bestellungen (Liste und Details)'],
         'Buyer name and city'=>['Imię i miasto kupującego','Name und Ort der Käufer'],
+        'Shipping data: delivery address, phone, buyer note and order notes (only on a computer with this permission)'=>['Dane do wysyłki: adres dostawy, telefon, uwaga kupującego i notatki zamówienia (tylko na komputerze z tym uprawnieniem)','Versanddaten: Lieferadresse, Telefon, Käuferhinweis und Bestellnotizen (nur an einem Computer mit dieser Berechtigung)'],
+        'shipping data'=>['dane do wysyłki','Versanddaten'],
+        'Computers with the permission "Shipping data" (set by the store owner, only for packing) also show the employee the delivery address, the phone, the note of the buyer and the notes of the order; phones never.'=>['Komputery z uprawnieniem „Dane do wysyłki” (włącza je właściciel sklepu, tylko do pakowania) pokazują pracownikowi także adres dostawy, telefon, uwagę kupującego i notatki zamówienia; telefony nigdy.','Computer mit der Berechtigung „Versanddaten“ (vom Shopinhaber eingeschaltet, nur zum Verpacken) zeigen der Person auch Lieferadresse, Telefon, Käuferhinweis und Bestellnotizen; Telefone nie.'],
         'Store status (technical)'=>['Stan sklepu (techniczny)','Shopstatus (technisch)'],
         'Module cards on the dashboard'=>['Karty modułów na pulpicie','Modulkarten im Dashboard'],
         'Packing (start, stop and finish packing)'=>['Pakowanie (zacznij, przerwij, zakończ)','Verpacken (beginnen, abbrechen, abschließen)'],
@@ -673,7 +677,7 @@ final class MGOMS_Center_Desktop {
     public static function rights($a,$user,$d){
         $profile=self::profiles()[$a['profil']]['prawa'];
         $scope=MGOMS_Center_Mobile::effective(MGOMS_Center_Mobile::scope($d),(int)$d['user']);
-        $caps=['zamowienia'=>'edit_shop_orders','kompletacja'=>'edit_shop_orders','pakowanie'=>'edit_shop_orders','produkty'=>'edit_products','statystyki'=>'view_woocommerce_reports','kwoty'=>'edit_shop_orders','dane_kupujacych'=>'edit_shop_orders','zespol'=>'manage_woocommerce','dziennik_zespolu'=>'edit_shop_orders','aktywnosc_zespolu'=>'manage_options','stan'=>'manage_woocommerce','pulpit'=>'manage_woocommerce',
+        $caps=['zamowienia'=>'edit_shop_orders','kompletacja'=>'edit_shop_orders','pakowanie'=>'edit_shop_orders','produkty'=>'edit_products','statystyki'=>'view_woocommerce_reports','kwoty'=>'edit_shop_orders','dane_kupujacych'=>'edit_shop_orders','dane_wysylki'=>'edit_shop_orders','zespol'=>'manage_woocommerce','dziennik_zespolu'=>'edit_shop_orders','aktywnosc_zespolu'=>'manage_options','stan'=>'manage_woocommerce','pulpit'=>'manage_woocommerce',
             'przejmowanie'=>'manage_woocommerce','zamowienia_zmiana'=>'edit_shop_orders','produkty_zmiana'=>'edit_products','ceny'=>'edit_products','oferty'=>'edit_products','tresci'=>'edit_posts'];
         $worker=self::is_worker($user);
         $out=[];
@@ -740,7 +744,7 @@ final class MGOMS_Center_Desktop {
     /** Zakres zwykłej trasy dla zalogowanego pracownika: zakres komputera ∩ prawa profilu; karty modułów tylko z prawem `pulpit`. */
     public static function narrow($s,$method){
         if(!is_array(self::$sess))return $s;
-        foreach(array_merge(MGOMS_Center_Mobile::SCOPES,['dane_kupujacych']) as $k)$s[$k]=!empty($s[$k])&&self::has($k);
+        foreach(array_merge(MGOMS_Center_Mobile::SCOPES,['dane_kupujacych','dane_wysylki']) as $k)$s[$k]=!empty($s[$k])&&self::has($k);
         if(in_array($method,['pulpit','karta','dziennik'],true)&&!self::has('pulpit'))return self::err('poza_zakresem',403);
         return $s;
     }
@@ -1068,7 +1072,7 @@ final class MGOMS_Center_Desktop {
         $h=is_array($p['packed']??null)?$p['packed']:null;
         return ['id'=>(int)($p['id']??0),'numer'=>self::txt($p['number']??'',40),'stan'=>sanitize_key((string)($p['status']??'')),'stan_nazwa'=>self::txt($p['status_label']??'',60),
             'data'=>self::txt($p['date']??'',40),'zrodlo'=>self::txt($p['source_label']??'',60),'kupujacy'=>self::buyer($o),'wysylka'=>array_values(array_filter($methods,'strlen')),
-            'oplacone'=>!empty($p['paid']),'uwaga_kupujacego'=>self::has('dane_kupujacych')?self::txt($p['note']??'',500):null,'zalegle'=>!empty($p['overdue']),
+            'oplacone'=>!empty($p['paid']),'uwaga_kupujacego'=>self::has('dane_wysylki')?MGOMS_Center_Mobile::no_email(self::txt($p['note']??'',500)):null,'adres_dostawy'=>self::has('dane_wysylki')?MGOMS_Center_Mobile::shipping_address($o):null,'zalegle'=>!empty($p['overdue']),
             'wartosc'=>self::has('kwoty')&&$o instanceof WC_Order?MGOMS_Center_Mobile::amount($o->get_total(),['kwoty'=>true],(string)$o->get_currency()):null,
             'pozycje'=>$items,'pakuje'=>self::lock_out($p['lock']??null),
             'spakowano'=>$h?['kto'=>self::txt($h['user']??'',60),'kiedy'=>!empty($h['time'])?gmdate('c',(int)$h['time']):null,'sekundy'=>isset($h['seconds'])?(int)$h['seconds']:null,'stanowisko'=>self::txt($h['station']??'',60),
@@ -2031,6 +2035,10 @@ final class MGOMS_Center_Desktop {
         return ['items_removed'=>$n>0,'items_retained'=>$u&&self::acc($u)?true:false,'messages'=>$u&&self::acc($u)?[self::x('The employee account stays in the app (an administrator removes it in Settings → Accounts and profiles); its log entries are now anonymous.')]:[],'done'=>true];
     }
     public static function privacy_policy_text(){
+        // 1.6.7: akapit o „Danych do wysyłki” (fundament 13: jasno, co widzi komputer z tym uprawnieniem).
+        return '<p>'.esc_html(self::x('Computers with the permission "Shipping data" (set by the store owner, only for packing) also show the employee the delivery address, the phone, the note of the buyer and the notes of the order; phones never.')).'</p>'.self::privacy_base_text();
+    }
+    private static function privacy_base_text(){
         return '<p>'.esc_html(self::x('MG OMS Desktop (employee accounts of the store apps): for each employee the store keeps the name, the profile, the last login and a work log of logins and changes made from the apps (time, computer, action, result). The log is kept for the period set by the administrator (by default 180 days) and then deleted. It contains no data of buyers. Employees can ask for an export or erasure of their data.')).'</p>'.(self::settings()['aktywnosc']||self::activity_rows()?'<p>'.esc_html(self::x('The store also records the activity of employees in the apps (time active and idle per day and computer, logins and logouts with the reason); employees were informed about it in advance. Only the administrator sees it. It is kept as long as the work log.')).'</p>':'');
     }
 
@@ -2371,7 +2379,7 @@ final class MGOMS_Center_Desktop {
     }
     /** Krótkie znaczki praw profilu (niebieskie odczyt, czerwone zapis) do kart profili w kreatorze. */
     private static function rights_pills($rights){
-        $short=['zamowienia'=>'orders','kwoty'=>'amounts','dane_kupujacych'=>'buyers','statystyki'=>'statistics','produkty'=>'products','kompletacja'=>'pick list','stan'=>'store status','pulpit'=>'modules','zespol'=>'team','dziennik_zespolu'=>'work log','aktywnosc_zespolu'=>'activity',
+        $short=['zamowienia'=>'orders','kwoty'=>'amounts','dane_kupujacych'=>'buyers','dane_wysylki'=>'shipping data','statystyki'=>'statistics','produkty'=>'products','kompletacja'=>'pick list','stan'=>'store status','pulpit'=>'modules','zespol'=>'team','dziennik_zespolu'=>'work log','aktywnosc_zespolu'=>'activity',
             'pakowanie'=>'packing','przejmowanie'=>'take over','zamowienia_zmiana'=>'order changes','produkty_zmiana'=>'product changes','ceny'=>'prices','oferty'=>'offers','tresci'=>'content'];
         $read=array_values(array_diff($rights,self::WRITE));
         $write=array_values(array_intersect($rights,self::WRITE));
