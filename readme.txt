@@ -4,7 +4,7 @@ Tags: woocommerce, orders, order management, pick list, tracking
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.9.2
+Stable tag: 0.9.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -144,6 +144,10 @@ Yes. The plugin is written in English and ships with a Polish translation (MG Za
 6. Operations log: every status change, rule run, note and tracking number with the date, time and who did it.
 
 == Changelog ==
+
+= 0.9.3 =
+* Security fixes, recommended update.
+* MG OMS Center dashboard: a new look with a light and a dark theme.
 
 = 0.9.2 =
 * New: one orders list instead of the board and the List tab. Every order shows its products with pictures, the total, the status with the shipping method, icons (paid, cash on delivery, customer note, parcel) and the dates: placed, in the status since and "ship by". Drag an order (or the ticked ones) onto a status in the side panel to change it, with the same preview and undo as before. Old addresses of the Board and List tabs open the new list.

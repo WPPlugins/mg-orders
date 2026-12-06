@@ -5,13 +5,14 @@ if(!defined('ABSPATH'))exit;
  * Standard „Kanały sprzedaży” (łącznik 1.3.0, decyzja właściciela 20.11.2026, zgłoszenie #42: „to ma działać jak na baselinker”).
  * Plik wczytuje dopiero pierwsze użycie (MGOMS_Center::channels() i pokrewne), więc sklep bez modułów sprzedażowych za niego nie płaci.
  *
- * Moduł sprzedażowy (MG Allegro, później MG Marketplace: Empik, Erli, Kaufland…) zgłasza kanały opcjonalnym kluczem `kanaly`
+ * Moduł sprzedażowy (MG Allegro; MG Zamówienia zgłasza też kanał wtyczki spoza rodziny, np. Empik, gdy ta wtyczka działa) zgłasza kanały opcjonalnym kluczem `kanaly`
  * we wpisie `mgoms_center_modules`. Bez niego (albo bez modułu) kanału po prostu nie ma; nic innego się nie zmienia (zasada 6).
  *   'kanaly' => [[
  *     'id'             => 'allegro',            // [a-z0-9_-]{1,40}, unikalny w rodzinie ('sklep' zajęte: zwykłe zamówienia sklepu)
  *     'nazwa'          => 'Allegro',            // tekst w języku panelu (moduł tłumaczy sam)
  *     'kolor'          => '#ff5a00',            // #rrggbb; ikonki i oznaczenia zamówień (także w MG OMS Mobile)
  *     'ikona'          => 'https://…/allegro.svg', // opcjonalnie: adres pliku modułu (https albo adres sklepu)
+ *     'styl'           => 'obrys'|'pelny',      // 1.6.8: wygląd plakietki: obrys w kolorze kanału (domyślnie) albo pełne tło w kolorze kanału i biały napis
  *     'zamowienia'     => ['meta' => '_mga_order_id'],                    // zamówienia kanału mają tę metę (niepustą)…
  *                         // albo ['meta' => '_mgmp_kanal', 'wartosc' => 'empik'] (moduł z kilkoma kanałami)
  *     'zamowienie'     => callable(WC_Order $o): bool,    // opcjonalnie: dokładniejsze sprawdzenie jednego zamówienia
@@ -27,6 +28,8 @@ if(!defined('ABSPATH'))exit;
  * Meta zamówień to jawna deklaracja właściciela danej (zasada 8): łącznik tylko ją czyta, żeby filtr i liczniki szły jednym zapytaniem.
  * Funkcje modułu są wywoływane z ochroną (błąd modułu = brak danych tego kanału, nigdy błąd strony), tylko gdy bieżący użytkownik
  * ma uprawnienie modułu (`capability`, domyślnie manage_woocommerce) i tylko dla najwyżej 500 produktów naraz.
+ * 1.6.8 (decyzja MENADŻERA 29.11.2026, R3): znaczniki zamówienia od modułu kanału (np. „Smart” przy Allegro) z filtra
+ *   `mgoms_order_channel_tags( array $tags, WC_Order $order, string $kanal )` → [['id' => 'smart', 'nazwa' => 'Smart'], …]; obsługuje go tylko moduł kanału.
  * „Wystaw” wymaga wcześniejszego podglądu tych samych produktów przez tę samą osobę w ciągu 15 minut (zasada 11: hurtem nigdy bez podglądu).
  */
 class MGOMS_Center_Channels{
@@ -51,7 +54,7 @@ class MGOMS_Center_Channels{
                 $z=is_array($c['zamowienia']??null)?$c['zamowienia']:[];
                 $meta=is_string($z['meta']??null)&&preg_match('/^[A-Za-z0-9_-]{1,64}\z/',$z['meta'])?$z['meta']:'';
                 $out[$id]=[
-                    'id'=>$id,'nazwa'=>$name,'kolor'=>self::color($c['kolor']??null),'ikona'=>self::icon($c['ikona']??null),'modul'=>(string)$mid,
+                    'id'=>$id,'nazwa'=>$name,'kolor'=>self::color($c['kolor']??null),'ikona'=>self::icon($c['ikona']??null),'modul'=>(string)$mid,'styl'=>($c['styl']??'')==='pelny'?'pelny':'obrys',
                     'capability'=>is_string($m['capability']??null)&&$m['capability']!==''?$m['capability']:'manage_woocommerce',
                     'zamowienia'=>$meta!==''?[$meta,is_scalar($z['wartosc']??null)&&(string)$z['wartosc']!==''?(string)$z['wartosc']:null]:null,
                     'zamowienie'=>is_callable($c['zamowienie']??null)?$c['zamowienie']:null,
@@ -66,7 +69,7 @@ class MGOMS_Center_Channels{
     }
     /** Opis kanału bez funkcji modułu (do pokazania). */
     public static function public_info($c){
-        return ['id'=>$c['id'],'nazwa'=>$c['nazwa'],'kolor'=>$c['kolor'],'ikona'=>$c['ikona'],'modul'=>$c['modul'],
+        return ['id'=>$c['id'],'nazwa'=>$c['nazwa'],'kolor'=>$c['kolor'],'ikona'=>$c['ikona'],'modul'=>$c['modul'],'styl'=>$c['styl'],
             'zamowienia'=>$c['zamowienia']!==null,'oferty'=>$c['oferty']!==null,'wystaw'=>$c['wystaw']!==null&&$c['wystaw_podglad']!==null];
     }
     /** Kanał zamówienia (pierwszy pasujący) albo null = zwykłe zamówienie sklepu. */
@@ -83,6 +86,18 @@ class MGOMS_Center_Channels{
             if($v!==''&&($c['zamowienia'][1]===null||$v===$c['zamowienia'][1]))return $c;
         }
         return null;
+    }
+    /** 1.6.8: znaczniki zamówienia od modułu kanału (filtr mgoms_order_channel_tags): [{id, nazwa}], najwyżej 5; błąd modułu = []. */
+    public static function tags($c,$order){
+        if(!is_array($c)||!is_object($order))return [];
+        try{$raw=apply_filters('mgoms_order_channel_tags',[],$order,(string)$c['id']);}catch(Throwable $e){return [];}
+        $out=[];
+        foreach(array_slice(is_array($raw)?$raw:[],0,5) as $t){
+            $id=is_array($t)&&is_string($t['id']??null)?$t['id']:'';
+            $name=is_array($t)?self::text($t['nazwa']??'',30):'';
+            if(preg_match('/^[a-z0-9_-]{1,20}\z/',$id)&&$name!==''&&!isset($out[$id]))$out[$id]=['id'=>$id,'nazwa'=>$name];
+        }
+        return array_values($out);
     }
     /** Konto sprzedawcy w kanale dla zamówienia (np. login Allegro) albo '' (moduł go nie podaje albo funkcja zawiodła). */
     public static function account($c,$order){

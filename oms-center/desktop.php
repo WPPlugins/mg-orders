@@ -15,7 +15,9 @@ if(!defined('ABSPATH'))exit;
  * - Sesja `mgs1_<id>_<sekret>` w nagłówku X-MGOMS-Session, w bazie tylko skrót SHA-256; jedna na komputer; wygasa po bezczynności
  *   (ustawienie, domyślnie 30 min) i po 12 h; zmiana profilu, hasła, komputerów albo wyłączenie konta kasuje ją od razu.
  * - Logowanie: ten sam błąd dla złej nazwy i złego hasła; 5 błędnych haseł konta na komputerze = blokada konta na tym komputerze na 15 min
- *   (licznik na konto, nie na adres); nieznane nazwy: 20 na 15 min na komputer. Każda blokada w dzienniku.
+ *   (licznik na konto, nie na adres); 30 błędnych prób na komputer (wszystkie nazwy razem) na 15 min; od 1.6.10 także 15 błędnych prób
+ *   konta na wszystkich komputerach razem = blokada konta wszędzie na 15 min (zdejmuje ją nowe hasło od administratora).
+ *   Każda blokada konta w dzienniku.
  * - Prawo działa tylko wtedy, gdy ma je profil konta, pozwala na nie zakres komputera i (dla istniejącego konta WordPressa) jego uprawnienia.
  * - Pierwszy zapis z aplikacji: tylko pakowanie (MG Zamówienia, klucz `desktop` → `pakowanie`), przy uprawnieniu komputera „pakowanie”
  *   (domyślnie wyłączone) i prawie profilu `pakowanie`. Zapis tylko POST z nagłówkiem Idempotency-Key; dane wychodzą wybranymi polami, bez HTML.
@@ -50,6 +52,12 @@ final class MGOMS_Center_Desktop {
     const TTL=43200;
     const IDLE=[15,30,60,120,240];
     const FAILS=5;
+    /** 1.6.10: limit błędnych prób na konto na wszystkich komputerach razem (hasło i karta) w oknie BLOCK. */
+    const ACCOUNT_FAILS=15;
+    /** 1.6.11: po tylu błędnych PIN-ach z rzędu (bez okna czasu, licznik do udanego logowania) PIN karty jest wyłączany; hasło działa dalej. */
+    const PIN_FAILS=10;
+    /** 1.6.11: liczniki błędnych PIN-ów [numer użytkownika => liczba], zapis porównaj-i-zamień, bez autoload. */
+    const OPT_PIN_FAILS='mgoms_center_desktop_pin_bledy';
     const BLOCK=900;
     /** 1.4.1 (właściciel 28.11.2026, Desktop 0.8): czwarty profil „E-commerce” (oferty, Allegro, import, ceny; bez pakowania). */
     const PROFILES=['administrator'=>'Administrator','kierownik'=>'Manager','magazynier'=>'Warehouse worker','ecommerce'=>'E-commerce'];
@@ -118,9 +126,23 @@ final class MGOMS_Center_Desktop {
         '/konto/aktywnosc'=>[['POST','activity_ping',true]],
         '/aktywnosc'=>[['GET','activity',true]],
         '/zadania/(?P<id>[a-z0-9-]{1,40}\.[a-z0-9_]{1,60})'=>[['POST','task_run',true]],
+        '/pakowanie/etykieta/(?P<id>\d{1,12})'=>[['GET','p_label',true]],
+        '/karta-pracownika'=>[['GET','employee_card',true]],
     ];
     /** Teksty: źródło angielskie => [polski, niemiecki]; brak = tekst z mobile.php albo angielski. */
     const TR=[
+        // 1.7.0
+        'Accounts for the MG OMS Desktop app: each has a profile, a password or a card with a PIN, and a list of computers.'=>['Konta do aplikacji MG OMS Desktop: każde ma profil, hasło albo kartę z PIN-em i listę komputerów.','Konten für die App MG OMS Desktop: jedes mit Profil, Passwort oder Karte mit PIN und einer Liste von Computern.'],
+        'All'=>['Wszyscy','Alle'],
+        'Active'=>['Aktywni','Aktiv'],
+        'Working now'=>['Pracują teraz','Arbeiten gerade'],
+        'Card without PIN'=>['Karta bez PIN-u','Karte ohne PIN'],
+        'Disabled'=>['Wyłączeni','Deaktiviert'],
+        'Every profile'=>['Każdy profil','Jedes Profil'],
+        'Employee'=>['Pracownik','Person'],
+        'Last'=>['Ostatnio','Zuletzt'],
+        'card without PIN'=>['karta bez PIN-u','Karte ohne PIN'],
+        'now'=>['teraz','jetzt'],
         // 1.6.0: strona „Pracownicy i aplikacje”, kreator, samouczek
         'A new account works only in the MG OMS apps: it cannot enter the WordPress dashboard.'=>['Nowe konto działa tylko w aplikacjach MG OMS: nie wejdzie do kokpitu WordPressa.','Ein neues Konto funktioniert nur in den MG-OMS-Apps: Es kann das WordPress-Dashboard nicht öffnen.'],
         'Add another employee'=>['Dodaj kolejnego','Weitere Person hinzufügen'],
@@ -300,6 +322,8 @@ final class MGOMS_Center_Desktop {
         'logged in'=>['zalogowano','angemeldet'],
         'wrong password'=>['błędne hasło','falsches Passwort'],
         'blocked for 15 minutes after 5 wrong passwords'=>['zablokowano na 15 minut po 5 błędnych hasłach','nach 5 falschen Passwörtern für 15 Minuten gesperrt'],
+        'card PIN switched off after 10 wrong PINs in a row'=>['wyłączono PIN karty po 10 błędnych PIN-ach z rzędu','Karten-PIN nach 10 falschen PINs in Folge deaktiviert'],
+        'blocked on all computers for 15 minutes after 15 wrong attempts'=>['zablokowano na wszystkich komputerach na 15 minut po 15 błędnych próbach','nach 15 Fehlversuchen auf allen Computern für 15 Minuten gesperrt'],
         'logged out'=>['wylogowano','abgemeldet'],
         'login settings changed'=>['zmieniono ustawienia logowania','Anmeldeeinstellungen geändert'],
         'profile rights changed'=>['zmieniono prawa profilu','Profilrechte geändert'],
@@ -497,6 +521,11 @@ final class MGOMS_Center_Desktop {
             if(is_array($tiles)&&strlen((string)wp_json_encode($tiles))<=4096)$out['pulpit']=$tiles;
         }
         // Skróty klawiszowe konta {dzialanie: klawisz} (prośba czatu MG OMS Desktop 28.11.2026): tylko napisy, do 4 KB.
+        // Osiągnięcia konta (1.6.8, prośba MG OMS Desktop): format aplikacji, łącznik tylko przechowuje: same napisy, do 4 poziomów, do 8 KB.
+        if(array_key_exists('osiagniecia',$in)){
+            $ach=self::plain($in['osiagniecia'],0);
+            if(is_array($ach)&&strlen((string)wp_json_encode($ach))<=8192)$out['osiagniecia']=$ach;
+        }
         if(array_key_exists('skroty',$in)){
             $keys=self::plain($in['skroty'],3);
             if(is_array($keys)&&strlen((string)wp_json_encode($keys))<=4096)$out['skroty']=$keys;
@@ -571,7 +600,7 @@ final class MGOMS_Center_Desktop {
     /** Wpis w dzienniku kont i logowań. $actor=0: aplikacja albo system. */
     private static function log($action,$account,$info='',$actor=null){
         // 1.5.1: logowania idą do dziennika pracy (tabela z okresem przechowywania), zmiany kont administratora zostają w opcji.
-        if(in_array($action,['login','failed','blocked','logout','elsewhere','check'],true)){self::work(['rodzaj'=>'logowanie','akcja'=>$action,'konto'=>(int)$account,'komputer'=>$info]);return;}
+        if(in_array($action,['login','failed','blocked','blocked_all','pin_locked','logout','elsewhere','check'],true)){self::work(['rodzaj'=>'logowanie','akcja'=>$action,'konto'=>(int)$account,'komputer'=>$info]);return;}
         $opt=in_array($action,['task','task_undo'],true)?self::OPT_LOG_OPS:self::OPT_LOG;
         $log=get_option($opt,[]);
         $log=is_array($log)?$log:[];
@@ -605,6 +634,33 @@ final class MGOMS_Center_Desktop {
         }
         return ['busy',[]];
     }
+    /** 1.6.11: licznik błędnych PIN-ów konta: $inc=true zwiększa i zwraca nową liczbę, false zeruje (bez zapisu, gdy nic nie ma). */
+    private static function pin_fails($uid,$inc){
+        $uid=(int)$uid;
+        for($try=0;$try<20;$try++){
+            if($try)usleep(random_int(5000,40000));
+            $raw=MGOMS_Center_Mobile::raw(self::OPT_PIN_FAILS);
+            $all=MGOMS_Center_Mobile::unpack($raw);
+            if(!$inc&&!isset($all[$uid]))return 0;
+            if($inc)$all[$uid]=(int)($all[$uid]??0)+1;else unset($all[$uid]);
+            if(MGOMS_Center_Mobile::swap(self::OPT_PIN_FAILS,$raw,$all))return (int)($all[$uid]??0);
+        }
+        return $inc?self::PIN_FAILS:0; // stały konflikt zapisu: zamknięte bezpiecznie (jak przy wyczerpaniu limitu)
+    }
+    /** 1.6.11: PIN karty wyłączony (wpis w dzienniku); karta działa znowu po zalogowaniu hasłem i ustawieniu nowego PIN-u. */
+    private static function pin_off($uid,$computer){
+        delete_user_meta((int)$uid,self::META_PIN);
+        self::pin_fails($uid,false);
+        self::log('pin_locked',(int)$uid,(string)$computer,0);
+    }
+    /** 1.6.10: nowe hasło od administratora zdejmuje blokady logowania tego konta (licznik ponad komputerami i liczniki na komputerach). */
+    private static function unblock($uid){
+        [,$all]=self::tries([]);
+        $tail=md5('u:'.(int)$uid);
+        $keys=['a'.$tail];
+        foreach(array_keys($all) as $k){$k=(string)$k;if($k!==''&&$k[0]==='n'&&substr($k,-32)===$tail)$keys[]=$k;}
+        self::tries([],$keys);
+    }
 
     /* ===================== Sesje ===================== */
 
@@ -636,6 +692,7 @@ final class MGOMS_Center_Desktop {
     public static function on_deleted_user($user_id){
         try{
             self::end_sessions($user_id);
+            self::pin_fails($user_id,false);
             self::log('deleted',$user_id,'',0);
             global $wpdb;
             self::activity_delete($user_id);
@@ -706,7 +763,15 @@ final class MGOMS_Center_Desktop {
         $base='/'.MGOMS_Center_Mobile::NS;
         return strpos($route,$base.'/')===0?substr($route,strlen($base)):'';
     }
-    public static function is_route($request){ return (bool)preg_match('#^/(konto|pakowanie|panel|moja-praca|zadania|dziennik-pracy|aktywnosc)(/|\z)#',self::rel($request)); }
+    /** Czy to trasa tej części (desktop). 1.6.10: pierwszy człon brany z kluczy ROUTES (jedno źródło listy tras). */
+    public static function is_route($request){
+        $rel=self::rel($request);
+        if($rel==='')return false;
+        $seg=explode('/',$rel)[1]??'';
+        if($seg==='')return false;
+        foreach(array_keys(self::ROUTES) as $pat)if((explode('/',$pat)[1]??'')===$seg)return true;
+        return false;
+    }
     private static function spec($rel,$method){
         foreach(self::ROUTES as $pattern=>$list){
             if(!preg_match('#^'.$pattern.'\z#',$rel))continue;
@@ -752,6 +817,12 @@ final class MGOMS_Center_Desktop {
     public static function info_fields($d){
         $set=self::settings();
         $out=['konta'=>self::any_account(),'logowanie_wymagane'=>$set['wymagaj'],'tryb_logowania'=>$set['tryb'],'bezczynnosc'=>$set['bezczynnosc'],'pakowanie'=>!empty(MGOMS_Center_Mobile::scope($d)['pakowanie'])&&self::packing_cb('kolejka')!==null,'stanowisko'=>!empty(MGOMS_Center_Mobile::scope($d)['stanowisko'])];
+        // 1.6.8 (prośba MG OMS Desktop): wersje modułów MG (bez prawa „pulpit”: to nie dane sklepu) i przyczyna wyłączonego pakowania.
+        $ver=[];
+        foreach(MGOMS_Center_Mobile::modules() as $id=>$m){$v=trim((string)($m['version']??''));if($v!==''&&preg_match('/^[0-9A-Za-z.+-]{1,20}\z/',$v))$ver[(string)$id]=$v;}
+        $out['wersje_modulow']=(object)$ver;
+        $sc=MGOMS_Center_Mobile::scope($d);
+        $out['pakowanie_powod']=$out['pakowanie']?null:(empty($sc['pakowanie'])?'komputer':(self::packing_cb('kolejka')===null?'modul':(empty($sc['zamowienia'])?'zakres':null)));
         if(is_array(self::$sess))$out['konto']=self::me_out();
         return $out;
     }
@@ -764,6 +835,11 @@ final class MGOMS_Center_Desktop {
     private static function handle($fn,$req){
         $d=MGOMS_Center_Mobile::device();
         if(!$d)return self::err('klucz',401);
+        // 1.6.10: druga linia obrony na wejściu do handlera, niezależna od tego, jak rdzeń WordPressa dopasował trasę: ta sama decyzja
+        // co w bramce (trasa z tabeli ROUTES prowadząca do tego handlera, urządzenie „komputer”, sesja tam, gdzie jest wymagana).
+        $spec=self::spec(self::rel($req),$req->get_method());
+        if(!$spec||$spec[1]!==$fn||MGOMS_Center_Mobile::kind($d)!=='komputer')return self::err('nie_ma',404);
+        if($spec[2]&&!is_array(self::$sess))return self::no_session();
         self::$dev_id=preg_replace('/[^a-f0-9]/','',(string)$d['id']);
         MGOMS_Center_Mobile::lang(MGOMS_Center_Mobile::request_lang($req));
         $switched=false;
@@ -831,26 +907,44 @@ final class MGOMS_Center_Desktop {
         elseif(is_string($b['login']??null)&&$b['login']!==''&&strlen($b['login'])<=60){$name=strtolower(sanitize_user($b['login'],true));$user=get_user_by('login',sanitize_user($b['login'],true));}
         if($pass===''||strlen($pass)>200||$name==='')return self::err('zle_parametry',400);
         $dev=preg_replace('/[^a-f0-9]/','',(string)$d['id']);
-        // Te same liczniki dla znanej i nieznanej nazwy (odpowiedź nie zdradza, które konta istnieją): 5 prób na nazwę i komputer, 30 na komputer.
-        $nk='n'.$dev.md5($user?'u'.$user->ID:$name);
-        $dk='d'.$dev;
-        [$hit]=self::tries([$nk=>self::FAILS,$dk=>self::DEVICE_FAILS]);
-        if($hit!=='')return self::err('limit',429,['za'=>self::BLOCK]);
+        // 1.6.10: konto i to, czy może się logować na tym komputerze, ustalamy PRZED licznikami: licznik ponad komputerami liczy dla konta
+        // tylko te próby, w których naprawdę porównujemy hasło albo PIN.
         $a=$user?self::acc($user):null;
         $ok_acc=$a&&empty($a['wyl'])&&self::allowed_on($a,$d['id']);
+        // Te same liczniki dla znanej i nieznanej nazwy (odpowiedź nie zdradza, które konta istnieją): 5 prób na nazwę i komputer, 30 na komputer.
+        // Osobne przestrzenie nazw („u:” numer użytkownika, „x:” wpisana nazwa): wpisana nazwa „u7” nie trafia w licznik użytkownika nr 7.
+        $nk='n'.$dev.md5($user?'u:'.$user->ID:'x:'.$name);
+        $dk='d'.$dev;
+        // 1.6.10: licznik ponad komputerami, 15 prób w 15 minut. Konto, które może się tu logować: po koncie (hasło, karta
+        // i numer z listy razem). Każda inna nazwa (nieznana, konto wyłączone albo bez dostępu do tego komputera): po wpisanej nazwie,
+        // więc odpowiedź jest taka sama, a próby z komputerów, na których konto i tak nie działa, nie blokują go tam, gdzie działa.
+        $ak='a'.md5($ok_acc?'u:'.$user->ID:'x:'.$name);
+        [$hit]=self::tries([$nk=>self::FAILS,$dk=>self::DEVICE_FAILS,$ak=>self::ACCOUNT_FAILS]);
+        if($hit!=='')return self::err('limit',429,['za'=>self::BLOCK]);
         // Bez $user_id: sprawdzenie nie przepisuje skrótu przez wp_set_password (hasło do aplikacji nie jest hasłem WordPressa).
         $hash=$card?(string)($a['pin']??''):(string)($a['haslo']??'');
         $good=$ok_acc&&$hash!==''?wp_check_password($pass,$hash,''):(bool)wp_hash_password($pass)&&false; // nieznana nazwa albo konto bez PIN-u: tyle samo pracy
         if(!$good){
             [,$all]=self::tries([]);
-            $blocked=(int)($all[$nk]['n']??0)>=self::FAILS||(int)($all[$dk]['n']??0)>=self::DEVICE_FAILS;
+            $n_here=(int)($all[$nk]['n']??0);
+            $n_acc=(int)($all[$ak]['n']??0);
+            $blocked=$n_here>=self::FAILS||(int)($all[$dk]['n']??0)>=self::DEVICE_FAILS||$n_acc>=self::ACCOUNT_FAILS;
+            $no_pin=false;
             if($ok_acc){
                 self::log('failed',(int)$user->ID,(string)$d['nazwa'],0);
-                if((int)($all[$nk]['n']??0)>=self::FAILS)self::log('blocked',(int)$user->ID,(string)$d['nazwa'],0);
+                if($n_here>=self::FAILS)self::log('blocked',(int)$user->ID,(string)$d['nazwa'],0);
+                if($n_acc>=self::ACCOUNT_FAILS)self::log('blocked_all',(int)$user->ID,(string)$d['nazwa'],0);
+                // 1.6.11: błędne PIN-y liczone z rzędu, bez okna czasu; dziesiąty wyłącza PIN karty (hasło działa dalej, więc to nie blokada konta).
+                if($card&&$hash!==''&&self::pin_fails((int)$user->ID,true)>=self::PIN_FAILS){self::pin_off((int)$user->ID,(string)$d['nazwa']);$hash='';}
+                // Karta dobrego konta bez PIN-u (nieustawiony albo wyłączony): osobny kod, żeby aplikacja podpowiedziała logowanie hasłem.
+                // Widzi go tylko ktoś z prawdziwym kodem karty (80 bitów), więc nie zdradza kont.
+                $no_pin=$card&&$hash==='';
             }
-            return $blocked?self::err('limit',429,['za'=>self::BLOCK]):self::err('logowanie',401);
+            if($blocked)return self::err('limit',429,['za'=>self::BLOCK]);
+            return $no_pin?self::err('karta_bez_pinu',401):self::err('logowanie',401);
         }
-        self::tries([],[$nk],[$dk]);
+        self::tries([],[$nk,$ak],[$dk]);
+        self::pin_fails((int)$user->ID,false); // 1.6.11: udane logowanie (hasłem albo kartą) kończy serię błędnych PIN-ów
         return [$user,$a];
     }
     /**
@@ -916,7 +1010,9 @@ final class MGOMS_Center_Desktop {
     private static function me_out(){
         $s=self::$sess;
         return ['id'=>$s['u'],'nazwa'=>self::txt($s['user']->display_name,60),'profil'=>$s['acc']['profil'],'profil_nazwa'=>self::profile_name($s['acc']['profil']),'baza'=>self::profile_base($s['acc']['profil']),'prawa'=>$s['prawa'],
-            'karta'=>!empty($s['acc']['karta']),'pin'=>(string)($s['acc']['pin']??'')!=='','aktywnosc_zapisywana'=>self::settings()['aktywnosc']];
+            'karta'=>!empty($s['acc']['karta']),'pin'=>(string)($s['acc']['pin']??'')!=='','aktywnosc_zapisywana'=>self::settings()['aktywnosc'],
+            // 1.6.8: kiedy konto dodano do MG OMS Center (podpięte konto WordPressa: data podpięcia), na staż pracy; null przy kontach bez tej daty.
+            'dodano'=>!empty($s['acc']['dodano'])?gmdate('c',(int)$s['acc']['dodano']):null];
     }
     private static function me($req,$d){ unset($req,$d); return ['konto'=>self::me_out(),'ustawienia'=>self::account_settings(self::$sess['acc'])]; }
     private static function account_settings($a){
@@ -941,6 +1037,7 @@ final class MGOMS_Center_Desktop {
         $pin=is_string($b['pin']??null)?$b['pin']:'';
         if(!preg_match('/^\d{4,6}\z/',$pin)||count(array_unique(str_split($pin)))===1||strpos('01234567890',$pin)!==false||strpos('09876543210',$pin)!==false)return self::err('zle_parametry',400);
         update_user_meta(self::$sess['u'],self::META_PIN,wp_hash_password($pin));
+        self::pin_fails(self::$sess['u'],false);
         self::log('pin',self::$sess['u'],'',0);
         return ['pin'=>true];
     }
@@ -949,8 +1046,10 @@ final class MGOMS_Center_Desktop {
         $a=self::acc(self::$sess['u']);
         if(!$a)return self::err('sesja',401);
         $forma=$a['ust']['forma']??null;
+        $ach=$a['ust']['osiagniecia']??null;
         $a['ust']=self::profiles()[$a['profil']]['ustawienia'];
         if(is_string($forma))$a['ust']['forma']=$forma; // forma zwracania się to dane osoby, nie wygląd: zostaje
+        if(is_array($ach))$a['ust']['osiagniecia']=$ach; // 1.6.8: zdobyte osiągnięcia zostają
         self::save_ust(self::$sess['u'],$a['ust']);
         return ['ustawienia'=>$a['ust']];
     }
@@ -1045,6 +1144,20 @@ final class MGOMS_Center_Desktop {
         if(!is_array($l))return null;
         return ['nazwa'=>self::txt($l['name']??'',60),'stanowisko'=>self::txt($l['station']??'',60),'od'=>!empty($l['since'])?gmdate('c',(int)$l['since']):null,'moje'=>!empty($l['mine'])];
     }
+    /** 1.6.8: większe zdjęcie pozycji (medium_large) z produktu pozycji zamówienia albo null. */
+    private static function item_photo($o,$item_id){
+        if(!$o instanceof WC_Order||$item_id<1)return null;
+        $it=$o->get_item($item_id);
+        $p=$it&&is_callable([$it,'get_product'])?$it->get_product():null;
+        return MGOMS_Center_Mobile::product_image($p,'medium_large');
+    }
+    /** 1.6.8: zakres tego komputera dla zalogowanego konta (jak w zwykłych trasach): zakres komputera ∩ prawa profilu. */
+    private static function scope_now(){
+        $d=MGOMS_Center_Mobile::device();
+        $s=is_array($d)?MGOMS_Center_Mobile::effective(MGOMS_Center_Mobile::scope($d),(int)$d['user']):[];
+        $n=is_array($s)&&$s?self::narrow($s,''):[];
+        return is_array($n)&&isset($n['moduly'])?$n:['moduly'=>[],'dane_kupujacych'=>false,'dane_wysylki'=>false];
+    }
     private static function image($u){
         $u=MGOMS_Center_Mobile::link(is_string($u)?$u:'');
         return $u!==''?$u:null;
@@ -1064,7 +1177,8 @@ final class MGOMS_Center_Desktop {
         foreach(array_slice((array)($p['items']??[]),0,200) as $i){
             if(!is_array($i))continue;
             $items[]=['id'=>(int)($i['item_id']??0),'nazwa'=>self::txt($i['name']??'',200),'sku'=>self::txt($i['sku']??'',80),'ean'=>self::txt($i['ean']??'',20),
-                'lokalizacja'=>self::txt($i['location']??'',40),'ilosc'=>(float)($i['qty']??0),'zamowione'=>(float)($i['ordered']??($i['qty']??0)),'miniatura'=>self::image($i['image']??''),'wirtualny'=>!empty($i['virtual']),
+                'lokalizacja'=>self::txt($i['location']??'',40),'ilosc'=>(float)($i['qty']??0),'zamowione'=>(float)($i['ordered']??($i['qty']??0)),'miniatura'=>self::image($i['image']??''),
+                'zdjecie'=>self::item_photo($o,(int)($i['item_id']??0)),'wirtualny'=>!empty($i['virtual']),
                 'kody'=>array_values(array_map(static fn($c)=>self::txt($c,80),array_slice(array_filter((array)($i['codes']??[]),'is_scalar'),0,20)))];
         }
         $methods=[];
@@ -1072,7 +1186,12 @@ final class MGOMS_Center_Desktop {
         $h=is_array($p['packed']??null)?$p['packed']:null;
         return ['id'=>(int)($p['id']??0),'numer'=>self::txt($p['number']??'',40),'stan'=>sanitize_key((string)($p['status']??'')),'stan_nazwa'=>self::txt($p['status_label']??'',60),
             'data'=>self::txt($p['date']??'',40),'zrodlo'=>self::txt($p['source_label']??'',60),'kupujacy'=>self::buyer($o),'wysylka'=>array_values(array_filter($methods,'strlen')),
-            'oplacone'=>!empty($p['paid']),'uwaga_kupujacego'=>self::has('dane_wysylki')?MGOMS_Center_Mobile::no_email(self::txt($p['note']??'',500)):null,'adres_dostawy'=>self::has('dane_wysylki')?MGOMS_Center_Mobile::shipping_address($o):null,'zalegle'=>!empty($p['overdue']),
+            // 1.6.8: kanał (plakietka z kontem i znacznikami), „wyślij do”, metoda płatności, pobranie, punkt odbioru (tylko przy „Dane do wysyłki”).
+            'kanal'=>$o instanceof WC_Order?MGOMS_Center_Mobile::order_channel_for($o,self::scope_now()):null,
+            'wyslij_do'=>$o instanceof WC_Order&&($by=MGOMS_Center_Mobile::ship_by($o))?wp_date(DATE_ATOM,$by):null,
+            'platnosc'=>$o instanceof WC_Order?self::txt($o->get_payment_method_title(),80):'','pobranie'=>$o instanceof WC_Order&&MGOMS_Center_Mobile::is_cod($o),
+            'punkt_odbioru'=>self::has('dane_wysylki')&&$o instanceof WC_Order?MGOMS_Center_Mobile::pickup_point($o):null,
+            'oplacone'=>!empty($p['paid']),'uwaga_kupujacego'=>self::has('dane_wysylki')?MGOMS_Center_Mobile::note_text($p['note']??'',500,!self::has('kwoty')):null,'adres_dostawy'=>self::has('dane_wysylki')?MGOMS_Center_Mobile::shipping_address($o):null,'zalegle'=>!empty($p['overdue']),
             'wartosc'=>self::has('kwoty')&&$o instanceof WC_Order?MGOMS_Center_Mobile::amount($o->get_total(),['kwoty'=>true],(string)$o->get_currency()):null,
             'pozycje'=>$items,'pakuje'=>self::lock_out($p['lock']??null),
             'spakowano'=>$h?['kto'=>self::txt($h['user']??'',60),'kiedy'=>!empty($h['time'])?gmdate('c',(int)$h['time']):null,'sekundy'=>isset($h['seconds'])?(int)$h['seconds']:null,'stanowisko'=>self::txt($h['station']??'',60),
@@ -1099,12 +1218,19 @@ final class MGOMS_Center_Desktop {
         if($f===null)return self::err('zle_parametry',400);
         return self::pack_result(self::pack_call('kolejka',[$f]),static function($rows)use($f){
             $out=[];
-            foreach(array_slice(is_array($rows)?$rows:[],0,100) as $r){
+            $rows=array_slice(is_array($rows)?$rows:[],0,100);
+            // 1.6.8: kanał w wierszu kolejki; zamówienia wczytane jednym zapytaniem (meta potrzebna kanałowi przychodzi razem z nimi).
+            $ids=array_values(array_filter(array_map(static fn($r)=>is_array($r)?(int)($r['id']??0):0,$rows)));
+            $orders=[];
+            if($ids)foreach((array)wc_get_orders(['type'=>'shop_order','post__in'=>$ids,'limit'=>count($ids),'orderby'=>'none']) as $x)if($x instanceof WC_Order)$orders[(int)$x->get_id()]=$x;
+            $sc=self::scope_now();
+            foreach($rows as $r){
                 if(!is_array($r))continue;
-                $o=self::has('dane_kupujacych')?wc_get_order((int)$r['id']):null;
+                $oc=$orders[(int)$r['id']]??null;
+                $o=self::has('dane_kupujacych')?$oc:null;
                 $out[]=['id'=>(int)$r['id'],'numer'=>self::txt($r['number']??'',40),'kupujacy'=>self::buyer($o),'data'=>self::txt($r['date']??'',40),'zalegle'=>!empty($r['overdue']),
                     'wysylka'=>self::txt($r['shipping']??'',80),'pozycje'=>(int)($r['items']??0),'pakuje'=>self::lock_out($r['lock']??null),'spakowane'=>!empty($r['packed']),
-                    'wyslij_do'=>is_string($r['ship_by']??null)&&$r['ship_by']!==''?self::txt($r['ship_by'],40):null];
+                    'wyslij_do'=>is_string($r['ship_by']??null)&&$r['ship_by']!==''?self::txt($r['ship_by'],40):null,'kanal'=>$oc?MGOMS_Center_Mobile::order_channel_for($oc,$sc):null];
             }
             // 1.6.6: liczba całej kolejki z tymi samymi filtrami (MG Zamówienia, desktop.pakowanie.razem); bez funkcji: długość listy.
             $cb=self::packing_cb('razem');
@@ -1258,6 +1384,79 @@ final class MGOMS_Center_Desktop {
         $r=self::as_account(static fn()=>call_user_func($cb,(int)$uid));
         if(!is_array($r)||!isset($r['total'])||!is_numeric($r['total'])||(int)($r['user_id']??$uid)!==(int)$uid)return null;
         return ['razem'=>max(0,(int)$r['total']),'razem_pelne'=>!empty($r['complete'])];
+    }
+
+    /**
+     * 1.6.9: etykieta przesyłki do druku na stanowisku (prośba MG OMS Desktop 0.9.8, przyjęta przez MENADŻERA): łącznik tylko oddaje gotowy PDF
+     * z modułu przesyłek przez filtr `mgoms_order_labels( array $etykiety, WC_Order $o, array $args )` → [{numer, przewoznik, format: 'pdf',
+     * rozmiar, dane: bajty PDF}]; nic nie kupuje ani nie tworzy. Prawo „pakowanie” i uprawnienie komputera „Dane do wysyłki” (na etykiecie jest
+     * adres i telefon); bez nich 403. Kontekst aplikacji ustawiony na czas filtra (moduł może sprawdzić context()). Najwyżej 2 MB razem.
+     */
+    private static function p_label($req,$d){
+        if(!self::has('pakowanie')||!self::has('dane_wysylki'))return self::err('poza_zakresem',403);
+        $roz=MGOMS_Center_Mobile::param($req,'rozmiar');
+        if($roz===false||($roz!==null&&$roz!==''&&!in_array($roz,['A6','A4','10x15'],true)))return self::err('zle_parametry',400);
+        $o=wc_get_order((int)MGOMS_Center_Mobile::url_id($req));
+        if(!$o instanceof WC_Order||$o->get_type()!=='shop_order')return self::err('nie_ma',404);
+        $args=['rozmiar'=>$roz?:'10x15'];
+        self::$ctx=self::ctx_of($d,'pakowanie.etykieta');
+        try{
+            $raw=self::as_account(static function()use($o,$args){try{return apply_filters('mgoms_order_labels',[],$o,$args);}catch(Throwable $e){return [];}});
+        }finally{self::$ctx=null;}
+        $out=[];$size=0;
+        foreach(array_slice(is_array($raw)?$raw:[],0,10) as $l){
+            $pdf=is_array($l)&&is_string($l['dane']??null)?$l['dane']:'';
+            if(strncmp($pdf,'%PDF',4)!==0||($size+=strlen($pdf))>2*MB_IN_BYTES)continue;
+            $r=in_array($l['rozmiar']??'',['A6','A4','10x15'],true)?$l['rozmiar']:$args['rozmiar'];
+            $out[]=['numer'=>self::txt($l['numer']??'',60),'przewoznik'=>self::txt($l['przewoznik']??'',60),'format'=>'pdf','rozmiar'=>$r,'dane'=>base64_encode($pdf)];
+        }
+        if(!$out)return self::err('nie_ma',404);
+        return ['etykiety'=>$out];
+    }
+    /**
+     * 1.6.9: karta pracownika (prośba MG OMS Desktop, makiety 10–11): bez `konto` własna (prawo „pakowanie”), cudza z prawem „zespół”.
+     * Wyniki pakowania z dnia pakowania MG Zamówień (jak „Moja praca” i panel), suma od początku, kto co pakuje teraz; aktywność dziś tylko
+     * przy włączonym zapisie aktywności i z prawem „Aktywność zespołu”. Bez kwot. Statystyki do osiągnięć (paczki dzienne, cechy) później.
+     */
+    private static function employee_card($req,$d){
+        unset($d);
+        $k=MGOMS_Center_Mobile::param($req,'konto');
+        if($k===false||($k!==null&&$k!==''&&!ctype_digit($k)))return self::err('zle_parametry',400);
+        $uid=$k===null||$k===''?(int)self::$sess['u']:(int)$k;
+        $own=$uid===(int)self::$sess['u'];
+        if($own?!(self::has('pakowanie')||self::has('zespol')):!self::has('zespol'))return self::err('poza_zakresem',403);
+        $u=get_userdata($uid);
+        $a=$u?self::acc($u):null;
+        if(!$a)return self::err('nie_ma',404);
+        $tz=wp_timezone();
+        $out=['konto'=>['id'=>$uid,'nazwa'=>self::txt($u->display_name,60),'profil'=>$a['profil'],'profil_nazwa'=>self::profile_name($a['profil']),'dodano'=>!empty($a['dodano'])?gmdate('c',(int)$a['dodano']):null],
+            'pakowanie'=>null,'teraz'=>null,'aktywnosc_dzis'=>null];
+        $days=self::packing_cb('dzien')?self::team_days(self::days_since((new DateTime('-59 days 00:00',$tz))->getTimestamp()),$own):null;
+        if($days!==null){
+            $name=self::txt($u->display_name,60);
+            $per=[];$secs=0;$cnt=0;$err=0;
+            $month=self::days_since((new DateTime('first day of this month 00:00',$tz))->getTimestamp());
+            foreach($days as $day=>$list){
+                $row=$own&&count($list)===1?reset($list):($list[$name]??null);
+                $n=is_array($row)?(int)$row[0]:0;
+                $per[$day]=$n;
+                if($n&&in_array($day,$month,true)){if((int)$row[1]>0){$secs+=(int)$row[1]*$n;$cnt+=$n;}$err+=(int)($row[2]??0);}
+            }
+            $sum=static fn($list)=>array_sum(array_intersect_key($per,array_flip($list)));
+            $last7=array_slice($per,-7,7,true);
+            $out['pakowanie']=['dzis'=>$per[wp_date('Y-m-d')]??0,'tydzien'=>$sum(self::days_since((new DateTime('monday this week',$tz))->getTimestamp())),'miesiac'=>$sum($month),
+                'najlepszy_dzien'=>$per?max($per):0,'sredni_czas_sekundy'=>$cnt?(int)round($secs/$cnt):null,'pomylki_miesiac'=>$err,
+                'dni'=>array_map(static fn($day,$n)=>['data'=>$day,'ile'=>$n],array_keys($last7),array_values($last7))]+(self::pack_total($uid)?:[]);
+            $kcb=self::packing_cb('kolejka');
+            $q=$kcb?self::as_account(static fn()=>call_user_func($kcb,[]),$own):null;
+            foreach(is_array($q)?$q:[] as $r)if(is_array($r)&&is_array($r['lock']??null)&&(int)($r['lock']['user']??0)===$uid){$out['teraz']=['numer'=>self::txt($r['number']??'',40),'od'=>!empty($r['lock']['since'])?gmdate('c',(int)$r['lock']['since']):null];break;}
+        }
+        if(self::settings()['aktywnosc']&&self::has('aktywnosc_zespolu')&&get_option('mgoms_center_desktop_db','')===self::DB_VER){
+            global $wpdb;
+            $r=$wpdb->get_row($wpdb->prepare("SELECT MIN(od) AS od, MAX(ost) AS ost FROM {$wpdb->prefix}mgoms_desktop_aktywnosc2 WHERE konto = %d AND dzien = %s",$uid,wp_date('Y-m-d')),ARRAY_A); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- własna tabela aktywności
+            if(is_array($r)&&(int)$r['od']>0)$out['aktywnosc_dzis']=['pierwsze_logowanie'=>gmdate('c',(int)$r['od']),'ostatnia_aktywnosc'=>(int)$r['ost']>0?gmdate('c',(int)$r['ost']):null];
+        }
+        return $out;
     }
 
     /* ----- Ekrany startowe (tylko odczyt) ----- */
@@ -1541,7 +1740,9 @@ final class MGOMS_Center_Desktop {
         if(!isset(self::RIGHTS[$prawo])||in_array($prawo,['pakowanie','przejmowanie'],true)||!self::has($prawo))return false;
         if($t['rodzaj']==='zapis'&&!in_array($prawo,self::WRITE,true))return false;
         if(!empty($t['dane_osobowe'])&&!self::has('dane_kupujacych'))return false;
-        if(($t['kwota']??null)!==false&&!self::has('kwoty'))return false;
+        // 1.6.9 (R2 MG Allegro): 'kwota' => 'sam' = moduł sam pomija kwoty, gdy w context()['prawa'] nie ma `kwoty` (od 1.6.9 kontekst je podaje).
+        $kw=$t['kwota']??null;
+        if($kw!==false&&$kw!=='sam'&&!self::has('kwoty'))return false;
         $scope=MGOMS_Center_Mobile::scope($d);
         if(!MGOMS_Center_Mobile::visible($scope,(string)$t['modul']))return false;
         if((int)($t['poziom']??1)>2)return false; // ustawienia wtyczek i cały WordPress (poziom 3–4) tylko w panelu
@@ -1611,11 +1812,20 @@ final class MGOMS_Center_Desktop {
         return '';
     }
     private static function unlock($name){ if($name!=='')delete_option($name); }
+    /**
+     * Kontekst wywołania z aplikacji dla modułu (MGOMS_Center_Desktop::context()): konto, nazwa, komputer, zadanie; od 1.6.9 (R1 MG Allegro)
+     * także profil, jego nazwa i `prawa` tego wywołania (prawa profilu ∩ zakres komputera), np. żeby moduł sam pominął kwoty bez prawa `kwoty`.
+     */
+    private static function ctx_of($d,$zadanie){
+        $s=self::$sess;
+        return ['aplikacja'=>'MG OMS Desktop','konto'=>$s['u'],'nazwa'=>self::txt($s['user']->display_name,60),'komputer'=>self::txt($d['nazwa'],60),'zadanie'=>$zadanie,
+            'profil'=>(string)$s['acc']['profil'],'profil_nazwa'=>self::profile_name($s['acc']['profil']),'prawa'=>array_values((array)$s['prawa'])];
+    }
     /** Uprawnienie zadania na czas wywołania: konto „MG Pracownik” dostaje tylko `uprawnienie` zadania; kontekst dla dziennika modułu. */
     private static function as_task($t,$d,$fn){
         $s=self::$sess;
         self::$as=['u'=>$s['u'],'grant'=>self::is_worker($s['user'])?[(string)$t['uprawnienie']]:[],'deny'=>[]];
-        self::$ctx=['aplikacja'=>'MG OMS Desktop','konto'=>$s['u'],'nazwa'=>self::txt($s['user']->display_name,60),'komputer'=>self::txt($d['nazwa'],60),'zadanie'=>(string)$t['id']];
+        self::$ctx=self::ctx_of($d,(string)$t['id']);
         $prev=get_current_user_id();
         add_filter('user_has_cap',[__CLASS__,'caps'],999,4);
         wp_set_current_user($s['u']);
@@ -1833,6 +2043,7 @@ final class MGOMS_Center_Desktop {
      */
     private static function worklog($req,$d){
         unset($d);
+        if(!is_array(self::$sess))return self::no_session(); // 1.6.10: dziennik tylko z sesją pracownika
         global $wpdb;
         $team=self::has('dziennik_zespolu');
         $p=[];
@@ -2166,6 +2377,7 @@ final class MGOMS_Center_Desktop {
             unset($a['karta']);
             self::save_acc($uid,$a);
             delete_user_meta($uid,self::META_PIN);
+            self::pin_fails($uid,false);
             self::log('card_revoke',$uid);
             self::done();
         }
@@ -2196,7 +2408,9 @@ final class MGOMS_Center_Desktop {
             $a['v']=(int)($a['v']??0)+1;
             self::save_acc($uid,$a);
             delete_user_meta($uid,self::META_PIN); // nowe hasło (np. zgubione dane): PIN ustawia się od nowa
+            self::pin_fails($uid,false);
             self::end_sessions($uid);
+            self::unblock($uid); // 1.6.10: nowe hasło działa od razu, także po blokadzie za błędne próby
             self::log('password',$uid);
             self::$password=['name'=>$user->display_name,'pass'=>$pass];
             self::$notice_ok=true;
@@ -2207,6 +2421,7 @@ final class MGOMS_Center_Desktop {
             delete_user_meta($uid,self::META_UST);
             delete_user_meta($uid,self::META_OST);
             delete_user_meta($uid,self::META_PIN);
+            self::pin_fails($uid,false);
             self::end_sessions($uid);
             self::activity_delete($uid);
             self::log('removed',$uid);
@@ -2443,26 +2658,49 @@ final class MGOMS_Center_Desktop {
             self::$created=null;
             self::$password=null;
         }
-        // Lista pracowników
-        echo '<div class="mgoms-emp-bar"><h3>'.esc_html(self::x('Employees')).' <span class="mgoms-apps-n">'.esc_html((string)count($accounts)).'</span></h3>'.($accounts?'<input type="search" class="mgoms-emp-search" placeholder="🔍 '.esc_attr(self::x('Search employee…')).'" aria-label="'.esc_attr(self::x('Search employee…')).'" data-mgoms-emp-search>':'').'<button type="button" class="button button-primary mgoms-emp-addbtn" data-mgoms-add>＋ '.esc_html(self::x('Add employee')).'</button></div>';
+        // Lista pracowników (1.7.0, makieta zaakceptowana 05.12.2026): nagłówek sekcji, kafelki stanu, filtry i wiersze na pełną szerokość.
+        $now=time();
+        $online=[];
+        $idle=$set['bezczynnosc']*MINUTE_IN_SECONDS;
+        foreach(MGOMS_Center_Mobile::unpack(MGOMS_Center_Mobile::raw(self::OPT_SESSIONS)) as $ss){
+            if(!is_array($ss)||isset($ss['gdzie'])||$now-(int)($ss['t']??0)>self::TTL||$now-(int)($ss['w']??0)>$idle)continue;
+            $online[(int)($ss['u']??0)]=(string)($pcs[(string)($ss['k']??'')]['nazwa']??'');
+        }
+        $n_on=0;$n_off=0;$n_nopin=0;
+        foreach($accounts as $uid=>$x){
+            if(!empty($x['acc']['wyl']))$n_off++;else $n_on++;
+            if(!empty($x['acc']['karta'])&&(string)get_user_meta($uid,self::META_PIN,true)==='')$n_nopin++;
+        }
+        echo MGOMS_Center::section_head('people',self::x('Employees'),self::x('Accounts for the MG OMS Desktop app: each has a profile, a password or a card with a PIN, and a list of computers.'),'<button type="button" class="button button-primary mgoms-emp-addbtn" data-mgoms-add>'.MGOMS_Center::svg('plus',16).' '.esc_html(self::x('Add employee')).'</button>'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- section_head escapuje tekst, przycisk ze stałych i esc_html
         if(!$accounts)echo '<div class="mgoms-emp-empty"><div aria-hidden="true">👥</div><b>'.esc_html(self::x('No employees yet.')).'</b><p class="mgoms-muted">'.esc_html(self::x('Add the first employee: the wizard takes 5 short steps and prints the card.')).'</p></div>';
         else{
-            echo '<div class="mgoms-emps">';
+            $tile=static fn($ico,$cls,$label,$n,$f='')=>'<'.($f!==''?'button type="button" data-mgoms-emp-tile="'.esc_attr($f).'"':'div').' class="mgoms-stat'.($f==='all'?' is-on':'').'"><span class="mgoms-stat-ico '.esc_attr($cls).'">'.MGOMS_Center::svg($ico).'</span><span><small>'.esc_html(self::x($label)).'</small><b>'.esc_html((string)$n).'</b></span></'.($f!==''?'button':'div').'>';
+            echo '<div class="mgoms-stats">'.$tile('person','is-teal','All',count($accounts),'all').$tile('check','is-ok','Active',$n_on,'on').$tile('computer','is-vio','Working now',count(array_intersect_key($online,$accounts))).$tile('card','is-amb','Card without PIN',$n_nopin).$tile('off','is-err','Disabled',$n_off,'off').'</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $tile: esc_html/esc_attr i stałe SVG
+            echo '<div class="mgoms-filters"><label class="mgoms-field mgoms-field-search">'.MGOMS_Center::svg('search',16).'<input type="search" class="mgoms-emp-search" placeholder="'.esc_attr(self::x('Search employee…')).'" aria-label="'.esc_attr(self::x('Search employee…')).'" data-mgoms-emp-search></label>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ikona to stały SVG
+            echo '<div class="mgoms-segs" role="group" aria-label="'.esc_attr(self::x('State')).'"><button type="button" class="is-on" data-mgoms-emp-state="all">'.esc_html(self::x('All')).' <em>'.esc_html((string)count($accounts)).'</em></button><button type="button" data-mgoms-emp-state="on">'.esc_html(self::x('Active')).' <em>'.esc_html((string)$n_on).'</em></button><button type="button" data-mgoms-emp-state="off">'.esc_html(self::x('Disabled')).' <em>'.esc_html((string)$n_off).'</em></button></div>';
+            echo '<label class="mgoms-field"><span class="screen-reader-text">'.esc_html(self::x('Profile')).'</span><select data-mgoms-emp-prof><option value="">'.esc_html(self::x('Every profile')).'</option>';
+            foreach($profiles as $pid=>$pp)echo '<option value="'.esc_attr((string)$pid).'">'.esc_html(self::profile_name((string)$pid)).'</option>';
+            echo '</select></label></div>';
+            echo '<div class="mgoms-emps"><div class="mgoms-emp-head" aria-hidden="true"><span>'.esc_html(self::x('Employee')).'</span><span>'.esc_html(self::x('Profile')).'</span><span>'.esc_html(self::x('Login')).'</span><span>'.esc_html(self::x('Computers')).'</span><span>'.esc_html(self::x('Last')).'</span><span></span></div>';
             foreach($accounts as $uid=>$x){
                 $u=$x['user'];$a=$x['acc'];
                 $off=!empty($a['wyl']);
                 $sel=$a['komputery']??null;
-                $pc_txt=$sel===null?self::x('all computers'):($sel?implode(', ',array_map(static fn($i)=>(string)($pcs[$i]['nazwa']??$i),$sel)):self::x('no computer'));
+                $pc_txt=$sel===null?self::x('All'):($sel?implode(', ',array_map(static fn($i)=>(string)($pcs[$i]['nazwa']??$i),$sel)):self::x('no computer'));
                 $color=self::prof_color($a['profil']);
                 $last=(int)($a['ost']??0);
-                echo '<article class="mgoms-emp'.($off?' is-off':'').'" style="--prof:'.esc_attr($color).'" data-mgoms-emp="'.esc_attr((function_exists('mb_strtolower')?'mb_strtolower':'strtolower')($u->display_name.' '.$u->user_login.' '.self::profile_name($a['profil']))).'">';
-                echo '<div class="mgoms-emp-av" aria-hidden="true">'.esc_html(self::initials($u->display_name)).'</div><div class="mgoms-emp-main"><h4>'.esc_html($u->display_name).'</h4><p class="mgoms-emp-meta"><code>'.esc_html($u->user_login).'</code> · '.esc_html($last?sprintf(self::x('last login %s'),self::fmt($last)):self::x('never logged in')).'</p><p class="mgoms-emp-pills">';
-                echo '<span class="mgoms-pill '.($off?'is-write':'is-ok').'">● '.esc_html(self::x($off?'disabled':'active')).'</span>';
-                if(!empty($a['ukryte']))echo '<span class="mgoms-pill">🙈 '.esc_html(self::x('hidden on the login list')).'</span>';
-                if(!empty($a['karta']))echo '<span class="mgoms-pill">🪪 '.esc_html(self::x((string)get_user_meta($uid,self::META_PIN,true)!==''?'card + PIN':'card')).'</span>';
-                echo '<span class="mgoms-pill">💻 '.esc_html($pc_txt).'</span>';
+                $pin=(string)get_user_meta($uid,self::META_PIN,true)!=='';
+                $low=function_exists('mb_strtolower')?'mb_strtolower':'strtolower';
+                echo '<article class="mgoms-emp'.($off?' is-off':'').'" style="--prof:'.esc_attr($color).'" data-mgoms-emp="'.esc_attr($low($u->display_name.' '.$u->user_login.' '.self::profile_name($a['profil'])).' ~'.($off?'off':'on').' ~p-'.$a['profil']).'">';
+                echo '<div class="mgoms-emp-who"><div class="mgoms-emp-av" aria-hidden="true">'.esc_html(self::initials($u->display_name)).'</div>'.(isset($online[$uid])?'<i class="mgoms-emp-live" title="'.esc_attr(self::x('Working now')).'"></i>':'').'<div class="mgoms-emp-name"><h4>'.esc_html($u->display_name).'</h4><code>'.esc_html($u->user_login).'</code></div></div>';
+                echo '<div class="mgoms-emp-c"><span class="mgoms-emp-prof" style="--prof:'.esc_attr($color).'">'.esc_html(self::prof_icon($a['profil']).' '.self::profile_name($a['profil'])).'</span></div>';
+                echo '<div class="mgoms-emp-c mgoms-emp-pills"><span class="mgoms-pill">🔑 '.esc_html(self::x('password')).'</span>';
+                if(!empty($a['karta']))echo '<span class="mgoms-pill '.($pin?'is-ok':'is-warn').'">🪪 '.esc_html(self::x($pin?'card + PIN':'card without PIN')).'</span>';
+                if($off)echo '<span class="mgoms-pill is-write">● '.esc_html(self::x('disabled')).'</span>';
                 if(!self::is_worker($u))echo '<span class="mgoms-pill">🔑 '.esc_html(self::x('WordPress account')).'</span>';
-                echo '</p></div><div class="mgoms-emp-side"><span class="mgoms-emp-prof" style="--prof:'.esc_attr($color).'">'.esc_html(self::prof_icon($a['profil']).' '.self::profile_name($a['profil'])).'</span>';
+                echo '</div><div class="mgoms-emp-c"><b>'.esc_html($pc_txt).'</b>'.(!empty($a['ukryte'])?'<span>'.esc_html(self::x('hidden on the login list')).'</span>':'').'</div>';
+                echo '<div class="mgoms-emp-c">'.(isset($online[$uid])?'<b class="is-live">'.esc_html(self::x('now')).'</b><span>'.esc_html($online[$uid]).'</span>':'<b>'.esc_html($last?self::fmt($last):self::x('never logged in')).'</b>').'</div>';
+                echo '<div class="mgoms-emp-side">';
                 echo '<details class="mgoms-emp-menu"><summary class="button">'.esc_html(self::x('Manage')).' ▾</summary><div class="mgoms-emp-pop">';
                 echo '<details class="mgoms-phones-edit"><summary>'.esc_html(self::x('Profile, computers and state')).'</summary>';
                 self::form_open('edit');
@@ -2561,7 +2799,7 @@ document.querySelectorAll("[data-mgoms-add]").forEach(function(b){b.addEventList
 w.querySelector("[data-wiz-close]").addEventListener("click",function(){w.hidden=true;});
 var gp=w.querySelector("[data-wiz-goto-profiles]");if(gp)gp.addEventListener("click",function(e){var t=document.querySelector(".mgoms-apps-tabs a[data-pane=mgoms-pane-profiles]");if(t){e.preventDefault();t.click();}});
 show(1);w.hidden=!w.getAttribute("data-open");}
-var q=document.querySelector("[data-mgoms-emp-search]");if(q)q.addEventListener("input",function(){var t=q.value.toLowerCase().trim(),n=0;document.querySelectorAll("[data-mgoms-emp]").forEach(function(e){var hit=!t||e.getAttribute("data-mgoms-emp").indexOf(t)>-1;e.hidden=!hit;if(hit)n++;});var none=document.querySelector(".mgoms-emp-none");if(none)none.hidden=n>0;});
+var q=document.querySelector("[data-mgoms-emp-search]"),st="all",pf=document.querySelector("[data-mgoms-emp-prof]");function flt(){var t=q?q.value.toLowerCase().trim():"",p=pf?pf.value:"",n=0;document.querySelectorAll("[data-mgoms-emp]").forEach(function(e){var d=e.getAttribute("data-mgoms-emp"),hit=(!t||d.indexOf(t)>-1)&&(st==="all"||d.indexOf("~"+st)>-1)&&(!p||d.indexOf("~p-"+p.toLowerCase())>-1);e.hidden=!hit;if(hit)n++;});var none=document.querySelector(".mgoms-emp-none");if(none)none.hidden=n>0;}if(q)q.addEventListener("input",flt);if(pf)pf.addEventListener("change",flt);function setst(v){st=v;document.querySelectorAll("[data-mgoms-emp-state],[data-mgoms-emp-tile]").forEach(function(b){var k=b.getAttribute("data-mgoms-emp-state")||b.getAttribute("data-mgoms-emp-tile");b.classList.toggle("is-on",k===v);});flt();}document.querySelectorAll("[data-mgoms-emp-state],[data-mgoms-emp-tile]").forEach(function(b){b.addEventListener("click",function(){setst(b.getAttribute("data-mgoms-emp-state")||b.getAttribute("data-mgoms-emp-tile"));});});
 })();');
     }
     /** Profile i prawa (zakładka „Profile i prawa”). */
@@ -2710,13 +2948,13 @@ var q=document.querySelector("[data-mgoms-emp-search]");if(q)q.addEventListener(
         // Dziennik kont i logowań
         $log=array_slice(self::log_all(),0,300);
         if($log){
-            $labels=['added'=>'account added','changed'=>'account changed','password'=>'app password changed','removed'=>'removed from the app','login'=>'logged in','failed'=>'wrong password','blocked'=>'blocked for 15 minutes after 5 wrong passwords','logout'=>'logged out','settings'=>'login settings changed','rights'=>'profile rights changed','preset'=>'default settings of the profile changed','rollout'=>'default settings sent to the accounts','undo'=>'sending undone','deleted'=>'the WordPress user was deleted','elsewhere'=>'logged out on other computers after a login on this one','card'=>'new employee card printed','card_revoke'=>'employee card revoked','pin'=>'PIN for the card set in the app','check'=>'account check: tutorial','task'=>'change from the app (module task)','task_undo'=>'change from the app undone','profile_add'=>'own profile created','profile_rename'=>'own profile renamed','profile_delete'=>'own profile deleted','pakowanie'=>'packed','przejecie'=>'took over packing','activity_purge'=>'collected activity data deleted'];
+            $labels=['added'=>'account added','changed'=>'account changed','password'=>'app password changed','removed'=>'removed from the app','login'=>'logged in','failed'=>'wrong password','blocked'=>'blocked for 15 minutes after 5 wrong passwords','blocked_all'=>'blocked on all computers for 15 minutes after 15 wrong attempts','pin_locked'=>'card PIN switched off after 10 wrong PINs in a row','logout'=>'logged out','settings'=>'login settings changed','rights'=>'profile rights changed','preset'=>'default settings of the profile changed','rollout'=>'default settings sent to the accounts','undo'=>'sending undone','deleted'=>'the WordPress user was deleted','elsewhere'=>'logged out on other computers after a login on this one','card'=>'new employee card printed','card_revoke'=>'employee card revoked','pin'=>'PIN for the card set in the app','check'=>'account check: tutorial','task'=>'change from the app (module task)','task_undo'=>'change from the app undone','profile_add'=>'own profile created','profile_rename'=>'own profile renamed','profile_delete'=>'own profile deleted','pakowanie'=>'packed','przejecie'=>'took over packing','activity_purge'=>'collected activity data deleted'];
             echo '<details class="mgoms-phones-log" id="mgoms-accounts-log"><summary>'.esc_html(self::x('Log of accounts and logins')).'</summary><ul>';
             foreach($log as $e){
                 if(!is_array($e))continue;
                 $who=(int)($e['u']??0);
                 $wu=$who?get_userdata($who):null;
-                $author=$who===0?self::x(in_array($e['a']??'',['login','failed','blocked','logout'],true)?'app':'system'):($wu?$wu->display_name:sprintf(self::x('user no. %d (deleted)'),$who));
+                $author=$who===0?self::x(in_array($e['a']??'',['login','failed','blocked','blocked_all','pin_locked','logout'],true)?'app':'system'):($wu?$wu->display_name:sprintf(self::x('user no. %d (deleted)'),$who));
                 $k=(int)($e['k']??0);
                 $ku=$k?get_userdata($k):null;
                 $acc=$k?($ku?$ku->display_name:sprintf(self::x('user no. %d (deleted)'),$k)):'';

@@ -1,4 +1,4 @@
-.mgoms{--mgoms-navy:#071a2e;--mgoms-navy-2:#0b2d4a;--mgoms-ink:#0f2233;--mgoms-accent:#165c83;--mgoms-border:#d3e0ea;--mgoms-muted:#52616e;max-width:1280px;color:var(--mgoms-ink)}
+.mgoms{--mgoms-navy:#071a2e;--mgoms-navy-2:#0b2d4a;--mgoms-ink:#0f2233;--mgoms-accent:#165c83;--mgoms-border:#d3e0ea;--mgoms-muted:#52616e;color:var(--mgoms-ink)}
 .mgoms-header{display:flex;align-items:center;gap:18px;margin:20px 0 0;padding:24px 28px;border-radius:12px;background:linear-gradient(120deg,var(--mgoms-navy) 0%,var(--mgoms-navy-2) 62%,#0e5f86 100%);color:#fff}
 .mgoms-logo{flex:none;width:58px;height:58px;border-radius:8px}
 .mgoms-header h1{margin:2px 0 4px;padding:0;color:#fff;font-size:26px;font-weight:800;line-height:1.2}
@@ -377,3 +377,205 @@
 .mgoms-tour-dots i.is-on{background:#0b2d4a}
 @media (max-width:782px){.mgoms .mgoms-emps{grid-template-columns:1fr}.mgoms .mgoms-wiz-steps{flex-wrap:wrap;gap:8px}.mgoms .mgoms-wiz-steps li::after{display:none}.mgoms .mgoms-emp{flex-wrap:wrap}.mgoms .mgoms-emp-side{align-items:flex-start}}
 @media (prefers-reduced-motion:reduce){.mgoms-tour-spot{transition:none}}
+
+/* 1.7.0: nowy wygląd (makiety zaakceptowane przez właściciela 05.12.2026: „Pracownicy i aplikacje”, „Ustawienia”) i motyw jasny/ciemny
+   (wzór MG Allegro Q14: przełącznik na osobę, domyślnie jasny; ekrany WordPressa poza pulpitem zostają jasne). Kolory przez zmienne:
+   ciemny motyw tylko podmienia zmienne. Szerokość (standard 04.12.2026): pulpit, FAQ, Ustawienia do 1320 px, listy aplikacji na całą szerokość. */
+.mgoms{--c-bg:#f0f2f4;--c-card:#fff;--c-line:#e6edf3;--c-edge:#d3e0ea;--c-ink:#0f2233;--c-ink2:#2f4050;--c-muted:#5b6b78;--c-soft:#f6f9fb;--c-f-bg:#eef3f8;--c-f-edge:#d5e0ea;--c-chip:#eef2f6;
+ --c-teal:#0e5f86;--c-teal-bg:#e6f1f7;--c-ok:#1f7a45;--c-ok-bg:#e7f5ec;--c-warn:#9a5b00;--c-warn-bg:#fff3dc;--c-err:#b42318;--c-err-bg:#fdecea;--c-vio:#5b4bc4;--c-vio-bg:#efedfb;--c-red-bg:#fdeced;--c-red-ink:#c81f28;--c-shadow:0 10px 30px #0f22332e}
+.mgoms.is-ciemny{--c-bg:#0e141a;--c-card:#17202a;--c-line:#243241;--c-edge:#2c3b4a;--c-ink:#e3eaf1;--c-ink2:#c6d2dc;--c-muted:#93a4b3;--c-soft:#1b2530;--c-f-bg:#1d2833;--c-f-edge:#2c3b4a;--c-chip:#223040;
+ --c-teal:#38b6d4;--c-teal-bg:#16303d;--c-ok:#5fd38f;--c-ok-bg:#173327;--c-warn:#f2b54b;--c-warn-bg:#3a2e14;--c-err:#ff8f82;--c-err-bg:#3b1f1d;--c-vio:#a99cf5;--c-vio-bg:#272442;--c-red-bg:#3b1f22;--c-red-ink:#ff8f82;--c-shadow:0 10px 30px #0008;
+ --mgoms-ink:#e3eaf1;--mgoms-muted:#93a4b3;--mgoms-border:#2c3b4a;--mgoms-accent:#38b6d4;--mgoms-read:#6ea2ff;--mgoms-read-bg:#17243a;--mgoms-read-line:#2b4166;--mgoms-write:#ff8f82;--mgoms-write-bg:#3b1f1d;--mgoms-write-line:#5a2c28;color-scheme:dark}
+@media (prefers-color-scheme:dark){.mgoms.is-system{--c-bg:#0e141a;--c-card:#17202a;--c-line:#243241;--c-edge:#2c3b4a;--c-ink:#e3eaf1;--c-ink2:#c6d2dc;--c-muted:#93a4b3;--c-soft:#1b2530;--c-f-bg:#1d2833;--c-f-edge:#2c3b4a;--c-chip:#223040;
+ --c-teal:#38b6d4;--c-teal-bg:#16303d;--c-ok:#5fd38f;--c-ok-bg:#173327;--c-warn:#f2b54b;--c-warn-bg:#3a2e14;--c-err:#ff8f82;--c-err-bg:#3b1f1d;--c-vio:#a99cf5;--c-vio-bg:#272442;--c-red-bg:#3b1f22;--c-red-ink:#ff8f82;--c-shadow:0 10px 30px #0008;
+ --mgoms-ink:#e3eaf1;--mgoms-muted:#93a4b3;--mgoms-border:#2c3b4a;--mgoms-accent:#38b6d4;--mgoms-read:#6ea2ff;--mgoms-read-bg:#17243a;--mgoms-read-line:#2b4166;--mgoms-write:#ff8f82;--mgoms-write-bg:#3b1f1d;--mgoms-write-line:#5a2c28;color-scheme:dark}
+ body.mgoms-theme-system #wpcontent,body.mgoms-theme-system #wpfooter{background:#0e141a}body.mgoms-theme-system #wpfooter{color:#93a4b3}}
+body.mgoms-theme-ciemny #wpcontent,body.mgoms-theme-ciemny #wpfooter{background:#0e141a}body.mgoms-theme-ciemny #wpfooter{color:#93a4b3}
+.mgoms{color:var(--c-ink);font-family:"Inter","Segoe UI",Ubuntu,"Noto Sans",-apple-system,BlinkMacSystemFont,Arial,sans-serif}
+.mgoms.is-tab-apps{max-width:none}
+.mgoms h2,.mgoms h3,.mgoms h4,.mgoms .mgoms-main h2{color:var(--c-ink)}
+.mgoms .mgoms-muted,.mgoms .mgoms-text,.mgoms .mgoms-footer{color:var(--c-muted)}
+.mgoms a{color:var(--c-teal)}
+.mgoms .mgoms-nav a,.mgoms .mgoms-header a,.mgoms a.mgoms-btn,.mgoms .mgoms-about-btn.is-main{color:#fff}
+.mgoms .mgoms-nav a{color:#cfe2ee}.mgoms .mgoms-nav a.is-active,.mgoms .mgoms-nav a:hover{color:#fff}
+/* Powierzchnie dawnych kart przez zmienne (jasny wygląd bez zmian, ciemny podmienia zmienne). */
+.mgoms .mgoms-tile,.mgoms .mgoms-card,.mgoms .mgoms-wiz,.mgoms .mgoms-emp-pop,.mgoms .mgoms-wiz-tile,.mgoms .mgoms-wiz-prof,.mgoms .mgoms-phones-tile,.mgoms .mgoms-phones-play,.mgoms details.mgoms-grp,.mgoms .mgoms-about-btn:not(.is-main),.mgoms .mgoms-order-item,.mgoms .mgoms-accounts-cardprint{background:var(--c-card);border-color:var(--c-edge);color:var(--c-ink)}
+.mgoms .mgoms-facts div,.mgoms .mgoms-others-list li,.mgoms .mgoms-tile.is-extra,.mgoms .mgoms-accounts-preset,.mgoms .mgoms-apps-note,.mgoms .mgoms-emp-empty,.mgoms .mgoms-wiz-steps,.mgoms .mgoms-wiz-foot,.mgoms .mgoms-card-foot{background:var(--c-soft);border-color:var(--c-edge)}
+.mgoms .mgoms-card-state{background:var(--c-soft);border-color:var(--c-line)}.mgoms .mgoms-card-state p,.mgoms .mgoms-about-rule ul,.mgoms .mgoms-about-mod-body p{color:var(--c-ink2)}
+.mgoms .mgoms-k{border-color:var(--c-line);background:var(--c-card)}.mgoms .mgoms-k.is-zero{background:var(--c-soft);border-color:var(--c-line)}
+.mgoms .widefat,.mgoms .widefat td,.mgoms .widefat th{background:var(--c-card);border-color:var(--c-line);color:var(--c-ink)}
+.mgoms .widefat thead th,.mgoms .widefat tfoot th{background:var(--c-soft);color:var(--c-muted)}
+.mgoms .striped>tbody>:nth-child(odd){background:var(--c-soft)}
+.mgoms .notice{background:var(--c-card);color:var(--c-ink)}
+.mgoms details.mgoms-grp>summary{background:var(--mgoms-read-bg)}.mgoms details.mgoms-grp.is-plain{border-color:var(--c-edge);border-left-color:var(--c-muted)}.mgoms details.mgoms-grp.is-plain>summary{background:var(--c-soft);color:var(--c-ink2)}
+.mgoms .mgoms-grp-n{background:var(--c-card)}
+.mgoms .mgoms-accounts-rights td,.mgoms .mgoms-accounts-rights th,.mgoms .mgoms-wiz-sum li{border-color:var(--c-line)}
+/* Pola „premium” (MG Allegro Q30): tło, zaokrąglenie, wyraźniejsza czcionka; jedna wysokość. */
+.mgoms input[type=text],.mgoms input[type=search],.mgoms input[type=password],.mgoms input[type=url],.mgoms input[type=number],.mgoms input[type=email],.mgoms select,.mgoms textarea{min-height:40px;padding:6px 12px;border:1px solid var(--c-f-edge);border-radius:10px;background-color:var(--c-f-bg);color:var(--c-ink);font-size:14px;font-weight:600;box-shadow:none}
+.mgoms select{padding-right:32px}
+.mgoms input::placeholder,.mgoms textarea::placeholder{color:#8a9aa8;font-weight:500}
+.mgoms input:hover:not(:disabled),.mgoms select:hover:not(:disabled){border-color:#b8c9d8}
+.mgoms input:focus,.mgoms select:focus,.mgoms textarea:focus{border-color:var(--c-teal);background-color:var(--c-card);box-shadow:0 0 0 3px color-mix(in srgb,var(--c-teal) 22%,transparent);outline:0}
+.mgoms input.small-text{width:64px}
+/* Przyciski: główny w czerwieni MG OMS Center, pozostałe obrysowane (makiety 05.12.2026). */
+.mgoms .button{min-height:40px;padding:0 15px;border-radius:10px;font-weight:700;display:inline-flex;align-items:center;gap:7px;line-height:1}
+.mgoms .button.button-small{min-height:30px;padding:0 9px;border-radius:8px}
+.mgoms .button-primary{background:var(--mgoms-red);border-color:var(--mgoms-red);color:#fff}
+.mgoms .button-primary:hover,.mgoms .button-primary:focus{background:#c81f28;border-color:#c81f28;color:#fff}
+.mgoms .button:not(.button-primary){background:var(--c-card);border-color:var(--c-teal);color:var(--c-teal)}
+.mgoms .button:not(.button-primary):hover{background:var(--c-teal-bg);border-color:var(--c-teal);color:var(--c-teal)}
+.mgoms .button-link,.mgoms .button-link-delete{min-height:0;padding:0;border:0;background:none}
+.mgoms .button-link-delete{color:var(--c-err)}
+/* Przełącznik motywu przy zakładkach. */
+.mgoms .mgoms-theme{margin:6px 0 6px auto;display:inline-flex;align-self:center;border:1px solid #ffffff33;border-radius:10px;overflow:hidden}
+.mgoms .mgoms-theme button{padding:6px 11px;border:0;background:none;color:#cfe2ee;font:700 12.5px inherit;cursor:pointer}
+.mgoms .mgoms-theme button+button{border-left:1px solid #ffffff22}
+.mgoms .mgoms-theme button.is-on,.mgoms .mgoms-theme button:hover{background:#ffffff1f;color:#fff}
+.mgoms .mgoms-theme button:focus-visible{outline:2px solid #ff8a8f;outline-offset:-2px}
+/* Układ z menu sekcji z lewej (Ustawienia, Pracownicy i aplikacje). */
+.mgoms .mgoms-lay{display:grid;grid-template-columns:280px minmax(0,1fr);gap:18px;align-items:start;margin-top:16px}
+.mgoms .mgoms-side{position:sticky;top:42px;display:flex;flex-direction:column;gap:2px;padding:10px;background:var(--c-card);border:1px solid var(--c-edge);border-radius:14px}
+.mgoms .mgoms-side nav{display:flex;flex-direction:column;gap:2px;margin:0;border:0}
+.mgoms .mgoms-side-top{display:flex;align-items:center;gap:11px;margin:0 0 4px;padding:11px 12px;border:1px solid var(--c-edge);border-radius:11px;background:var(--c-soft)}
+.mgoms .mgoms-side-top b{display:block;font-size:14px}.mgoms .mgoms-side-top span:not(.mgoms-side-badge){font-size:12.5px;color:var(--c-muted)}
+.mgoms .mgoms-side-badge{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#0b2d4a;color:#fff;font-weight:800;font-size:13px}
+.mgoms .mgoms-side-group{margin:0;padding:10px 10px 4px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8a9aa8}
+.mgoms .mgoms-side .mgoms-side-item,.mgoms .mgoms-apps-tabs a.mgoms-side-item{display:flex;align-items:center;gap:11px;margin:0;padding:8px 10px;border:0;border-radius:10px;color:var(--c-ink);font-weight:600;font-size:14.5px;text-decoration:none;white-space:nowrap}
+.mgoms .mgoms-side-item:hover{background:var(--c-soft);color:var(--c-ink)}
+.mgoms .mgoms-side-item:focus{outline:2px solid var(--mgoms-red);outline-offset:-2px;box-shadow:none}
+.mgoms .mgoms-side-ico{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--c-f-bg);color:var(--c-teal)}
+.mgoms .mgoms-side-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mgoms .mgoms-side-state,.mgoms .mgoms-side .mgoms-apps-n{flex:none;min-width:0;padding:2px 8px;border-radius:999px;background:var(--c-chip);color:var(--c-muted);font-size:11.5px;font-weight:700}
+.mgoms .mgoms-side-state.is-ok{background:var(--c-ok-bg);color:var(--c-ok)}
+.mgoms .mgoms-side-item.is-on,.mgoms .mgoms-apps-tabs a.mgoms-side-item.is-on{background:var(--c-red-bg);color:var(--c-red-ink)}
+.mgoms .mgoms-side-item.is-on .mgoms-side-ico{background:var(--mgoms-red);color:#fff}
+.mgoms .mgoms-side .mgoms-tour-bar{flex-direction:column;align-items:stretch;gap:6px;margin:10px 0 0;padding:12px;border:1px dashed var(--c-edge);border-radius:12px;background:none;font-size:12.5px;color:var(--c-muted)}
+.mgoms .mgoms-side .mgoms-tour-bar strong{display:block;color:var(--c-ink);font-size:13.5px}
+.mgoms .mgoms-side .mgoms-tour-bar>span:first-child{display:none}
+.mgoms .mgoms-side .mgoms-tour-bar .button{justify-content:center}
+.mgoms .mgoms-body{display:flex;flex-direction:column;gap:14px;min-width:0}
+.mgoms .mgoms-body>.notice,.mgoms .mgoms-body .notice.inline{margin:0}
+/* Nagłówek sekcji i karty. */
+.mgoms .mgoms-sec-head{display:flex;align-items:center;gap:14px;padding:16px 20px;background:var(--c-card);border:1px solid var(--c-edge);border-radius:14px}
+.mgoms .mgoms-sec-ico{flex:none;width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:var(--mgoms-red);color:#fff}
+.mgoms .mgoms-sec-txt{min-width:0}.mgoms .mgoms-sec-head h2{margin:0;font-size:21px;font-weight:800}.mgoms .mgoms-sec-head p{margin:2px 0 0;color:var(--c-muted);font-size:13.5px}
+.mgoms .mgoms-sec-act{margin-left:auto;display:flex;flex-wrap:wrap;gap:10px}
+.mgoms .mgoms-cards2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.mgoms .mgoms-cards2[hidden]{display:none}
+.mgoms .mgoms-box{display:block;min-width:0;margin:0;padding:0;overflow:hidden;background:var(--c-card);border:1px solid var(--c-edge);border-radius:14px;color:var(--c-ink)}
+.mgoms .mgoms-box.is-wide{grid-column:1/-1}
+.mgoms .mgoms-box-head{display:flex;align-items:center;gap:10px;margin:0;padding:12px 16px;border-bottom:1px solid var(--c-line);font-size:15px;font-weight:700}
+.mgoms .mgoms-box-head small{margin-left:auto;color:var(--c-muted);font-size:12px;font-weight:600}
+.mgoms .mgoms-box-ico{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center}
+.mgoms .is-teal{background:var(--c-teal-bg);color:var(--c-teal)}.mgoms .is-red{background:var(--c-red-bg);color:var(--c-red-ink)}.mgoms .is-vio{background:var(--c-vio-bg);color:var(--c-vio)}.mgoms .is-ok.mgoms-box-ico,.mgoms .mgoms-stat-ico.is-ok{background:var(--c-ok-bg);color:var(--c-ok)}.mgoms .is-amb{background:var(--c-warn-bg);color:var(--c-warn)}.mgoms .is-err{background:var(--c-err-bg);color:var(--c-err)}
+.mgoms .mgoms-box-body{display:grid;gap:4px;padding:12px 16px 14px}
+.mgoms .mgoms-box-note{margin:6px 0 0;padding:10px 12px;border:1px dashed var(--c-edge);border-radius:12px;background:var(--c-soft);color:var(--c-muted);font-size:12.5px}
+.mgoms .mgoms-box-link{justify-self:start;margin-top:4px;font-weight:700;text-decoration:none}
+/* Przełącznik (pole wyboru z wyglądem suwaka). */
+.mgoms .mgoms-sw-row{display:flex;align-items:center;gap:13px;padding:11px 0;border-top:1px solid var(--c-line);cursor:pointer}
+.mgoms .mgoms-sw-row:first-child{border-top:0}
+.mgoms .mgoms-sw-row.is-locked{cursor:default}
+.mgoms .mgoms-sw-ico{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--c-f-bg);color:var(--c-teal)}
+.mgoms .mgoms-sw-txt{flex:1;min-width:0}.mgoms .mgoms-sw-txt b{display:block;font-size:15px;font-weight:600}.mgoms .mgoms-sw-txt span{display:block;color:var(--c-muted);font-size:12.5px}
+.mgoms input.mgoms-sw{flex:none;appearance:none;-webkit-appearance:none;position:relative;width:44px;height:25px;margin:0;border:0;border-radius:999px;background:#c5d3de;cursor:pointer;transition:background .15s}
+.mgoms input.mgoms-sw::before{content:"";position:absolute;left:3px;top:3px;width:19px;height:19px;margin:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:left .15s}
+.mgoms input.mgoms-sw:checked{background:#1f7a45}.mgoms input.mgoms-sw:checked::before{left:22px;content:""}
+.mgoms input.mgoms-sw:disabled{opacity:.55;cursor:not-allowed}
+.mgoms input.mgoms-sw:focus-visible{outline:2px solid var(--mgoms-red);outline-offset:2px}
+.mgoms.is-ciemny input.mgoms-sw{background:#33465a}.mgoms.is-ciemny input.mgoms-sw:checked{background:#2f9e5f}
+@media (prefers-color-scheme:dark){.mgoms.is-system input.mgoms-sw{background:#33465a}.mgoms.is-system input.mgoms-sw:checked{background:#2f9e5f}}
+@media (prefers-reduced-motion:reduce){.mgoms input.mgoms-sw,.mgoms input.mgoms-sw::before{transition:none}}
+/* Wybór jednej z opcji jako przełącznik segmentowy (pola radio). */
+.mgoms .mgoms-seg{display:flex;margin:0;padding:0;border:1px solid var(--c-f-edge);border-radius:10px;overflow:hidden;background:var(--c-f-bg)}
+.mgoms .mgoms-seg label{flex:1;position:relative;cursor:pointer}
+.mgoms .mgoms-seg label+label{border-left:1px solid var(--c-f-edge)}
+.mgoms .mgoms-seg input{position:absolute;opacity:0;inset:0;margin:0}
+.mgoms .mgoms-seg span{display:flex;align-items:center;justify-content:center;min-height:42px;padding:6px 12px;text-align:center;color:var(--c-muted);font-weight:600}
+.mgoms .mgoms-seg input:checked+span{background:var(--c-card);color:var(--c-ink);box-shadow:inset 0 -3px 0 var(--mgoms-red);font-weight:700}
+.mgoms .mgoms-seg input:focus-visible+span{outline:2px solid var(--mgoms-red);outline-offset:-2px}
+.mgoms .mgoms-seg input:disabled+span{cursor:not-allowed}
+/* Belka „Zapisz zmiany”: przyklejona do dołu ekranu, jak w MG Allegro. */
+.mgoms .mgoms-savebar{position:sticky;bottom:12px;z-index:5;display:flex;align-items:center;gap:14px;margin-top:14px;padding:10px 14px;border-radius:14px;background:#0b1f33;box-shadow:var(--c-shadow)}
+.mgoms .mgoms-savebar-txt{color:#cfe2ee;font-size:13.5px}.mgoms .mgoms-savebar.is-dirty .mgoms-savebar-txt{color:#fff;font-weight:700}
+.mgoms .mgoms-savebar .mgoms-savebar-undo{margin-left:auto;background:transparent!important;border-color:#ffffff40!important;color:#cfe2ee!important}
+.mgoms .mgoms-apps-moved{display:flex;align-items:center;gap:12px;padding:14px 18px;font-size:15px;text-decoration:none}
+.mgoms .mgoms-apps-moved .mgoms-go{margin-left:auto;font-weight:700}
+/* Dawne karty w sekcjach Ustawień (klucz AI, kolejność, kopia) w stylu kart. */
+.mgoms .mgoms-body .mgoms-panel{max-width:none;margin:0;padding:16px 18px;border:1px solid var(--c-edge);border-radius:14px}
+.mgoms .mgoms-body .mgoms-panel h3{margin:0 0 6px;font-size:16px}
+.mgoms .mgoms-order-item{border-radius:10px;border-left-width:4px}
+/* Pracownicy i aplikacje: zakładki jako menu sekcji, nagłówki części. */
+.mgoms .mgoms-apps{max-width:none}
+.mgoms .mgoms-apps .mgoms-lay{margin-top:16px}
+.mgoms .mgoms-apps-pane{display:flex;flex-direction:column;gap:14px}
+.mgoms .mgoms-apps-pane[hidden]{display:none}
+.mgoms .mgoms-apps .mgoms-phones{max-width:none;margin-top:0}
+.mgoms .mgoms-apps-legend{margin:0;color:var(--c-muted)}
+.mgoms .mgoms-apps .mgoms-tile{border-top-width:1px;border-radius:14px}
+/* Pracownicy: kafelki stanu, filtry, lista w wierszach. */
+.mgoms .mgoms-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.mgoms .mgoms-stat{display:flex;align-items:center;gap:12px;min-width:0;padding:12px 14px;border:1px solid var(--c-edge);border-radius:14px;background:var(--c-card);color:var(--c-ink);font:inherit;text-align:left}
+button.mgoms-stat{cursor:pointer}.mgoms button.mgoms-stat:hover{border-color:#b8c9d8}
+.mgoms .mgoms-stat.is-on{border-color:#f1a3a7;box-shadow:0 0 0 3px #e3262f1a}
+.mgoms .mgoms-stat-ico{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center}
+.mgoms .mgoms-stat small{display:block;color:var(--c-muted);font-size:12px;font-weight:700}.mgoms .mgoms-stat b{font-size:20px}
+.mgoms .mgoms-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;border:1px solid var(--c-edge);border-radius:14px;background:var(--c-card)}
+.mgoms .mgoms-field{display:flex;align-items:center;margin:0}
+.mgoms .mgoms-field-search{flex:1;min-width:220px;position:relative}
+.mgoms .mgoms-field-search svg{position:absolute;left:12px;color:#7d8f9e;pointer-events:none}
+.mgoms .mgoms-field-search input{width:100%;padding-left:36px}
+.mgoms .mgoms-segs{display:inline-flex;border:1px solid var(--c-f-edge);border-radius:10px;overflow:hidden;background:var(--c-f-bg)}
+.mgoms .mgoms-segs button{min-height:40px;padding:0 13px;border:0;background:none;color:var(--c-muted);font:600 14px inherit;cursor:pointer}
+.mgoms .mgoms-segs button+button{border-left:1px solid var(--c-f-edge)}
+.mgoms .mgoms-segs button.is-on{background:var(--c-card);color:var(--c-ink);box-shadow:inset 0 -3px 0 var(--mgoms-red);font-weight:700}
+.mgoms .mgoms-segs em{margin-left:4px;font-style:normal;font-size:11.5px;color:#8a9aa8}
+.mgoms .mgoms-emps{display:block;border:1px solid var(--c-edge);border-radius:14px;background:var(--c-card)}
+.mgoms .mgoms-emp-head,.mgoms .mgoms-emp{display:grid;grid-template-columns:minmax(220px,1.6fr) minmax(140px,.9fr) minmax(170px,1.1fr) minmax(150px,1fr) minmax(130px,.8fr) 130px;gap:14px;align-items:center;padding:12px 18px}
+.mgoms .mgoms-emp-head{min-height:42px;padding-top:0;padding-bottom:0;border-radius:14px 14px 0 0;background:var(--c-soft);border-bottom:1px solid var(--c-line);color:var(--c-muted);font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.mgoms .mgoms-emp{margin:0;border:0;border-bottom:1px solid var(--c-line);border-left:0;background:none}
+.mgoms .mgoms-emp:last-of-type{border-bottom:0}
+.mgoms .mgoms-emp[hidden]{display:none}
+.mgoms .mgoms-emp.is-off{opacity:.75;background:var(--c-soft)}
+.mgoms .mgoms-emp-who{display:flex;align-items:center;gap:12px;min-width:0;position:relative}
+.mgoms .mgoms-emp-av{width:42px;height:42px;border-radius:12px;font-size:15px}
+.mgoms .mgoms-emp-live{position:absolute;left:33px;top:31px;width:13px;height:13px;border-radius:50%;background:#2fb46a;border:2.5px solid var(--c-card)}
+.mgoms .mgoms-emp-name{min-width:0}.mgoms .mgoms-emp h4{margin:0;font-size:15px}.mgoms .mgoms-emp-name code{padding:0;background:none;color:var(--c-muted);font-size:12px}
+.mgoms .mgoms-emp-c{min-width:0;font-size:13px}.mgoms .mgoms-emp-c b{display:block;font-weight:600;font-size:14px}.mgoms .mgoms-emp-c span{color:var(--c-muted);font-size:12.5px}
+.mgoms .mgoms-emp-c b.is-live{color:var(--c-ok)}
+.mgoms .mgoms-emp-pills{display:flex;flex-wrap:wrap;gap:6px}
+.mgoms .mgoms-emp-prof{padding:4px 11px;border-radius:999px;background:color-mix(in srgb,var(--prof) 10%,var(--c-card));font-size:12.5px}
+.mgoms .mgoms-pill{padding:3px 10px;border:0;border-radius:999px;background:var(--c-chip);color:var(--c-muted)}
+.mgoms .mgoms-pill.is-ok{background:var(--c-ok-bg);color:var(--c-ok)}.mgoms .mgoms-pill.is-warn{background:var(--c-warn-bg);color:var(--c-warn)}.mgoms .mgoms-pill.is-write{background:var(--c-err-bg);color:var(--c-err)}
+.mgoms .mgoms-emp-side{display:flex;justify-content:flex-end;align-items:center}
+.mgoms .mgoms-emp-menu>summary.button{min-height:36px}
+.mgoms .mgoms-emp-pop{border-radius:12px;box-shadow:var(--c-shadow)}
+.mgoms .mgoms-emp-empty{border-radius:14px}
+@media (max-width:1280px){.mgoms .mgoms-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1100px){.mgoms .mgoms-lay{grid-template-columns:1fr}.mgoms .mgoms-side{position:static}.mgoms .mgoms-side nav{flex-direction:row;flex-wrap:wrap}.mgoms .mgoms-side-group{display:none}.mgoms .mgoms-cards2{grid-template-columns:1fr}
+ .mgoms .mgoms-emp-head{display:none}.mgoms .mgoms-emp{grid-template-columns:1fr 1fr;gap:8px 14px}.mgoms .mgoms-emp-who{grid-column:1/-1}.mgoms .mgoms-emp-side{justify-content:flex-start}}
+@media (max-width:782px){.mgoms .mgoms-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.mgoms .mgoms-emp{grid-template-columns:1fr}.mgoms .mgoms-sec-head{flex-wrap:wrap}.mgoms .mgoms-sec-act{margin-left:0}.mgoms .mgoms-savebar{flex-wrap:wrap}.mgoms .mgoms-savebar .mgoms-savebar-undo{margin-left:0}}
+
+/* 1.7.0: poprawki po zrzutach. Komunikaty WordPressa i stany kart przez zmienne (czytelne w obu motywach). */
+.mgoms .notice p,.mgoms .notice strong{color:var(--c-ink)}
+.mgoms .mgoms-card-state.is-warning{background:var(--c-warn-bg);border-color:var(--c-line);border-left-color:#d97706}.mgoms .mgoms-card-state.is-warning .mgoms-card-status{color:var(--c-warn)}
+.mgoms .mgoms-card-state.is-error{background:var(--c-err-bg);border-color:var(--c-line);border-left-color:#b32d2e}.mgoms .mgoms-card-state.is-error .mgoms-card-status{color:var(--c-err)}
+.mgoms .mgoms-phones-new,.mgoms .mgoms-phones-tile:has(input:checked),.mgoms .mgoms-wiz-tile:has(input:checked){background:var(--c-teal-bg)}
+.mgoms .mgoms-tour-bar{background:var(--c-teal-bg);border-color:var(--c-edge)}
+.mgoms .mgoms-side .mgoms-side-label{white-space:normal;line-height:1.25}
+.mgoms .mgoms-emp-head,.mgoms .mgoms-emp{grid-template-columns:minmax(200px,1.5fr) minmax(150px,1fr) minmax(160px,1.1fr) minmax(130px,.9fr) minmax(120px,.8fr) 112px}
+.mgoms .mgoms-emp-prof{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.mgoms .mgoms-emp-c{overflow-wrap:anywhere}
+.mgoms.is-ciemny .mgoms-k dd{color:color-mix(in srgb,var(--mg-c) 65%,#fff)}
+.mgoms.is-ciemny .mgoms-k{background:linear-gradient(180deg,var(--c-card) 0%,color-mix(in srgb,var(--mg-c) 10%,var(--c-card)) 100%)}
+.mgoms.is-ciemny .mgoms-k.is-zero dd{color:#5d6d7c}
+.mgoms.is-ciemny .mgoms-card-status{color:var(--c-ok)}
+.mgoms.is-ciemny .mgoms-badge{background:var(--c-teal-bg);color:var(--c-teal)}
+.mgoms.is-ciemny .mgoms-update{background:var(--c-warn-bg);color:var(--c-warn)}
+@media (prefers-color-scheme:dark){
+.mgoms.is-system .mgoms-k dd{color:color-mix(in srgb,var(--mg-c) 65%,#fff)}
+.mgoms.is-system .mgoms-k{background:linear-gradient(180deg,var(--c-card) 0%,color-mix(in srgb,var(--mg-c) 10%,var(--c-card)) 100%)}
+.mgoms.is-system .mgoms-k.is-zero dd{color:#5d6d7c}
+.mgoms.is-system .mgoms-card-status{color:var(--c-ok)}
+.mgoms.is-system .mgoms-badge{background:var(--c-teal-bg);color:var(--c-teal)}
+.mgoms.is-system .mgoms-update{background:var(--c-warn-bg);color:var(--c-warn)}
+}

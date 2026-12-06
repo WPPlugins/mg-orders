@@ -5,6 +5,24 @@ if(!defined('ABSPATH'))exit;
  * Każda zmiana: [tekst angielski, tłumaczenie polskie].
  */
 return [
+    '1.7.0'=>['2026-12-05',[
+        ['MG OMS Center dashboard (connector 1.7.0): new look of Settings and Employees and apps: a section menu on the left, clear cards with switches, employee list with filters and a save bar.','Pulpit MG OMS Center (łącznik 1.7.0): nowy wygląd Ustawień oraz Pracowników i aplikacji: menu sekcji z lewej, czytelne karty z przełącznikami, lista pracowników z filtrami i belka zapisu.'],
+        ['MG OMS Center dashboard (connector 1.7.0): light or dark look of the dashboard, chosen by each person (light by default).','Pulpit MG OMS Center (łącznik 1.7.0): jasny albo ciemny wygląd pulpitu, wybierany przez każdą osobę (domyślnie jasny).'],
+    ]],
+    '1.6.11'=>['2026-12-04',[
+        ['MG OMS Center dashboard (connector 1.6.11): better protection of employee cards in the MG OMS Desktop app. Recommended update.','Pulpit MG OMS Center (łącznik 1.6.11): lepsza ochrona kart pracowników w aplikacji MG OMS Desktop. Zalecana aktualizacja.'],
+    ]],
+    '1.6.10'=>['2026-12-04',[
+        ['MG OMS Center dashboard (connector 1.6.10): security fixes and stronger privacy limits in the MG OMS apps. Recommended update.','Pulpit MG OMS Center (łącznik 1.6.10): poprawki bezpieczeństwa i mocniejsze granice prywatności w aplikacjach MG OMS. Zalecana aktualizacja.'],
+    ]],
+    '1.6.9'=>['2026-11-30',[
+        ['MG OMS Center dashboard (connector 1.6.9): the MG OMS Desktop app shows an employee card (packing today, this week and month, best day, all packages, average time, mistakes, the last 7 days and what the person is packing now) and can print a ready shipping label from a shipping module on a computer with "Shipping data"; the connector buys nothing.','Pulpit MG OMS Center (łącznik 1.6.9): aplikacja MG OMS Desktop pokazuje kartę pracownika (pakowanie dziś, w tym tygodniu i miesiącu, najlepszy dzień, wszystkie paczki, średni czas, pomyłki, ostatnie 7 dni i co osoba teraz pakuje) i może wydrukować gotową etykietę przesyłki z modułu przesyłek na komputerze z „Danymi do wysyłki”; łącznik niczego nie kupuje.'],
+        ['MG OMS Center dashboard (connector 1.6.9): module tasks of the MG OMS Desktop app know the profile and the rights of the employee, so a module can leave out amounts itself for an employee without the right to amounts.','Pulpit MG OMS Center (łącznik 1.6.9): zadania modułów w aplikacji MG OMS Desktop znają profil i prawa pracownika, więc moduł może sam pominąć kwoty pracownikowi bez prawa do kwot.'],
+    ]],
+    '1.6.8'=>['2026-11-29',[
+        ['MG OMS Center dashboard (connector 1.6.8): in the MG OMS apps the order list shows up to 3 items with pictures, whether the order is paid, cash on delivery, has a tracking number or a buyer note, since when it has its status and the dispatch deadline; the order details show the pickup point and the invoice data (only on a computer with "Shipping data").','Pulpit MG OMS Center (łącznik 1.6.8): w aplikacjach MG OMS lista zamówień pokazuje do 3 pozycji ze zdjęciami, czy zamówienie jest opłacone, za pobraniem, ma numer przesyłki albo uwagę kupującego, od kiedy ma swój stan i termin wysyłki; szczegóły zamówienia pokazują punkt odbioru i dane do faktury (tylko na komputerze z „Danymi do wysyłki”).'],
+        ['MG OMS Center dashboard (connector 1.6.8): sales channels can have a full badge (for example a black Empik badge with white text) and tags from the channel module next to the badge (for example "Smart" at Allegro); in packing the MG OMS Desktop app shows the channel, the dispatch deadline, the payment method and larger product pictures.','Pulpit MG OMS Center (łącznik 1.6.8): kanały sprzedaży mogą mieć pełną plakietkę (np. czarną Empik z białym napisem) i znaczniki od modułu kanału obok plakietki (np. „Smart” przy Allegro); w pakowaniu aplikacja MG OMS Desktop pokazuje kanał, termin wysyłki, metodę płatności i większe zdjęcia produktów.'],
+    ]],
     '1.6.7'=>['2026-11-28',[
         ['MG OMS Center dashboard (connector 1.6.7): new permission of a computer "Shipping data" (delivery address, phone, buyer note and order notes) for packing: selected by itself when you allow packing on a new computer, off for existing computers until you select it, never for phones; in the profiles Warehouse worker, Manager and Administrator it is on by default. Who turned it on or off is in the log, and the privacy policy text describes it.','Pulpit MG OMS Center (łącznik 1.6.7): nowe uprawnienie komputera „Dane do wysyłki” (adres dostawy, telefon, uwaga kupującego i notatki zamówienia) do pakowania: zaznacza się samo, gdy pozwolisz na pakowanie na nowym komputerze, dla istniejących komputerów wyłączone, dopóki go nie zaznaczysz, nigdy dla telefonów; w profilach Magazynier, Kierownik i Administrator domyślnie włączone. Kto je włączył albo wyłączył, widać w dzienniku, a opisuje je tekst do polityki prywatności.'],
     ]],

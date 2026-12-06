@@ -98,6 +98,14 @@ final class MGOMS_Center_Mobile {
     const LOCALES=['pl'=>'pl_PL','en'=>'en_US','de'=>'de_DE'];
     /** Teksty: źródło angielskie => [polski, niemiecki]. */
     const TR=[
+        // 1.7.0
+        'People'=>['Ludzie','Personen'],
+        'Devices'=>['Urządzenia','Geräte'],
+        'Other'=>['Inne','Sonstiges'],
+        'A profile says what the employee sees and what they may change in the store. The computer can only narrow it.'=>['Profil mówi, co pracownik widzi i co może zmieniać w sklepie. Komputer może to tylko zawęzić.','Ein Profil legt fest, was die Person sieht und im Shop ändern darf. Der Computer kann es nur einschränken.'],
+        'Computers with the MG OMS Desktop app: what they show and whether they may pack or change store data.'=>['Komputery z aplikacją MG OMS Desktop: co pokazują i czy mogą pakować albo zmieniać dane sklepu.','Computer mit der App MG OMS Desktop: was sie zeigen und ob sie packen oder Shopdaten ändern dürfen.'],
+        'Phones with the MG OMS Mobile app: a read-only view of the store.'=>['Telefony z aplikacją MG OMS Mobile: podgląd sklepu tylko do odczytu.','Telefone mit der App MG OMS Mobile: Ansicht des Shops nur zum Lesen.'],
+        'Who added, changed or revoked what, and the login settings of the apps.'=>['Kto co dodał, zmienił albo odebrał, i ustawienia logowania aplikacji.','Wer was hinzugefügt, geändert oder entzogen hat, und die Anmeldeeinstellungen der Apps.'],
         // 1.6.7: „Dane do wysyłki”
         'Shipping data for packing on this computer: delivery address, phone, buyer note and order notes'=>['Dane do wysyłki przy pakowaniu na tym komputerze: adres dostawy, telefon, uwaga kupującego i notatki zamówienia','Versanddaten zum Verpacken an diesem Computer: Lieferadresse, Telefon, Käuferhinweis und Bestellnotizen'],
         'The packer sees where and to whom the parcel goes. Selected by itself when you allow packing on a new computer; you can clear it. Off for existing computers until you select it. Only for computers, never for phones (GDPR: only for people who send parcels).'=>['Pakujący widzi, dokąd i do kogo idzie paczka. Zaznacza się samo, gdy pozwolisz na pakowanie na nowym komputerze; możesz to odznaczyć. Dla istniejących komputerów wyłączone, dopóki sam nie zaznaczysz. Tylko komputery, nigdy telefony (RODO: tylko dla osób, które wysyłają paczki).','Die packende Person sieht, wohin und an wen das Paket geht. Wird automatisch ausgewählt, wenn Sie das Verpacken an einem neuen Computer erlauben; Sie können es abwählen. Für bestehende Computer aus, bis Sie es auswählen. Nur Computer, nie Telefone (DSGVO: nur für Personen, die Pakete versenden).'],
@@ -434,6 +442,21 @@ final class MGOMS_Center_Mobile {
         }
         $out=preg_replace($re,'—',(string)$s);
         return is_string($out)?$out:'';
+    }
+    /**
+     * 1.6.10: tekst notatki zamówienia albo uwagi kupującego. Zawsze bez adresów e-mail; dla urządzenia bez prawa do kwot
+     * ($noamt) także bez kwot z walutą (scrub) i bez samych liczb z dwoma miejscami po przecinku („Refunded 12.00”, „pobranie 150,00”).
+     * Czyszczenie przed obcięciem do limitu, żeby kwota przecięta limitem nie została w połowie. Daty (28.11.2026), godziny (10:00),
+     * telefony i numery wersji zostają. To zabezpieczenie, nie gwarancja: kwoty słownie albo bez groszy („pobranie 150”) nie wykryje.
+     */
+    public static function note_text($s,$max,$noamt){
+        $t=self::no_email(self::txt($s,2000));
+        if($noamt){
+            $t=self::scrub($t);
+            $m=preg_replace('/(?<![\d.,])\d{1,3}(?:[ \x{00A0}\x{202F}.,\']?\d{3})*[.,]\d{2}(?!\d|[.,]\d)/u','—',$t);
+            $t=is_string($m)?$m:'';
+        }
+        return self::cut($t,$max);
     }
     /** Tekst zdarzenia: bez adresów e-mail i kwot (powiadomienie widać na zablokowanym ekranie); czyszczenie przed obcięciem. */
     private static function event_text($s){
@@ -801,7 +824,8 @@ final class MGOMS_Center_Mobile {
      * Część komputera to pierwszy krok: pełne zarządzanie (konta pracowników, profile, zapis) przyjdzie z etapem 1 MG OMS Desktop 1.0.
      */
     public static function apps_card(){
-        echo '<section class="mgoms-tile mgoms-panel mgoms-apps" id="mgoms-apps"><h2>'.esc_html(self::x('MG OMS apps')).'</h2>';
+        // 1.7.0 (makieta zaakceptowana przez właściciela 05.12.2026, notatki `makieta-pracownicy-2/`): menu sekcji z lewej zamiast zakładek u góry.
+        echo '<section class="mgoms-apps" id="mgoms-apps"><h2 class="screen-reader-text">'.esc_html(self::x('MG OMS apps')).'</h2>';
         if(current_user_can('manage_woocommerce')){
             if(wp_parse_url(home_url(),PHP_URL_SCHEME)!=='https'&&!in_array((string)wp_parse_url(home_url(),PHP_URL_HOST),['localhost','127.0.0.1'],true))echo '<div class="notice notice-warning inline"><p>'.esc_html(self::x('This store does not use HTTPS, so the app will not connect. Enable HTTPS (SSL) for the store first.')).'</p></div>';
             $msg=isset($_GET['mgoms_mobile'])?sanitize_key(wp_unslash($_GET['mgoms_mobile'])):''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- tylko komunikat po przekierowaniu z zapisu
@@ -819,33 +843,39 @@ final class MGOMS_Center_Mobile {
         // 1.6.0 (makieta zaakceptowana przez właściciela 28.11.2026): Pracownicy, Profile i prawa, Komputery, Telefony, Dziennik i ustawienia.
         $tabs=[];
         if($accounts){
-            $tabs['mgoms-pane-accounts']=['👥','Employees',count(MGOMS_Center_Desktop::accounts_list())];
-            $tabs['mgoms-pane-profiles']=['🛡','Profiles and rights',count(MGOMS_Center_Desktop::profiles())];
+            $tabs['mgoms-pane-accounts']=['people','Employees',count(MGOMS_Center_Desktop::accounts_list()),'People'];
+            $tabs['mgoms-pane-profiles']=['shield','Profiles and rights',count(MGOMS_Center_Desktop::profiles()),'People'];
         }
-        $tabs['mgoms-pane-computers']=['💻','Computers',$count('komputer')];
-        $tabs['mgoms-pane-phones']=['📱','Phones',$count('telefon')];
-        $tabs['mgoms-pane-log']=['📜','Log and settings',null];
-        echo '<p class="mgoms-tour-bar"><span aria-hidden="true">🎓</span> <span><strong>'.esc_html(self::x('First time here?')).'</strong> '.esc_html(self::x('The tutorial shows in 7 steps where to add employees, computers and phones. It changes nothing.')).'</span> <button type="button" class="button" data-mgoms-tour>'.esc_html(self::x('Start the tutorial')).'</button></p>';
-        echo '<nav class="mgoms-apps-tabs" role="tablist" data-start="'.esc_attr($start).'">';
-        foreach($tabs as $pane=>[$ico,$label,$n])echo '<a href="#'.esc_attr($pane).'" role="tab" data-pane="'.esc_attr($pane).'"><span aria-hidden="true">'.esc_html($ico).'</span> '.esc_html(self::x($label)).($n!==null?' <span class="mgoms-apps-n">'.esc_html((string)$n).'</span>':'').'</a>';
-        echo '</nav><p class="mgoms-apps-legend"><span><i class="is-read" aria-hidden="true"></i> '.esc_html(self::x('Read: what the employee sees')).'</span><span><i class="is-write" aria-hidden="true"></i> '.esc_html(self::x('Write: what the employee changes in the store')).'</span></p>';
+        $tabs['mgoms-pane-computers']=['computer','Computers',$count('komputer'),'Devices'];
+        $tabs['mgoms-pane-phones']=['phone','Phones',$count('telefon'),'Devices'];
+        $tabs['mgoms-pane-log']=['clock','Log and settings',null,'Other'];
+        echo '<div class="mgoms-lay"><aside class="mgoms-side"><nav class="mgoms-apps-tabs" role="tablist" data-start="'.esc_attr($start).'" aria-label="'.esc_attr(self::x('MG OMS apps')).'">';
+        $group='';
+        foreach($tabs as $pane=>[$ico,$label,$n,$grp]){
+            if($grp!==$group){$group=$grp;echo '<p class="mgoms-side-group" role="presentation">'.esc_html(self::x($grp)).'</p>';}
+            echo '<a class="mgoms-side-item" href="#'.esc_attr($pane).'" role="tab" data-pane="'.esc_attr($pane).'"><span class="mgoms-side-ico">'.MGOMS_Center::svg($ico).'</span><span class="mgoms-side-label">'.esc_html(self::x($label)).'</span>'.($n!==null?'<span class="mgoms-side-state mgoms-apps-n">'.esc_html((string)$n).'</span>':'').'</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ikona to stały SVG
+        }
+        echo '</nav>';
+        echo '<div class="mgoms-tour-bar"><span aria-hidden="true">🎓</span> <span><strong>'.esc_html(self::x('First time here?')).'</strong> '.esc_html(self::x('The tutorial shows in 7 steps where to add employees, computers and phones. It changes nothing.')).'</span> <button type="button" class="button" data-mgoms-tour>'.esc_html(self::x('Start the tutorial')).'</button></div></aside><div class="mgoms-body">';
         if($accounts){
             MGOMS_Center_Desktop::notices();
             echo '<div class="mgoms-apps-pane" id="mgoms-pane-accounts" role="tabpanel">';
             MGOMS_Center_Desktop::card_accounts();
             echo '</div><div class="mgoms-apps-pane" id="mgoms-pane-profiles" role="tabpanel">';
+            echo MGOMS_Center::section_head('shield',self::x('Profiles and rights'),self::x('A profile says what the employee sees and what they may change in the store. The computer can only narrow it.')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- section_head escapuje
+            echo '<p class="mgoms-apps-legend"><span><i class="is-read" aria-hidden="true"></i> '.esc_html(self::x('Read: what the employee sees')).'</span><span><i class="is-write" aria-hidden="true"></i> '.esc_html(self::x('Write: what the employee changes in the store')).'</span></p>';
             MGOMS_Center_Desktop::card_profiles();
             echo '</div>';
         }
-        echo '<div class="mgoms-apps-pane" id="mgoms-pane-computers" role="tabpanel"><div class="mgoms-apps-part"><h3 class="mgoms-apps-title"><span aria-hidden="true">💻</span> '.esc_html(self::x('Computer')).'</h3>';
+        echo '<div class="mgoms-apps-pane" id="mgoms-pane-computers" role="tabpanel">'.MGOMS_Center::section_head('computer',self::x('Computers'),self::x('Computers with the MG OMS Desktop app: what they show and whether they may pack or change store data.')).'<div class="mgoms-apps-part">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- section_head escapuje
         self::panel('komputer');
-        echo '</div></div><div class="mgoms-apps-pane" id="mgoms-pane-phones" role="tabpanel"><div class="mgoms-apps-part"><h3 class="mgoms-apps-title"><span aria-hidden="true">📱</span> '.esc_html(self::x('Phone')).'</h3>';
+        echo '</div></div><div class="mgoms-apps-pane" id="mgoms-pane-phones" role="tabpanel">'.MGOMS_Center::section_head('phone',self::x('Phones'),self::x('Phones with the MG OMS Mobile app: a read-only view of the store.')).'<div class="mgoms-apps-part">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- section_head escapuje
         self::panel('telefon');
         echo '</div></div>';
-        echo '<div class="mgoms-apps-pane" id="mgoms-pane-log" role="tabpanel">';
+        echo '<div class="mgoms-apps-pane" id="mgoms-pane-log" role="tabpanel">'.MGOMS_Center::section_head('clock',self::x('Log and settings'),self::x('Who added, changed or revoked what, and the login settings of the apps.')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- section_head escapuje
         self::settings_log();
         if($accounts)MGOMS_Center_Desktop::card_settings();
-        echo '</div></section>';
+        echo '</div></div></div></section>';
         self::tour();
         self::panel_script();
     }
@@ -1169,7 +1199,7 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
         }
         // Trasy są pisane małymi literami: inna wielkość liter i sam korzeń przestrzeni nie istnieją (WordPress dopasowałby je mimo to).
         $route=(string)$request->get_route();
-        if(strpos($route.'/','/'.self::NS.'/')!==0||$route!==strtolower($route)||rtrim($route,'/')==='/'.self::NS)return self::none();
+        if(strpos($route.'/','/'.self::NS.'/')!==0||$route!==strtolower($route)||rtrim($route,'/')==='/'.self::NS||!preg_match('#^/[a-z0-9/_.-]+\z#',$route))return self::none(); // 1.6.10: trasa to wyłącznie małe litery, cyfry i znaki / _ . - (jedno, ścisłe sprawdzenie dla wszystkich tras)
         // 1.4.0: trasy aplikacji na komputer (konta, logowanie, pakowanie, ekrany startowe; desktop.php): tylko komputer, także POST.
         $desk=class_exists('MGOMS_Center_Desktop',false);
         if($desk&&MGOMS_Center_Desktop::is_route($request)){
@@ -1184,7 +1214,7 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
     }
     /** Żądanie do tej przestrzeni (także jej korzeń i adres pisany inną wielkością liter, bo WordPress dopasowuje trasy bez rozróżniania liter). */
     private static function ours($request){
-        return $request instanceof WP_REST_Request&&(bool)preg_match('#^/'.preg_quote(self::NS,'#').'(/|\z)#i',(string)$request->get_route());
+        return $request instanceof WP_REST_Request&&(bool)preg_match('#^/'.preg_quote(self::NS,'#').'(?![a-z0-9_.-])#i',(string)$request->get_route()); // 1.6.10: wszystko, co zaczyna się od przestrzeni i nie jest inną nazwą
     }
     /**
      * Klucz z nagłówka X-MGOMS-Key. Poprawny klucz zawsze przechodzi. Limit prób dotyczy jedynego przypadku, w którym zgadywanie
@@ -1637,7 +1667,60 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
         $st=(string)$o->get_status();
         return ['id'=>(int)$o->get_id(),'numer'=>self::txt($o->get_order_number(),30),'czas'=>$created?$created->format(DATE_ATOM):'','kwota'=>self::amount($o->get_total(),$s,(string)$o->get_currency()),
             'stan'=>$st,'stan_nazwa'=>$names[$st]??self::txt(wc_get_order_status_name($st),60),'stan_kolor'=>self::status_info()['statusy'][$st]['kolor']??null,'dostawa'=>self::txt($o->get_shipping_method(),120),'platnosc'=>self::txt($o->get_payment_method_title(),80),
-            'kraj'=>strtoupper(self::txt($o->get_shipping_country()?:$o->get_billing_country(),2)),'kupujacy'=>$buyer,'kanal'=>self::order_channel($o,$s)];
+            'kraj'=>strtoupper(self::txt($o->get_shipping_country()?:$o->get_billing_country(),2)),'kupujacy'=>$buyer,'kanal'=>self::order_channel($o,$s)]+self::order_marks($o);
+    }
+    /**
+     * 1.6.8 (lista jak w MG Zamówieniach 1.0, prośba MG OMS Desktop 0.9.8): do 3 pozycji z miniaturą, znaczniki (opłacone, pobranie,
+     * przesyłka, uwaga klienta bez treści), od kiedy w obecnym stanie (dziennik MG Zamówień) i „wyślij do”. Bez danych kupującego.
+     */
+    private static function order_marks($o){
+        $items=$o->get_items('line_item');
+        $short=[];
+        foreach(array_slice($items,0,3) as $item){
+            $p=is_callable([$item,'get_product'])?$item->get_product():null;
+            $short[]=['nazwa'=>self::txt($item->get_name(),200),'ilosc'=>(int)$item->get_quantity(),'miniatura'=>self::product_image($p,'woocommerce_thumbnail')];
+        }
+        $since=method_exists('MGOMS_Orders_Log','status_since')?self::call(['MGOMS_Orders_Log','status_since'],(int)$o->get_id(),(string)$o->get_status()):null;
+        $by=self::ship_by($o);
+        return ['pozycje_skrot'=>$short,'pozycji_wiecej'=>max(0,count($items)-3),'oplacone'=>(bool)$o->is_paid(),'pobranie'=>self::is_cod($o),
+            'przesylka'=>self::order_shipments($o)!==[],'notatka_klienta'=>trim((string)$o->get_customer_note())!=='',
+            'w_statusie_od'=>is_int($since)&&$since>0?gmdate('c',$since):null,'wyslij_do'=>$by?wp_date(DATE_ATOM,$by):null];
+    }
+    /** Adres obrazka produktu (rozmiar WordPressa; wariant bez zdjęcia: produkt główny) albo null. */
+    public static function product_image($p,$size){
+        if(!$p||!is_callable([$p,'get_image_id']))return null;
+        $id=(int)$p->get_image_id();
+        if(!$id&&$p->get_parent_id()){$par=wc_get_product($p->get_parent_id());$id=$par?(int)$par->get_image_id():0;}
+        $u=$id?wp_get_attachment_image_url($id,$size):'';
+        $u=self::link(is_string($u)?$u:'');
+        return $u!==''?$u:null;
+    }
+    /** Za pobraniem: metoda płatności WooCommerce „cod” albo pobranie z Allegro (meta MG Allegro, tylko odczyt). */
+    public static function is_cod($o){ return $o->get_payment_method()==='cod'||(string)$o->get_meta('_mga_cod')==='yes'; }
+    /** „Wyślij do” z kanału sprzedaży (Unix) albo 0: MG Zamówienia (ship_by, także filtr mgoms_orders_ship_by), bez nich meta MG Allegro. */
+    public static function ship_by($o){
+        if(method_exists('MGOMS_Orders_Packing','ship_by')){$t=self::call(['MGOMS_Orders_Packing','ship_by'],$o);if(is_numeric($t))return max(0,(int)$t);}
+        $raw=(string)$o->get_meta('_mga_ship_by');
+        return preg_match('/^\d{9,11}\z/',$raw)?(int)$raw:0;
+    }
+    /**
+     * 1.6.8: punkt odbioru (paczkomat, punkt) {nazwa, kod, adres, kod_pocztowy, miasto} albo null: kod z pól popularnych wtyczek (InPost,
+     * MG Allegro), opis z filtra `mgoms_center_pickup_point( ?array $punkt, WC_Order $o )` (moduł przesyłek może podać pełne dane). Tylko odczyt.
+     */
+    public static function pickup_point($o){
+        $code='';
+        foreach(['_parcel_machine_id','parcel_machine_id','_paczkomat_id','_mga_pickup_point'] as $k){$v=$o->get_meta($k);if(is_scalar($v)&&trim((string)$v)!==''){$code=(string)$v;break;}}
+        $p=$code!==''?['nazwa'=>(string)$o->get_shipping_method(),'kod'=>$code,'adres'=>(string)$o->get_meta('_parcel_machine_desc'),'kod_pocztowy'=>'','miasto'=>'']:null;
+        try{$f=apply_filters('mgoms_center_pickup_point',$p,$o);}catch(Throwable $e){$f=$p;}
+        if(!is_array($f)||!is_scalar($f['kod']??null)||trim((string)$f['kod'])==='')return null;
+        return ['nazwa'=>self::no_email(self::txt($f['nazwa']??'',120)),'kod'=>self::txt($f['kod'],40),'adres'=>self::no_email(self::txt($f['adres']??'',200)),'kod_pocztowy'=>self::txt($f['kod_pocztowy']??'',20),'miasto'=>self::txt($f['miasto']??'',80)];
+    }
+    /** 1.6.8: dane do faktury (adres rozliczeniowy, firma, NIP z pól popularnych wtyczek), bez e-maila i telefonu; tylko przy „Dane do wysyłki”. */
+    public static function invoice_data($o){
+        $nip='';
+        foreach(['_billing_tax_no','_billing_nip','_billing_vat_number','_vat_number','nip','billing_nip'] as $k){$v=$o->get_meta($k);if(is_scalar($v)&&trim((string)$v)!==''){$nip=(string)$v;break;}}
+        return ['nazwa'=>self::txt(trim($o->get_billing_first_name().' '.$o->get_billing_last_name()),120),'firma'=>self::txt($o->get_billing_company(),120),'nip'=>self::txt($nip,30),
+            'ulica'=>self::txt(trim($o->get_billing_address_1().' '.$o->get_billing_address_2()),200),'kod'=>self::txt($o->get_billing_postcode(),20),'miasto'=>self::txt($o->get_billing_city(),80),'kraj'=>strtoupper(self::txt($o->get_billing_country(),2))];
     }
     /**
      * Kanały sprzedaży dla telefonu: każdy kanał z metą zamówień (1.3.1, decyzja MENADŻERA 21.11.2026: etykieta {id, nazwa, kolor} to nie dane
@@ -1660,17 +1743,22 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
         return self::$channels[$key];
     }
     private static function channel_out($c){
-        return $c===null?['id'=>'sklep','nazwa'=>self::x('Store'),'kolor'=>null]:['id'=>$c['id'],'nazwa'=>self::txt($c['nazwa'],60),'kolor'=>$c['kolor']];
+        // 1.6.8: 'styl' (obrys|pelny) i 'znaczniki' (np. „Smart”, uzupełnia order_channel()).
+        return $c===null?['id'=>'sklep','nazwa'=>self::x('Store'),'kolor'=>null,'styl'=>'obrys','znaczniki'=>[]]:['id'=>$c['id'],'nazwa'=>self::txt($c['nazwa'],60),'kolor'=>$c['kolor'],'styl'=>($c['styl']??'')==='pelny'?'pelny':'obrys','znaczniki'=>[]];
     }
+    /** Kanał zamówienia dla aplikacji (Kanal z kontem i znacznikami); 1.6.8 publicznie dla pakowania w desktop.php. */
+    public static function order_channel_for($o,$s){ return self::order_channel($o,$s); }
     private static function order_channel($o,$s){
         // Konto sprzedawcy w kanale (np. login Allegro): dana sprzedawcy, nie kupującego, więc bez zgody na dane kupujących.
         if(!MGOMS_Center::channels_ready())return self::channel_out(null)+['konto'=>null];
         $c=MGOMS_Center_Channels::order_channel($o);
         if($c===null)return self::channel_out(null)+['konto'=>null];
         if(!isset(self::channels($s)[$c['id']]))return self::channel_out(null)+['konto'=>null];
-        if(!self::full($s,$c))return self::channel_out($c)+['konto'=>null];
+        $out=self::channel_out($c);
+        $out['znaczniki']=MGOMS_Center_Channels::tags($c,$o);
+        if(!self::full($s,$c))return $out+['konto'=>null];
         $konto=MGOMS_Center_Channels::account($c,$o);
-        return self::channel_out($c)+['konto'=>$konto!==''?self::mtxt($konto,60):null];
+        return $out+['konto'=>$konto!==''?self::mtxt($konto,60):null];
     }
     private static function is_order($o){
         return $o instanceof WC_Order&&$o->get_type()==='shop_order'&&$o->get_status()!=='checkout-draft';
@@ -1838,8 +1926,13 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
         // 1.6.7: adres dostawy, uwaga kupującego i notatki tylko z uprawnieniem komputera „Dane do wysyłki” (telefon nigdy); bez niego null.
         $ship=!empty($s['dane_wysylki']);
         $out['adres_dostawy']=$ship?self::shipping_address($o):null;
-        $out['uwaga_kupujacego']=$ship?self::no_email(self::txt($o->get_customer_note(),1000)):null;
-        $out['notatki']=$ship?self::order_notes($o):null;
+        // 1.6.10: bez prawa do kwot uwaga i notatki idą bez kwot (moduły wpisują tam kwoty).
+        $noamt=empty($s['kwoty']);
+        $out['uwaga_kupujacego']=$ship?self::note_text($o->get_customer_note(),1000,$noamt):null;
+        $out['notatki']=$ship?self::order_notes($o,$noamt):null;
+        // 1.6.8: punkt odbioru i dane do faktury tylko przy „Dane do wysyłki” (decyzja MENADŻERA 29.11.2026: NIE przy zgodzie na dane kupujących).
+        $out['punkt_odbioru']=$ship?self::pickup_point($o):null;
+        $out['dane_faktury']=$ship?self::invoice_data($o):null;
         return ['api'=>self::API,'zamowienie'=>$out];
     }
     /** 1.6.7: adres dostawy (bez adresu dostawy: adres rozliczeniowy) z telefonem, bez e-maila; tylko przy „Dane do wysyłki”. */
@@ -1857,13 +1950,13 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
         return is_string($m)?$m:'';
     }
     /** 1.6.7: notatki zamówienia (najnowsze 20): czas, tekst bez HTML, czy dla klienta, kto dodał (system albo osoba). */
-    private static function order_notes($o){
+    private static function order_notes($o,$noamt=false){
         if(!function_exists('wc_get_order_notes'))return [];
         $out=[];
         foreach(array_slice((array)wc_get_order_notes(['order_id'=>(int)$o->get_id(),'limit'=>20,'orderby'=>'date_created','order'=>'DESC']),0,20) as $n){
             if(!is_object($n))continue;
             $d=$n->date_created??null;
-            $out[]=['czas'=>$d instanceof WC_DateTime?$d->format(DATE_ATOM):'','tekst'=>self::no_email(self::txt(wp_strip_all_tags((string)($n->content??'')),1000)),'dla_klienta'=>!empty($n->customer_note),'autor'=>self::txt((string)($n->added_by??''),60)];
+            $out[]=['czas'=>$d instanceof WC_DateTime?$d->format(DATE_ATOM):'','tekst'=>self::note_text((string)($n->content??''),1000,$noamt),'dla_klienta'=>!empty($n->customer_note),'autor'=>self::txt((string)($n->added_by??''),60)];
         }
         return $out;
     }
@@ -1958,7 +2051,7 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
         set_transient($key,$c,MINUTE_IN_SECONDS);
         return true;
     }
-    /** Szukanie zamówień: numer (dokładny albo początek), numer przesyłki; nazwisko, firma, adres dostawy, e-mail i telefon tylko przy zgodzie na dane kupujących. Produkty: nazwa, SKU, EAN. */
+    /** Szukanie zamówień: numer (dokładny albo początek), numer przesyłki; od 1.6.10 pola kupującego tylko te, które urządzenie może zobaczyć (imię i nazwisko: „Dane kupujących”; miasto dostawy: „Dane kupujących” albo „Dane do wysyłki”; firma, ulica, pełny e-mail, pełny telefon: tylko „Dane do wysyłki”). Produkty: nazwa, SKU, EAN. */
     private static function szukaj($req,$s,$d){
         $typ=self::param($req,'typ');
         $q=self::param($req,'q');
@@ -1987,22 +2080,33 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
             // Numery nadawane przez wtyczki numeracji (pole _order_number).
             if($hpos)$ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT order_id FROM {$wpdb->prefix}wc_orders_meta WHERE meta_key='_order_number' AND meta_value LIKE %s ORDER BY order_id DESC LIMIT 20",$like)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela HPOS z prefiksu bazy; wartości przez prepare
             else $ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key='_order_number' AND meta_value LIKE %s ORDER BY post_id DESC LIMIT 20",$like)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery -- numery zamówień wtyczek numeracji, wartości przez prepare
-        }elseif($s['dane_kupujacych']||!empty($s['dane_wysylki'])){
-            // Bez zgody na dane kupujących sklep po nazwisku nie szuka (umowa API, decyzja właściciela).
-            // 1.6.5: też firma, adres dostawy (ulica, miasto), e-mail i telefon; wynik to dalej tylko imię i miasto (zgoda „dane kupujących”).
+        }else{
+            // 1.6.10: szukanie tylko po polach, które to urządzenie może zobaczyć.
+            // Imię i nazwisko: tylko ze zgodą „Dane kupujących” (decyzja właściciela 20.11.2026; tak też opisują to aplikacje). Miasto dostawy: przy „Dane kupujących”
+            // albo „Dane do wysyłki”. Firma i ulica: tylko „Dane do wysyłki”. E-mail: tylko „Dane do wysyłki” i wyłącznie pełny, dokładny adres.
             $mid='%'.$wpdb->esc_like($q).'%';
-            if($hpos)$ids=array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT order_id FROM {$wpdb->prefix}wc_order_addresses WHERE (address_type='billing' AND (last_name LIKE %s OR first_name LIKE %s OR CONCAT(first_name,' ',last_name) LIKE %s OR company LIKE %s OR email LIKE %s)) OR (address_type='shipping' AND (address_1 LIKE %s OR city LIKE %s OR company LIKE %s)) ORDER BY order_id DESC LIMIT 20",$like,$like,$like,$like,$like,$mid,$like,$like))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela HPOS z prefiksu bazy; wartości przez prepare
-            else{
-                $ids=array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ('_billing_last_name','_billing_first_name','_billing_company','_billing_email','_shipping_city','_shipping_company') AND meta_value LIKE %s ORDER BY post_id DESC LIMIT 20",$like))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery -- dane kupującego tylko przy zgodzie, wartości przez prepare
-                $ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key='_shipping_address_1' AND meta_value LIKE %s ORDER BY post_id DESC LIMIT 20",$mid)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery -- adres dostawy tylko przy zgodzie, wartości przez prepare
+            $wys=!empty($s['dane_wysylki']);
+            $kup=!empty($s['dane_kupujacych']);
+            $email=strtolower($q); $is_email=(bool)preg_match('/^[^@\\s]+@[^@\\s]+\\.[a-z]{2,}\\z/i',$q);
+            if($hpos){
+                // Osobne zapytania o stałej treści (bez składania warunków w locie), każde tylko przy swoim uprawnieniu.
+                if($kup)$ids=array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT order_id FROM {$wpdb->prefix}wc_order_addresses WHERE address_type='billing' AND (last_name LIKE %s OR first_name LIKE %s OR CONCAT(first_name,' ',last_name) LIKE %s) ORDER BY order_id DESC LIMIT 20",$like,$like,$like))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela HPOS z prefiksu bazy; wartości przez prepare
+                if($kup||$wys)$ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT order_id FROM {$wpdb->prefix}wc_order_addresses WHERE address_type='shipping' AND city LIKE %s ORDER BY order_id DESC LIMIT 20",$like)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela HPOS z prefiksu bazy; wartości przez prepare
+                if($wys)$ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT order_id FROM {$wpdb->prefix}wc_order_addresses WHERE (address_type='billing' AND company LIKE %s) OR (address_type='shipping' AND (company LIKE %s OR address_1 LIKE %s)) ORDER BY order_id DESC LIMIT 20",$like,$like,$mid)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela HPOS z prefiksu bazy; wartości przez prepare
+                if($wys&&$is_email)$ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT order_id FROM {$wpdb->prefix}wc_order_addresses WHERE address_type='billing' AND email = %s ORDER BY order_id DESC LIMIT 20",$email)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela HPOS z prefiksu bazy; wartości przez prepare
+            }else{
+                if($kup)$ids=array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ('_billing_last_name','_billing_first_name') AND meta_value LIKE %s ORDER BY post_id DESC LIMIT 20",$like))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery -- imię i nazwisko tylko przy zgodzie, wartości przez prepare
+                if($kup||$wys)$ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key='_shipping_city' AND meta_value LIKE %s ORDER BY post_id DESC LIMIT 20",$like)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery -- miasto dostawy tylko przy prawie do danych kupujących albo danych do wysyłki, wartości przez prepare
+                if($wys)$ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE (meta_key IN ('_billing_company','_shipping_company') AND meta_value LIKE %s) OR (meta_key='_shipping_address_1' AND meta_value LIKE %s) ORDER BY post_id DESC LIMIT 20",$like,$mid)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery -- firma i ulica tylko z „Dane do wysyłki”, wartości przez prepare
+                if($wys&&$is_email)$ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key='_billing_email' AND meta_value = %s ORDER BY post_id DESC LIMIT 20",$email)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery -- e-mail tylko dokładny i tylko z „Dane do wysyłki”, wartości przez prepare
             }
         }
-        // 1.6.5: telefon kupującego (same cyfry, bez spacji i myślników), tylko przy zgodzie na dane kupujących.
+        // 1.6.10: telefon kupującego tylko z „Dane do wysyłki” i tylko pełny numer (co najmniej 9 cyfr).
         $digits=preg_replace('/\D+/','',$q);
-        if(($s['dane_kupujacych']||!empty($s['dane_wysylki']))&&preg_match('/^\+?[\d\s()-]{7,20}\z/',$q)&&strlen((string)$digits)>=7){
+        if(!empty($s['dane_wysylki'])&&preg_match('/^\+?[\d\s()-]{9,20}\z/',$q)&&strlen((string)$digits)>=9){
             $ph='%'.$wpdb->esc_like(substr((string)$digits,-9)).'%';
             if($hpos)$ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT order_id FROM {$wpdb->prefix}wc_order_addresses WHERE REPLACE(REPLACE(REPLACE(phone,' ',''),'-',''),'+','') LIKE %s ORDER BY order_id DESC LIMIT 20",$ph)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela HPOS z prefiksu bazy; wartości przez prepare
-            else $ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ('_billing_phone','_shipping_phone') AND REPLACE(REPLACE(REPLACE(meta_value,' ',''),'-',''),'+','') LIKE %s ORDER BY post_id DESC LIMIT 20",$ph)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery -- telefon kupującego tylko przy zgodzie, wartości przez prepare
+            else $ids=array_merge($ids,array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ('_billing_phone','_shipping_phone') AND REPLACE(REPLACE(REPLACE(meta_value,' ',''),'-',''),'+','') LIKE %s ORDER BY post_id DESC LIMIT 20",$ph)))); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery -- telefon tylko z „Dane do wysyłki” i tylko pełny numer, wartości przez prepare
         }
         // 1.6.5: numer przesyłki (MG Zamówienia, InPost, Furgonetka, Allegro, WooCommerce Shipment Tracking); bez danych osobowych, więc bez zgody.
         if(preg_match('/^[A-Za-z0-9-]{8,40}\z/',$q)){

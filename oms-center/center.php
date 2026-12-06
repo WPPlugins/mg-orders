@@ -11,7 +11,7 @@ if(!defined('ABSPATH'))exit;
  * nie zależy od żadnego modułu i nie miesza domen tekstów wtyczki w katalogu WordPress.org.
  */
 final class MGOMS_Center {
-    const VERSION='1.6.7';
+    const VERSION='1.7.0';
     const SLUG='mgoms-center';
     const SHOP='https://mgoms.pl';
     /** Publiczna lista najnowszych wersji modułów (bez danych sklepu w zapytaniu). */
@@ -43,6 +43,8 @@ final class MGOMS_Center {
     const TAGLINES=['zamowienia'=>'From payment to shipping','importownik'=>'Products from wholesalers','filtrownik'=>'Filters and bulk editing','wyszukiwacz'=>'Shop filters and search','cennik'=>'Prices and promotions','allegro'=>'Selling on Allegro','b2b'=>'Sales to businesses','raporty'=>'What to do now','agent'=>'AI assistant in your shop','magazyn'=>'Know what is on the shelf','social'=>'Posts about your products'];
     /** Wspólny klucz AI dla modułów MG (decyzja użytkownika 12.11.2026): opcje z szyfrogramem, poza kopiami ustawień. */
     const OPT_AI='mgoms_center_ai_';
+    /** 1.7.0: wygląd pulpitu na osobę (meta użytkownika): jasny (domyślnie), ciemny albo jak system. */
+    const META_THEME='mgoms_center_motyw';
     /** Wersja umowy zadań modułów dla MG Agenta (pomysly/mg-agent.md, „Umowa zadań modułów, wersja 1”, decyzja użytkownika 12.11.2026). */
     const UMOWA=1;
     /** Wspólne kody błędów zadań; każdy inny kod łącznik zamienia na `blad`. */
@@ -69,6 +71,43 @@ final class MGOMS_Center {
     ];
     /** Tłumaczenie polskie: klucz to tekst angielski. */
     const PL=[
+        // 1.7.0: nowe Ustawienia i motyw
+        'Settings sections'=>'Sekcje ustawień',
+        '%d MG modules'=>'Moduły MG: %d',
+        'dashboard %s'=>'pulpit %s',
+        'yours'=>'Twoja',
+        'admin + manager'=>'admin + kierownik',
+        'on'=>'włączone',
+        '%d key'=>'kluczy: %d',
+        'Appearance'=>'Wygląd',
+        'Security'=>'Bezpieczeństwo',
+        'Connections'=>'Połączenia',
+        'Tools'=>'Narzędzia',
+        'Menu and dashboard'=>'Menu i pulpit',
+        'Order of modules'=>'Kolejność modułów',
+        'Access to the dashboard'=>'Dostęp do pulpitu',
+        'New versions'=>'Nowe wersje',
+        'AI key'=>'Klucz AI',
+        'Settings backup'=>'Kopia ustawień',
+        'Side menu'=>'Menu boczne',
+        'left side of the panel'=>'lewa strona panelu',
+        'module cards'=>'karty modułów',
+        'Light or dark look: the switch next to the tabs, saved for you only.'=>'Jasny albo ciemny wygląd: przełącznik obok zakładek, zapamiętany tylko dla Ciebie.',
+        'only an administrator changes it'=>'zmienia tylko administrator',
+        'Phones and computers added by a shop manager wait while access is for administrators only.'=>'Telefony i komputery dodane przez kierownika sklepu czekają, dopóki dostęp jest tylko dla administratorów.',
+        'New versions of modules'=>'Nowe wersje modułów',
+        'No unsaved changes'=>'Brak niezapisanych zmian',
+        'Unsaved changes: %d'=>'Niezapisane zmiany: %d',
+        'Undo changes'=>'Cofnij zmiany',
+        'Look of the dashboard'=>'Wygląd pulpitu',
+        'Light'=>'Jasny',
+        'Dark'=>'Ciemny',
+        'Like the system'=>'Jak system',
+        'How MG OMS Center looks in the WordPress panel. The settings apply to everyone in this store.'=>'Jak MG OMS Center wygląda w panelu WordPressa. Ustawienia dotyczą wszystkich osób w tym sklepie.',
+        'Who sees the MG OMS Center menu and dashboard. Each module keeps its own permissions.'=>'Kto widzi menu MG OMS Center i pulpit. Każdy moduł ma swoje uprawnienia.',
+        'The only contact with mgoms.pl: the list of the latest version numbers, with your consent.'=>'Jedyny kontakt z mgoms.pl: lista numerów najnowszych wersji, za Twoją zgodą.',
+        'Enter the key once and every MG module with AI uses it. A module can still have its own key, which then takes priority.'=>'Wpisz klucz raz, a użyje go każdy moduł MG z AI. Moduł może mieć własny klucz, który ma wtedy pierwszeństwo.',
+        'One click downloads the settings of every MG module. Each file is restored in its own module, always with a preview and undo.'=>'Jednym kliknięciem pobierasz ustawienia każdego modułu MG. Każdy plik wczytujesz w jego module, zawsze z podglądem i cofnięciem.',
         'Dashboard'=>'Pulpit',
         'Employees and apps'=>'Pracownicy i aplikacje',
         'Employees and apps - MG OMS Center'=>'Pracownicy i aplikacje - MG OMS Center',
@@ -306,7 +345,7 @@ final class MGOMS_Center {
         'Your account'=>'Twoje konto',
     ];
     /** Niemieckie nazwy zakładek (1.2.1): zgodne z aplikacją MG OMS Mobile i jej opisem w Google Play („Einstellungen → Telefone”). Reszta pulpitu po angielsku. */
-    const DE=['Desktop app'=>'Desktop-App','Dashboard'=>'Dashboard','Employees and apps'=>'Mitarbeitende und Apps','Employees and apps - MG OMS Center'=>'Mitarbeitende und Apps - MG OMS Center','Phones, computers and employee accounts are in the tab'=>'Telefone, Computer und Mitarbeiterkonten finden Sie im Tab','Settings'=>'Einstellungen','Phone app'=>'Handy-App','Changelog'=>'Änderungsprotokoll','About MG OMS'=>'Über MG OMS'];
+    const DE=['Light'=>'Hell','Dark'=>'Dunkel','Like the system'=>'Wie das System','Look of the dashboard'=>'Aussehen des Dashboards','Settings sections'=>'Einstellungsbereiche','Menu and dashboard'=>'Menü und Dashboard','Order of modules'=>'Reihenfolge der Module','Access to the dashboard'=>'Zugriff auf das Dashboard','New versions'=>'Neue Versionen','AI key'=>'KI-Schlüssel','Settings backup'=>'Einstellungssicherung','Appearance'=>'Aussehen','Security'=>'Sicherheit','Connections'=>'Verbindungen','Tools'=>'Werkzeuge','No unsaved changes'=>'Keine ungespeicherten Änderungen','Unsaved changes: %d'=>'Ungespeicherte Änderungen: %d','Undo changes'=>'Änderungen verwerfen','Side menu'=>'Seitenmenü','New versions of modules'=>'Neue Modulversionen','Desktop app'=>'Desktop-App','Dashboard'=>'Dashboard','Employees and apps'=>'Mitarbeitende und Apps','Employees and apps - MG OMS Center'=>'Mitarbeitende und Apps - MG OMS Center','Phones, computers and employee accounts are in the tab'=>'Telefone, Computer und Mitarbeiterkonten finden Sie im Tab','Settings'=>'Einstellungen','Phone app'=>'Handy-App','Changelog'=>'Änderungsprotokoll','About MG OMS'=>'Über MG OMS'];
     private static $dir='';
     private static $ready=false;
     /** Zadania zebrane w tym żądaniu (tasks() woła moduły raz na żądanie). */
@@ -329,6 +368,8 @@ final class MGOMS_Center {
         add_action('admin_post_mgoms_center_backup',[__CLASS__,'download_backup']);
         add_action('admin_post_mgoms_center_order',[__CLASS__,'save_order']);
         add_action('admin_post_mgoms_center_ai',[__CLASS__,'save_ai']);
+        add_action('admin_post_mgoms_center_theme',[__CLASS__,'save_theme']);
+        add_filter('admin_body_class',[__CLASS__,'body_class']);
         add_filter('login_redirect',[__CLASS__,'login_redirect'],20,3);
         add_action('load-toplevel_page_'.self::SLUG,[__CLASS__,'old_tabs'],1);
         add_filter('admin_title',[__CLASS__,'apps_title']);
@@ -415,13 +456,13 @@ final class MGOMS_Center {
         if(!self::channels_ready())return [];
         return array_map(['MGOMS_Center_Channels','public_info'],MGOMS_Center_Channels::all());
     }
-    /** Kanał zamówienia (opis jak w channels() plus 'konto': konto sprzedawcy w kanale albo null) albo null = zwykłe zamówienie sklepu. */
+    /** Kanał zamówienia (opis jak w channels() plus 'konto': konto sprzedawcy w kanale albo null, 1.6.8 'znaczniki' [{id, nazwa}] i 'styl') albo null = zwykłe zamówienie sklepu. */
     public static function order_channel($order){
         if(!self::channels_ready())return null;
         $c=MGOMS_Center_Channels::order_channel($order);
         if(!$c)return null;
         $konto=MGOMS_Center_Channels::account($c,$order);
-        return MGOMS_Center_Channels::public_info($c)+['konto'=>$konto!==''?$konto:null];
+        return MGOMS_Center_Channels::public_info($c)+['konto'=>$konto!==''?$konto:null,'znaczniki'=>MGOMS_Center_Channels::tags($c,$order)];
     }
     /** Stan ofert kanału dla listy produktów (najwyżej 500): [id => ['stan' => jest|zakonczona|blad|kolejka|brak, 'link', 'tekst', 'lista' (od 1.3.4)]]. */
     public static function channel_offers($channel,$product_ids){
@@ -465,7 +506,7 @@ final class MGOMS_Center {
     public static function mobile_request(){
         if(did_action('parse_request')){
             $path=isset($GLOBALS['wp'])&&is_object($GLOBALS['wp'])?($GLOBALS['wp']->query_vars['rest_route']??''):'';
-            return is_string($path)&&(bool)preg_match('#^/mgoms-mobile/v1(/|\z)#i',$path);
+            return is_string($path)&&(bool)preg_match('#^/mgoms-mobile/v1(?![a-z0-9_.-])#i',$path); // 1.6.10: wszystko, co zaczyna się od przestrzeni i nie jest inną nazwą
         }
         // Serwer REST zbudowany, zanim WordPress rozpoznał żądanie (inna wtyczka): decyduje adres.
         $uri=isset($_SERVER['REQUEST_URI'])?rawurldecode(esc_url_raw(wp_unslash($_SERVER['REQUEST_URI']))):'';
@@ -494,20 +535,53 @@ final class MGOMS_Center {
         header('X-LiteSpeed-Cache-Control: no-cache');
         if(!$vary){header('Vary: X-MGOMS-Key, X-MGOMS-Session',false);$vary=true;}
     }
+    /** 1.7.0: wygląd pulpitu zalogowanej osoby: 'jasny', 'ciemny' albo 'system'. */
+    public static function theme(){
+        $t=function_exists('get_current_user_id')&&get_current_user_id()?(string)get_user_meta(get_current_user_id(),self::META_THEME,true):'';
+        return in_array($t,['ciemny','system'],true)?$t:'jasny';
+    }
+    /** Klasa motywu na stronie pulpitu (tło całego panelu w ciemnym motywie; ekrany WordPressa poza pulpitem zostają jasne). */
+    public static function body_class($classes){
+        global $plugin_page;
+        if(($plugin_page??'')!==self::SLUG)return $classes;
+        $t=self::theme();
+        return $t==='jasny'?$classes:$classes.' mgoms-theme-'.$t;
+    }
+    /** Zapis wyglądu pulpitu: tylko własne konto, każdy, kto widzi pulpit. */
+    public static function save_theme(){
+        if(!current_user_can(self::capability()))wp_die(esc_html(self::t('Error')),403);
+        check_admin_referer('mgoms_center_theme');
+        $t=isset($_POST['mgoms_motyw'])?sanitize_key(wp_unslash($_POST['mgoms_motyw'])):'jasny';
+        if($t==='jasny')delete_user_meta(get_current_user_id(),self::META_THEME);
+        elseif(in_array($t,['ciemny','system'],true))update_user_meta(get_current_user_id(),self::META_THEME,$t);
+        $tab=isset($_POST['mgoms_tab'])?sanitize_key(wp_unslash($_POST['mgoms_tab'])):'';
+        $sec=isset($_POST['mgoms_sekcja'])?sanitize_key(wp_unslash($_POST['mgoms_sekcja'])):'';
+        wp_safe_redirect(self::url().(isset(self::TABS[$tab])&&$tab!=='dashboard'?'&tab='.$tab:'').($sec!==''?'&sekcja='.$sec:''));
+        exit;
+    }
+    /** Przełącznik wyglądu przy zakładkach (formularz bez JavaScriptu). */
+    private static function theme_switch($tab){
+        $cur=self::theme();
+        $sec=isset($_GET['sekcja'])?sanitize_key(wp_unslash($_GET['sekcja'])):''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- tylko powrót do tej samej sekcji
+        $out='<form class="mgoms-theme" method="post" action="'.esc_url(admin_url('admin-post.php')).'" aria-label="'.esc_attr(self::t('Look of the dashboard')).'"><input type="hidden" name="action" value="mgoms_center_theme"><input type="hidden" name="mgoms_tab" value="'.esc_attr($tab).'"><input type="hidden" name="mgoms_sekcja" value="'.esc_attr($sec).'">'.wp_nonce_field('mgoms_center_theme','_wpnonce',true,false);
+        foreach(['jasny'=>['☀','Light'],'ciemny'=>['🌙','Dark'],'system'=>['◐','Like the system']] as $k=>[$ico,$label])$out.='<button name="mgoms_motyw" value="'.esc_attr($k).'"'.($k===$cur?' class="is-on" aria-pressed="true"':' aria-pressed="false"').'><span aria-hidden="true">'.esc_html($ico).'</span> '.esc_html(self::t($label)).'</button>';
+        return $out.'</form>';
+    }
     /** Zapis zakładki Ustawienia (nonce i uprawnienia). Niezaznaczone pole oznacza „nie”. */
     public static function save_settings(){
-        if(!current_user_can(self::capability()))wp_die(esc_html(self::t('Error')),403);
+        // 1.6.10: ustawienia tej zakładki działają dla wszystkich osób w sklepie, więc zapisuje je tylko administrator (kierownik sklepu je widzi, ale nie zmienia).
+        if(!current_user_can('manage_options'))wp_die(esc_html(self::t('Error')),403);
         check_admin_referer('mgoms_center_settings');
-        update_option(self::OPT_UPDATES,empty($_POST['mgoms_updates'])?'no':'yes',false);
         update_option(self::OPT_MENU_OPEN,empty($_POST['mgoms_menu_open'])?'no':'yes',false);
         update_option(self::OPT_HIDE_OTHERS,empty($_POST['mgoms_hide_others'])?'no':'yes',false);
         update_option(self::OPT_START,empty($_POST['mgoms_start'])?'no':'yes',false);
-        // 1.3.5: numer wersji w menu dotyczy całego sklepu, więc zmienia go tylko administrator (kierownik sklepu go nie nadpisze).
-        if(current_user_can('manage_options'))update_option(self::OPT_MENU_VERSION,empty($_POST['mgoms_menu_version'])?'no':'yes',false);
+        // Zapamiętaną listę wersji kasuje tylko zmiana zgody: sam zapis ustawień nie wymusza nowego pobrania z mgoms.pl.
+        if(update_option(self::OPT_UPDATES,empty($_POST['mgoms_updates'])?'no':'yes',false))delete_transient(self::CACHE_VERSIONS);
+        update_option(self::OPT_MENU_VERSION,empty($_POST['mgoms_menu_version'])?'no':'yes',false);
         $access=isset($_POST['mgoms_access'])?sanitize_key(wp_unslash($_POST['mgoms_access'])):'shop';
         update_option(self::OPT_ACCESS,$access==='admin'?'admin':'shop',false);
-        delete_transient(self::CACHE_VERSIONS);
-        wp_safe_redirect(self::url().'&tab=settings&updated=1');
+        $sec=isset($_POST['mgoms_sekcja'])?sanitize_key(wp_unslash($_POST['mgoms_sekcja'])):'';
+        wp_safe_redirect(self::url().'&tab=settings'.(in_array($sec,['dostep','wersje'],true)?'&sekcja='.$sec:'').'&updated=1');
         exit;
     }
     /**
@@ -535,7 +609,8 @@ final class MGOMS_Center {
     }
     /** Zapis zgody na sprawdzanie wersji (formularz na pulpicie, nonce i uprawnienia). */
     public static function save_updates(){
-        if(!current_user_can(self::capability()))wp_die(esc_html(self::t('Error')),403);
+        // 1.6.10: zgoda na kontakt z mgoms.pl to decyzja właściciela sklepu, więc zapisuje ją tylko administrator.
+        if(!current_user_can('manage_options'))wp_die(esc_html(self::t('Error')),403);
         check_admin_referer('mgoms_center_updates');
         $value=isset($_POST['mgoms_updates'])?sanitize_key(wp_unslash($_POST['mgoms_updates'])):'';
         update_option(self::OPT_UPDATES,$value==='yes'?'yes':'no',false);
@@ -729,12 +804,14 @@ final class MGOMS_Center {
         $modules=$tab==='dashboard'?self::modules(true,'dash'):[];
         $tiles=[];
         foreach($modules as $id=>$m)$tiles[$id]=self::tile($m);
-        echo '<div class="wrap mgoms"><header class="mgoms-header"><div class="mgoms-brand"><img class="mgoms-logo" src="'.esc_url(plugins_url('logo.webp',self::$dir.'/center.php')).'" alt="" width="64" height="64"><div><p class="mgoms-kicker">'.esc_html(self::t('MG modules dashboard')).'</p><h1>MG OMS Center <a class="mgoms-head-version" href="'.esc_url($changelog).'" title="'.esc_attr(sprintf(self::t('Version %s - see the changelog'),self::VERSION)).'">'.esc_html(self::VERSION).'</a></h1><p class="mgoms-tagline">'.esc_html(self::t('OMS for WordPress - everything under control.')).'</p><p class="mgoms-head-apps"><a href="'.esc_url(self::url().'&tab=apps#mgoms-phones').'"><span aria-hidden="true">📱</span> '.esc_html(self::t('Phone app')).'</a> · <a href="'.esc_url(self::url().'&tab=apps#mgoms-computers').'"><span aria-hidden="true">💻</span> '.esc_html(self::t('Desktop app')).'</a></p></div></div>';
+        $theme=self::theme();
+        echo '<div class="wrap mgoms is-tab-'.esc_attr($tab).($theme==='jasny'?'':' is-'.esc_attr($theme)).'"><header class="mgoms-header"><div class="mgoms-brand"><img class="mgoms-logo" src="'.esc_url(plugins_url('logo.webp',self::$dir.'/center.php')).'" alt="" width="64" height="64"><div><p class="mgoms-kicker">'.esc_html(self::t('MG modules dashboard')).'</p><h1>MG OMS Center <a class="mgoms-head-version" href="'.esc_url($changelog).'" title="'.esc_attr(sprintf(self::t('Version %s - see the changelog'),self::VERSION)).'">'.esc_html(self::VERSION).'</a></h1><p class="mgoms-tagline">'.esc_html(self::t('OMS for WordPress - everything under control.')).'</p><p class="mgoms-head-apps"><a href="'.esc_url(self::url().'&tab=apps#mgoms-phones').'"><span aria-hidden="true">📱</span> '.esc_html(self::t('Phone app')).'</a> · <a href="'.esc_url(self::url().'&tab=apps#mgoms-computers').'"><span aria-hidden="true">💻</span> '.esc_html(self::t('Desktop app')).'</a></p></div></div>';
         // 1.3.5 („Propozycja A”): trzy kafelki belki: do wysłania, sprzedaż dziś (z wczoraj), do uwagi. Tylko na pulpicie.
         if($tab==='dashboard')self::head_chips($tiles);
         echo '</header>';
         echo '<nav class="mgoms-nav" aria-label="'.esc_attr(self::t('MG OMS Center tabs')).'">';
         foreach(self::TABS as $key=>$label)if($key!=='apps'||is_file(self::$dir.'/mobile.php'))echo '<a class="'.($key===$tab?'is-active':'').'" href="'.esc_url($key==='dashboard'?self::url():self::url().'&tab='.$key).'"'.($key===$tab?' aria-current="page"':'').'>'.($key==='apps'?'<span aria-hidden="true">👥</span> ':'').esc_html(self::t($label)).'</a>';
+        echo self::theme_switch($tab); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- formularz: esc_url, esc_attr, esc_html, wp_nonce_field
         // Komunikaty WordPressa trafiają za ten znacznik: pod pasek zakładek, nie między nagłówek a zakładki.
         echo '</nav><hr class="wp-header-end">';
         if($tab==='apps')self::apps_tab();
@@ -755,7 +832,7 @@ final class MGOMS_Center {
         $newtab='<span class="screen-reader-text">'.esc_html(self::t(' (opens in a new tab)')).'</span>';
         $consent=get_option(self::OPT_UPDATES,'');
         $form_open='<form method="post" action="'.esc_url(admin_url('admin-post.php')).'" class="mgoms-inline-form"><input type="hidden" name="action" value="mgoms_center_updates">'.wp_nonce_field('mgoms_center_updates','_wpnonce',true,false);
-        if($consent===''){
+        if($consent===''&&current_user_can('manage_options')){ // 1.6.10: monit o zgodzie widzi i rozstrzyga tylko administrator
             echo '<div class="notice notice-info mgoms-consent"><p><strong>'.esc_html(self::t('Check for new versions of MG modules?')).'</strong> '.esc_html(self::t('Once a day the dashboard downloads the list of the latest version numbers from mgoms.pl. Nothing about your store is sent. You can change this at any time in the Settings tab.')).'</p><p>';
             echo $form_open.'<button class="button button-primary" name="mgoms_updates" value="yes">'.esc_html(self::t('Yes, check')).'</button> <button class="button" name="mgoms_updates" value="no">'.esc_html(self::t('No, thanks')).'</button></form></p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $form_open: esc_url i wp_nonce_field
         }
@@ -855,34 +932,119 @@ final class MGOMS_Center {
         }
         echo '</main>';
     }
-    /** Zakładka Ustawienia: sprawdzanie nowych wersji i menu zawsze rozwinięte. */
+    /** Ikony SVG zakładek pulpitu (1.7.0): jedna kreska, kolor z tekstu (icon() to ikona menu WordPressa). */
+    public static function svg($name,$size=18){
+        $p=[
+            'menu'=>'<path d="M4 6h16M4 12h16M4 18h10"/>',
+            'order'=>'<path d="M8 6h13M8 12h13M8 18h13"/><path d="m3 5 1.5-1.5L6 5M4.5 3.5V9M3 18l1.5 1.5L6 18M4.5 20.5V15"/>',
+            'shield'=>'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',
+            'refresh'=>'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+            'key'=>'<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M14 9l2 2"/>',
+            'download'=>'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>',
+            'people'=>'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
+            'person'=>'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/>',
+            'sidebar'=>'<rect x="3" y="3" width="7" height="18" rx="2"/><path d="M14 7h7M14 12h7M14 17h4"/>',
+            'grid'=>'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
+            'computer'=>'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+            'phone'=>'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/>',
+            'clock'=>'<path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/>',
+            'check'=>'<path d="m5 12 5 5 9-10"/>',
+            'card'=>'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4"/>',
+            'lock'=>'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+            'off'=>'<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
+            'search'=>'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+            'plus'=>'<path d="M12 5v14M5 12h14"/>',
+        ][$name]??'';
+        return '<svg aria-hidden="true" width="'.(int)$size.'" height="'.(int)$size.'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'.$p.'</svg>';
+    }
+    /** Pozycja menu sekcji (1.7.0, wzór makiet MG Allegro): ikona, nazwa, stan po prawej. */
+    public static function side_item($href,$icon,$label,$state='',$state_class='',$on=false,$attrs=''){
+        return '<a class="mgoms-side-item'.($on?' is-on':'').'" href="'.esc_url($href).'"'.($on?' aria-current="page"':'').$attrs.'><span class="mgoms-side-ico">'.self::svg($icon).'</span><span class="mgoms-side-label">'.esc_html($label).'</span>'.($state!==''?'<span class="mgoms-side-state'.($state_class!==''?' '.esc_attr($state_class):'').'">'.esc_html($state).'</span>':'').'</a>';
+    }
+    /** Nagłówek sekcji (1.7.0): ikona w kolorze, tytuł, jedno zdanie. */
+    public static function section_head($icon,$title,$text,$actions=''){
+        return '<div class="mgoms-sec-head"><span class="mgoms-sec-ico">'.self::svg($icon,22).'</span><div class="mgoms-sec-txt"><h2>'.esc_html($title).'</h2><p>'.esc_html($text).'</p></div>'.($actions!==''?'<div class="mgoms-sec-act">'.$actions.'</div>':'').'</div>';
+    }
+    /** Przełącznik (1.7.0): zwykłe pole wyboru z wyglądem suwaka; bez JavaScriptu działa tak samo. */
+    private static function switch_row($name,$on,$icon,$label,$help,$admin){
+        return '<label class="mgoms-sw-row'.($admin?'':' is-locked').'"><span class="mgoms-sw-ico">'.self::svg($icon).'</span><span class="mgoms-sw-txt"><b>'.esc_html(self::t($label)).'</b><span>'.esc_html(self::t($help)).($admin?'':' '.esc_html(self::t('Only an administrator can change this setting.'))).'</span></span><input type="checkbox" class="mgoms-sw" name="'.esc_attr($name).'" value="1"'.checked($on,true,false).disabled(!$admin,true,false).'></label>';
+    }
+    /** Liczba zapisanych kluczy AI (stan w menu sekcji). */
+    private static function ai_count(){
+        $n=0;
+        foreach(array_keys(self::AI_PROVIDERS) as $provider)if((string)get_option(self::OPT_AI.$provider,'')!=='')$n++;
+        return $n;
+    }
+    /** Sekcje zakładki Ustawienia (1.7.0). */
+    private static function settings_sections(){
+        $out=['menu'=>['menu','Menu and dashboard','Appearance'],'kolejnosc'=>['order','Order of modules','Appearance'],'dostep'=>['shield','Access to the dashboard','Security'],'wersje'=>['refresh','New versions','Connections']];
+        if(current_user_can('manage_options'))$out['ai']=['key','AI key','Connections'];
+        $out['kopia']=['download','Settings backup','Tools'];
+        return $out;
+    }
+    /**
+     * Zakładka Ustawienia (1.7.0, makieta zaakceptowana przez właściciela 05.12.2026, notatki `makieta-ustawienia-pulpitu/`):
+     * menu sekcji z lewej, jedna sekcja po prawej, karty z przełącznikami i belka „Zapisz zmiany”. Wszystkie pola formularza ustawień
+     * są w jednym formularzu (sekcje Menu, Dostęp, Nowe wersje to jego części), więc zapis zawsze zapisuje całość jak dotąd.
+     */
     private static function settings_tab(){
-        if(isset($_GET['updated']))echo '<div class="notice notice-success is-dismissible"><p>'.esc_html(self::t('Settings saved.')).'</p></div>'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- tylko komunikat po przekierowaniu z zapisu
-        echo '<main class="mgoms-main"><form method="post" action="'.esc_url(admin_url('admin-post.php')).'" class="mgoms-tile mgoms-panel"><input type="hidden" name="action" value="mgoms_center_settings">';
-        wp_nonce_field('mgoms_center_settings');
-        $rows=[
-            ['mgoms_updates',get_option(self::OPT_UPDATES,'')==='yes','Check for new versions of MG modules','Once a day the dashboard downloads the list of the latest version numbers from mgoms.pl and shows a newer version next to the module. Nothing about your store is sent.'],
-            ['mgoms_menu_open',get_option(self::OPT_MENU_OPEN,'no')==='yes','Keep the MG OMS Center menu expanded','The list of MG modules in the side menu is visible on every admin page. When off, it opens like other WordPress menus.'],
-            ['mgoms_start',get_option(self::OPT_START,'no')==='yes','Open the MG OMS dashboard after logging in','After logging in you land on the MG OMS dashboard instead of the WordPress Dashboard. Links to a specific page still open that page.'],
-            ['mgoms_hide_others',get_option(self::OPT_HIDE_OTHERS,'no')==='yes','Hide MG modules you do not have','The dashboard and the FAQ show only your modules, without cards and links to other MG modules. Useful for agencies preparing a store for a client.'],
-        ];
-        foreach($rows as [$name,$on,$label,$help])echo '<p class="mgoms-option"><label><input type="checkbox" name="'.esc_attr($name).'" value="1"'.checked($on,true,false).'> <strong>'.esc_html(self::t($label)).'</strong></label><span class="mgoms-muted">'.esc_html(self::t($help)).'</span></p>';
         $admin=current_user_can('manage_options');
-        echo '<p class="mgoms-option"><label><input type="checkbox" name="mgoms_menu_version" value="1"'.checked(get_option(self::OPT_MENU_VERSION,'no')==='yes',true,false).disabled(!$admin,true,false).'> <strong>'.esc_html(self::t('Show the version number next to modules in the menu')).'</strong></label><span class="mgoms-muted">'.esc_html(self::t('In the side menu each MG module shows the version of the installed plugin, for example "Magazyn 1.0.0". The setting applies to everyone in this store.')).($admin?'':' '.esc_html(self::t('Only an administrator can change this setting.'))).'</span></p>';
+        $secs=self::settings_sections();
+        $sec=isset($_GET['sekcja'])?sanitize_key(wp_unslash($_GET['sekcja'])):''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- tylko wybór sekcji do wyświetlenia
+        if($sec===''&&isset($_GET['ai']))$sec='ai'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- powrót po zapisie klucza AI
+        if($sec===''&&isset($_GET['order']))$sec='kolejnosc'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- powrót po zapisie kolejności
+        if(!isset($secs[$sec]))$sec='menu';
+        $form=in_array($sec,['menu','dostep','wersje'],true);
+        $base=self::url().'&tab=settings';
+        $upd=get_option(self::OPT_UPDATES,'');
         $access=get_option(self::OPT_ACCESS,'shop');
-        echo '<fieldset class="mgoms-option"><legend><strong>'.esc_html(self::t('Who can see the dashboard')).'</strong></legend>';
-        foreach(['shop'=>'Administrators and shop managers','admin'=>'Administrators only'] as $value=>$label)echo '<label class="mgoms-radio"><input type="radio" name="mgoms_access" value="'.esc_attr($value).'"'.checked($access,$value,false).'> '.esc_html(self::t($label)).'</label>';
-        echo '<span class="mgoms-muted">'.esc_html(self::t('Applies to the MG OMS Center menu and the dashboard. Each module keeps its own permissions.')).'</span></fieldset>';
-        echo '<p><button class="button button-primary">'.esc_html(self::t('Save settings')).'</button></p></form>';
+        $mods=count(self::modules());
+        echo '<div class="mgoms-lay"><aside class="mgoms-side" aria-label="'.esc_attr(self::t('Settings sections')).'">';
+        echo '<div class="mgoms-side-top"><span class="mgoms-side-badge">MG</span><div><b>'.esc_html(sprintf(self::t('%d MG modules'),$mods)).'</b><span>'.esc_html(sprintf(self::t('dashboard %s'),self::VERSION)).'</span></div></div>';
+        $states=['menu'=>[get_option(self::OPT_MENU_OPEN,'no')==='yes'||get_option(self::OPT_START,'no')==='yes'?'✓':'',''],'kolejnosc'=>[self::t('yours'),''],'dostep'=>[self::t($access==='admin'?'admin':'admin + manager'),''],'wersje'=>[self::t($upd==='yes'?'on':'off'),$upd==='yes'?'is-ok':''],'ai'=>[self::ai_count()?sprintf(self::t('%d key'),self::ai_count()):'',self::ai_count()?'is-ok':''],'kopia'=>[(string)count(self::backup_modules()),'']];
+        $group='';
+        foreach($secs as $k=>[$ico,$label,$grp]){
+            if($grp!==$group){$group=$grp;echo '<p class="mgoms-side-group">'.esc_html(self::t($grp)).'</p>';}
+            echo self::side_item($base.'&sekcja='.$k,$ico,self::t($label),$states[$k][0]??'',($states[$k][1]??'')!==''?$states[$k][1]:($k==='menu'&&($states[$k][0]??'')!==''?'is-ok':''),$k===$sec); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- side_item escapuje wszystkie części
+        }
+        if(self::mobile())echo self::side_item(self::url().'&tab=apps','people',self::t('Employees and apps'),'→'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- side_item escapuje wszystkie części
+        echo '</aside><main class="mgoms-main mgoms-body">';
+        if(isset($_GET['updated']))echo '<div class="notice notice-success is-dismissible"><p>'.esc_html(self::t('Settings saved.')).'</p></div>'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- tylko komunikat po przekierowaniu z zapisu
+        [$ico,$label]=$secs[$sec];
+        $lead=['menu'=>'How MG OMS Center looks in the WordPress panel. The settings apply to everyone in this store.','kolejnosc'=>'Only for your account: other users keep their own order. The Dashboard always stays at the top.','dostep'=>'Who sees the MG OMS Center menu and dashboard. Each module keeps its own permissions.','wersje'=>'The only contact with mgoms.pl: the list of the latest version numbers, with your consent.','ai'=>'Enter the key once and every MG module with AI uses it. A module can still have its own key, which then takes priority.','kopia'=>'One click downloads the settings of every MG module. Each file is restored in its own module, always with a preview and undo.'][$sec];
+        echo self::section_head($ico,self::t($label),self::t($lead)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- section_head escapuje tekst, ikona to stały SVG
+        if($form){
+            // Jeden formularz ze wszystkimi polami: sekcje pokazują swoje karty, pozostałe pola idą ukryte (zapis całości jak dotąd).
+            echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'" class="mgoms-set-form" data-mgoms-set><input type="hidden" name="action" value="mgoms_center_settings"><input type="hidden" name="mgoms_sekcja" value="'.esc_attr($sec).'">';
+            wp_nonce_field('mgoms_center_settings');
+            $show=static fn($s)=>$s===$sec;
+            echo '<div class="mgoms-cards2"'.($show('menu')?'':' hidden').'>';
+            echo '<section class="mgoms-box"><h3 class="mgoms-box-head"><span class="mgoms-box-ico is-teal">'.self::svg('sidebar',17).'</span>'.esc_html(self::t('Side menu')).'<small>'.esc_html(self::t('left side of the panel')).'</small></h3><div class="mgoms-box-body">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ikona to stały SVG
+            echo self::switch_row('mgoms_menu_open',get_option(self::OPT_MENU_OPEN,'no')==='yes','menu','Keep the MG OMS Center menu expanded','The list of MG modules in the side menu is visible on every admin page. When off, it opens like other WordPress menus.',$admin); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- switch_row escapuje
+            echo self::switch_row('mgoms_menu_version',get_option(self::OPT_MENU_VERSION,'no')==='yes','order','Show the version number next to modules in the menu','In the side menu each MG module shows the version of the installed plugin, for example "Magazyn 1.0.0". The setting applies to everyone in this store.',$admin); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- switch_row escapuje
+            echo '<a class="mgoms-box-link" href="'.esc_url($base.'&sekcja=kolejnosc').'">'.esc_html(self::t('Order of modules')).' →</a></div></section>';
+            echo '<section class="mgoms-box"><h3 class="mgoms-box-head"><span class="mgoms-box-ico is-red">'.self::svg('grid',17).'</span>'.esc_html(self::t('Dashboard')).'<small>'.esc_html(self::t('module cards')).'</small></h3><div class="mgoms-box-body">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ikona to stały SVG
+            echo self::switch_row('mgoms_start',get_option(self::OPT_START,'no')==='yes','grid','Open the MG OMS dashboard after logging in','After logging in you land on the MG OMS dashboard instead of the WordPress Dashboard. Links to a specific page still open that page.',$admin); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- switch_row escapuje
+            echo self::switch_row('mgoms_hide_others',get_option(self::OPT_HIDE_OTHERS,'no')==='yes','off','Hide MG modules you do not have','The dashboard and the FAQ show only your modules, without cards and links to other MG modules. Useful for agencies preparing a store for a client.',$admin); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- switch_row escapuje
+            echo '<p class="mgoms-box-note">'.esc_html(self::t('Light or dark look: the switch next to the tabs, saved for you only.')).'</p></div></section></div>';
+            echo '<div class="mgoms-cards2"'.($show('dostep')?'':' hidden').'><section class="mgoms-box is-wide"><h3 class="mgoms-box-head"><span class="mgoms-box-ico is-vio">'.self::svg('shield',17).'</span>'.esc_html(self::t('Who can see the dashboard')).'<small>'.esc_html(self::t('only an administrator changes it')).'</small></h3><div class="mgoms-box-body"><fieldset class="mgoms-seg"><legend class="screen-reader-text">'.esc_html(self::t('Who can see the dashboard')).'</legend>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ikona to stały SVG
+            foreach(['shop'=>'Administrators and shop managers','admin'=>'Administrators only'] as $value=>$label2)echo '<label><input type="radio" name="mgoms_access" value="'.esc_attr($value).'"'.checked($access,$value,false).disabled(!$admin,true,false).'><span>'.esc_html(self::t($label2)).'</span></label>';
+            echo '</fieldset><p class="mgoms-box-note">'.esc_html(self::t('Applies to the MG OMS Center menu and the dashboard. Each module keeps its own permissions.')).($admin?'':' '.esc_html(self::t('Only an administrator can change this setting.'))).' '.esc_html(self::t('Phones and computers added by a shop manager wait while access is for administrators only.')).'</p></div></section></div>';
+            echo '<div class="mgoms-cards2"'.($show('wersje')?'':' hidden').'><section class="mgoms-box is-wide"><h3 class="mgoms-box-head"><span class="mgoms-box-ico is-ok">'.self::svg('refresh',17).'</span>'.esc_html(self::t('New versions of modules')).'<small>mgoms.pl</small></h3><div class="mgoms-box-body">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ikona to stały SVG
+            echo self::switch_row('mgoms_updates',$upd==='yes','refresh','Check for new versions of MG modules','Once a day the dashboard downloads the list of the latest version numbers from mgoms.pl and shows a newer version next to the module. Nothing about your store is sent.',$admin); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- switch_row escapuje
+            echo '</div></section></div>';
+            if($admin&&wp_script_is('mgoms-center','enqueued'))wp_add_inline_script('mgoms-center','(function(){var f=document.querySelector("[data-mgoms-set]");if(!f)return;var bar=f.querySelector("[data-mgoms-savebar]"),t=bar&&bar.querySelector(".mgoms-savebar-txt");if(!t)return;function st(e){return e.type==="checkbox"||e.type==="radio"?e.checked:e.value;}var els=[].slice.call(f.querySelectorAll("input[name^=mgoms_]:not([type=hidden])")),init=els.map(st);function upd(){var n=0;els.forEach(function(e,i){if(st(e)!==init[i]&&(e.type!=="radio"||e.checked))n++;});bar.classList.toggle("is-dirty",n>0);t.textContent=n?t.getAttribute("data-some").replace("%d",n):t.getAttribute("data-none");}f.addEventListener("change",upd);f.addEventListener("reset",function(){setTimeout(upd,0);});})();');
+            if($admin)echo '<div class="mgoms-savebar" data-mgoms-savebar><button class="button button-primary">'.esc_html(self::t('Save settings')).'</button><span class="mgoms-savebar-txt" data-none="'.esc_attr(self::t('No unsaved changes')).'" data-some="'.esc_attr(self::t('Unsaved changes: %d')).'">'.esc_html(self::t('No unsaved changes')).'</span><button type="reset" class="button mgoms-savebar-undo">'.esc_html(self::t('Undo changes')).'</button></div>';
+            echo '</form>';
+        }
+        elseif($sec==='kolejnosc'){echo '<div class="mgoms-cards2">';self::order_panel('menu');self::order_panel('dash');echo '</div>';}
+        elseif($sec==='ai')self::ai_panel();
+        else self::backup_panel();
         // 1.6.0: karta „Aplikacje MG OMS” (telefony, komputery, pracownicy) ma własną zakładkę „Pracownicy i aplikacje”.
         // Stare odnośniki (Ustawienia#mgoms-phones itd., sprzed 1.6.0): kotwica nie dociera do serwera, więc przenosi skrypt.
         if(wp_script_is('mgoms-center','enqueued'))wp_add_inline_script('mgoms-center','(function(){var h=(location.hash||"").slice(1);if(["mgoms-phones","mgoms-computers","mgoms-apps","mgoms-accounts","mgoms-apps-log","mgoms-accounts-log"].indexOf(h)>-1)location.replace('.wp_json_encode(self::url().'&tab=apps').'+"#"+h);})();');
-        if(self::mobile())echo '<p class="mgoms-tile mgoms-panel mgoms-apps-moved"><span aria-hidden="true">👥</span> '.esc_html(self::t('Phones, computers and employee accounts are in the tab')).' <a href="'.esc_url(self::url().'&tab=apps').'">'.esc_html(self::t('Employees and apps')).'</a>.</p>';
-        self::order_panel('menu');
-        self::order_panel('dash');
-        self::ai_panel();
-        self::backup_panel();
-        echo '</main>';
+        if(self::mobile())echo '<a class="mgoms-box mgoms-apps-moved" href="'.esc_url(self::url().'&tab=apps').'"><span class="mgoms-box-ico is-teal">'.self::svg('people',18).'</span><b>'.esc_html(self::t('Phones, computers and employee accounts are in the tab')).' '.esc_html(self::t('Employees and apps')).'</b><span class="mgoms-go">→</span></a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ikona to stały SVG
+        echo '</main></div>';
     }
     /**
      * Zadania wszystkich modułów dla MG Agenta (umowa zadań, wersja 1, od łącznika 1.0.21).
