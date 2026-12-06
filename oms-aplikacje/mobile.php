@@ -47,7 +47,9 @@ if(!defined('ABSPATH'))exit;
  * - Każda funkcja modułu tylko czyta, ma limit (10 sekcji po 20 wierszy, 200 zdarzeń, 20 problemów) i jest wywoływana z ochroną:
  *   błąd modułu nie psuje odpowiedzi, a po 5 sekundach kolejne moduły są pomijane. Wyniki `karta` i `stan` są pamiętane 60 s.
  */
-final class MGOMS_Center_Mobile {
+final class MGOMS_Orders_Api_Mobile {
+    /** 2.0: wersja umowy API (semver). Zamrożone w v1: przestrzeń, QR v=1, format klucza, znaczenie 404 z i bez pola kod, obecne 401/403, `api` = 1. */
+    const CONTRACT='2.0.0';
     const API=1;
     const NS='mgoms-mobile/v1';
     const OPT_DEVICES='mgoms_center_mobile_devices';
@@ -98,6 +100,11 @@ final class MGOMS_Center_Mobile {
     const LOCALES=['pl'=>'pl_PL','en'=>'en_US','de'=>'de_DE'];
     /** Teksty: źródło angielskie => [polski, niemiecki]. */
     const TR=[
+        // 2.0
+        'Security fixes for the apps come with MG Orders updates.'=>['Poprawki bezpieczeństwa aplikacji przychodzą z aktualizacjami MG Zamówień.','Sicherheitskorrekturen der Apps kommen mit den Updates von MG Orders.'],
+        'Turn on automatic updates for this plugin so they arrive without you having to remember.'=>['Włącz automatyczne aktualizacje tej wtyczki, żeby przychodziły bez pamiętania o nich.','Aktivieren Sie automatische Updates für dieses Plugin, damit sie ohne Ihr Zutun ankommen.'],
+        'Turn on automatic updates'=>['Włącz automatyczne aktualizacje','Automatische Updates aktivieren'],
+        'No, thanks'=>['Nie, dziękuję','Nein, danke'],
         // 1.7.0
         'People'=>['Ludzie','Personen'],
         'Devices'=>['Urządzenia','Geräte'],
@@ -838,17 +845,18 @@ final class MGOMS_Center_Mobile {
         // Bez JavaScriptu wszystkie części są widoczne jedna pod drugą; zakładki to wtedy zwykłe odnośniki do części.
         $all=self::devices();
         $count=static fn($k)=>count(array_filter($all,static fn($d)=>self::kind($d)===$k));
-        $accounts=class_exists('MGOMS_Center_Desktop',false)&&current_user_can('manage_options');
-        $start=self::$created||self::$notice!==''?(self::$notice_kind==='komputer'||(self::$created['rodzaj']??'')==='komputer'?'mgoms-pane-computers':'mgoms-pane-phones'):($accounts?MGOMS_Center_Desktop::focus_pane():'');
+        $accounts=class_exists('MGOMS_Orders_Api_Desktop',false)&&current_user_can('manage_options');
+        $start=self::$created||self::$notice!==''?(self::$notice_kind==='komputer'||(self::$created['rodzaj']??'')==='komputer'?'mgoms-pane-computers':'mgoms-pane-phones'):($accounts?MGOMS_Orders_Api_Desktop::focus_pane():'');
         // 1.6.0 (makieta zaakceptowana przez właściciela 28.11.2026): Pracownicy, Profile i prawa, Komputery, Telefony, Dziennik i ustawienia.
         $tabs=[];
         if($accounts){
-            $tabs['mgoms-pane-accounts']=['people','Employees',count(MGOMS_Center_Desktop::accounts_list()),'People'];
-            $tabs['mgoms-pane-profiles']=['shield','Profiles and rights',count(MGOMS_Center_Desktop::profiles()),'People'];
+            $tabs['mgoms-pane-accounts']=['people','Employees',count(MGOMS_Orders_Api_Desktop::accounts_list()),'People'];
+            $tabs['mgoms-pane-profiles']=['shield','Profiles and rights',count(MGOMS_Orders_Api_Desktop::profiles()),'People'];
         }
         $tabs['mgoms-pane-computers']=['computer','Computers',$count('komputer'),'Devices'];
         $tabs['mgoms-pane-phones']=['phone','Phones',$count('telefon'),'Devices'];
         $tabs['mgoms-pane-log']=['clock','Log and settings',null,'Other'];
+        if(class_exists('MGOMS_Orders_Api',false)&&method_exists('MGOMS_Orders_Api','autoupdate_card'))MGOMS_Orders_Api::autoupdate_card();
         echo '<div class="mgoms-lay"><aside class="mgoms-side"><nav class="mgoms-apps-tabs" role="tablist" data-start="'.esc_attr($start).'" aria-label="'.esc_attr(self::x('MG OMS apps')).'">';
         $group='';
         foreach($tabs as $pane=>[$ico,$label,$n,$grp]){
@@ -858,13 +866,13 @@ final class MGOMS_Center_Mobile {
         echo '</nav>';
         echo '<div class="mgoms-tour-bar"><span aria-hidden="true">🎓</span> <span><strong>'.esc_html(self::x('First time here?')).'</strong> '.esc_html(self::x('The tutorial shows in 7 steps where to add employees, computers and phones. It changes nothing.')).'</span> <button type="button" class="button" data-mgoms-tour>'.esc_html(self::x('Start the tutorial')).'</button></div></aside><div class="mgoms-body">';
         if($accounts){
-            MGOMS_Center_Desktop::notices();
+            MGOMS_Orders_Api_Desktop::notices();
             echo '<div class="mgoms-apps-pane" id="mgoms-pane-accounts" role="tabpanel">';
-            MGOMS_Center_Desktop::card_accounts();
+            MGOMS_Orders_Api_Desktop::card_accounts();
             echo '</div><div class="mgoms-apps-pane" id="mgoms-pane-profiles" role="tabpanel">';
             echo MGOMS_Center::section_head('shield',self::x('Profiles and rights'),self::x('A profile says what the employee sees and what they may change in the store. The computer can only narrow it.')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- section_head escapuje
             echo '<p class="mgoms-apps-legend"><span><i class="is-read" aria-hidden="true"></i> '.esc_html(self::x('Read: what the employee sees')).'</span><span><i class="is-write" aria-hidden="true"></i> '.esc_html(self::x('Write: what the employee changes in the store')).'</span></p>';
-            MGOMS_Center_Desktop::card_profiles();
+            MGOMS_Orders_Api_Desktop::card_profiles();
             echo '</div>';
         }
         echo '<div class="mgoms-apps-pane" id="mgoms-pane-computers" role="tabpanel">'.MGOMS_Center::section_head('computer',self::x('Computers'),self::x('Computers with the MG OMS Desktop app: what they show and whether they may pack or change store data.')).'<div class="mgoms-apps-part">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- section_head escapuje
@@ -874,7 +882,7 @@ final class MGOMS_Center_Mobile {
         echo '</div></div>';
         echo '<div class="mgoms-apps-pane" id="mgoms-pane-log" role="tabpanel">'.MGOMS_Center::section_head('clock',self::x('Log and settings'),self::x('Who added, changed or revoked what, and the login settings of the apps.')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- section_head escapuje
         self::settings_log();
-        if($accounts)MGOMS_Center_Desktop::card_settings();
+        if($accounts)MGOMS_Orders_Api_Desktop::card_settings();
         echo '</div></div></div></section>';
         self::tour();
         self::panel_script();
@@ -1074,8 +1082,8 @@ final class MGOMS_Center_Mobile {
         if($kind==='komputer')echo '<p class="mgoms-option"><label><input type="checkbox" name="'.esc_attr($n('pakowanie')).'" value="1" data-pakowanie="1"'.checked(!empty($s['pakowanie']),true,false).'> <strong>'.esc_html(self::x('Packing from this computer (start, stop and finish packing; the first change of store data from the app)')).'</strong></label><span class="mgoms-muted">'.esc_html(self::x('Off by default. Works only for a logged-in employee whose profile has the right "Packing" and only with MG Orders.')).'</span></p></div></details>'.$stanowisko; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $stanowisko: zbudowane wyżej z esc_html/esc_attr
     }
     private static function qr_svg($text,$px){
-        if(!class_exists('MGOMS_Center_Qr',false)&&is_file(self::$dir.'/mobile-qr.php'))require_once self::$dir.'/mobile-qr.php';
-        return class_exists('MGOMS_Center_Qr',false)?MGOMS_Center_Qr::svg($text,$px):'';
+        if(!class_exists('MGOMS_Orders_Api_Qr',false)&&is_file(self::$dir.'/mobile-qr.php'))require_once self::$dir.'/mobile-qr.php';
+        return class_exists('MGOMS_Orders_Api_Qr',false)?MGOMS_Orders_Api_Qr::svg($text,$px):'';
     }
     /**
      * Skrypt panelu (dołączony przez WordPress, stały tekst bez danych): wzory zakresu, spójność listy modułów z wyborem
@@ -1182,7 +1190,7 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
             register_rest_route(self::NS,$route,['methods'=>'GET','callback'=>static fn($req)=>self::handle($method,$req),'permission_callback'=>[__CLASS__,'permission'],'show_in_index'=>false]);
         }
         // 1.4.0: trasy aplikacji na komputer (desktop.php), gdy ta część łącznika jest w kopii.
-        if(MGOMS_Center::desktop())MGOMS_Center_Desktop::routes();
+        if(MGOMS_Center::desktop())MGOMS_Orders_Api_Desktop::routes();
     }
     /**
      * Bramka całej przestrzeni, przed dopasowaniem trasy: bez ważnego klucza zawsze 401 (także nieznana trasa, OPTIONS, inne
@@ -1201,15 +1209,15 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
         $route=(string)$request->get_route();
         if(strpos($route.'/','/'.self::NS.'/')!==0||$route!==strtolower($route)||rtrim($route,'/')==='/'.self::NS||!preg_match('#^/[a-z0-9/_.-]+\z#',$route))return self::none(); // 1.6.10: trasa to wyłącznie małe litery, cyfry i znaki / _ . - (jedno, ścisłe sprawdzenie dla wszystkich tras)
         // 1.4.0: trasy aplikacji na komputer (konta, logowanie, pakowanie, ekrany startowe; desktop.php): tylko komputer, także POST.
-        $desk=class_exists('MGOMS_Center_Desktop',false);
-        if($desk&&MGOMS_Center_Desktop::is_route($request)){
+        $desk=class_exists('MGOMS_Orders_Api_Desktop',false);
+        if($desk&&MGOMS_Orders_Api_Desktop::is_route($request)){
             if(!self::throttle(self::$device,'r',self::RATE))return self::limited();
-            return MGOMS_Center_Desktop::gate($request,self::$device)??$result;
+            return MGOMS_Orders_Api_Desktop::gate($request,self::$device)??$result;
         }
         if(!in_array($request->get_method(),['GET','HEAD'],true))return self::none();
         if(!self::throttle(self::$device,'r',self::RATE))return self::limited();
         // Komputer z sesją pracownika (albo bez niej, gdy sklep wymaga logowania): desktop.php decyduje przed trasą.
-        if($desk&&($r=MGOMS_Center_Desktop::old_gate($request,self::$device)))return $r;
+        if($desk&&($r=MGOMS_Orders_Api_Desktop::old_gate($request,self::$device)))return $r;
         return $result;
     }
     /** Żądanie do tej przestrzeni (także jej korzeń i adres pisany inną wielkością liter, bo WordPress dopasowuje trasy bez rozróżniania liter). */
@@ -1316,7 +1324,7 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
         try{
             $s=self::effective(self::scope($d),(int)$d['user']);
             // 1.4.0: zalogowany pracownik na komputerze widzi zakres komputera ograniczony prawami swojego profilu.
-            if(self::kind($d)==='komputer'&&class_exists('MGOMS_Center_Desktop',false))$s=MGOMS_Center_Desktop::narrow($s,$method);
+            if(self::kind($d)==='komputer'&&class_exists('MGOMS_Orders_Api_Desktop',false))$s=MGOMS_Orders_Api_Desktop::narrow($s,$method);
             $out=$s instanceof WP_REST_Response?$s:self::$method($req,$s,$d);
         }catch(Throwable $e){
             if(defined('WP_DEBUG')&&WP_DEBUG&&function_exists('error_log'))error_log('MG OMS Mobile: '.$e->getMessage()); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- tylko przy WP_DEBUG
@@ -1404,8 +1412,8 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
 
     private static function info($req,$s,$d){
         return ['api'=>self::API,'sklep'=>self::txt(get_bloginfo('name'),120),'adres'=>home_url('/'),'waluta'=>function_exists('get_woocommerce_currency')?(string)get_woocommerce_currency():'',
-            'strefa'=>wp_timezone_string(),'lacznik'=>MGOMS_Center::VERSION,'telefon'=>(string)$d['nazwa'],'rodzaj'=>self::kind($d),'dane_kupujacych'=>$s['dane_kupujacych'],'zakres'=>$s]
-            +(self::kind($d)==='komputer'&&class_exists('MGOMS_Center_Desktop',false)?MGOMS_Center_Desktop::info_fields($d):[]);
+            'strefa'=>wp_timezone_string(),'lacznik'=>MGOMS_Center::VERSION,'dostawca'=>'mg-orders','dostawca_wersja'=>defined('MGOMS_ORDERS_VERSION')?(string)MGOMS_ORDERS_VERSION:'','umowa'=>self::CONTRACT,'telefon'=>(string)$d['nazwa'],'rodzaj'=>self::kind($d),'dane_kupujacych'=>$s['dane_kupujacych'],'zakres'=>$s]
+            +(self::kind($d)==='komputer'&&class_exists('MGOMS_Orders_Api_Desktop',false)?MGOMS_Orders_Api_Desktop::info_fields($d):[]);
     }
     /** Nowa wersja modułu tylko z tego, co sklep już ma: lista wersji pulpitu (gdy właściciel ją włączył) i informacja WordPressa o aktualizacjach. */
     private static function newer($id,$version){
@@ -1525,7 +1533,7 @@ if(window.history&&history.replaceState)history.replaceState(null,"",location.hr
     private static function dziennik($req,$s){
         $id=self::url_id($req);
         if($id==='center'){
-            $file=self::$dir.'/changelog.php';
+            $file=MGOMS_Center::dir().'/changelog.php';
             $log=is_file($file)?include $file:[];
             $out=[];
             foreach(array_slice(is_array($log)?$log:[],0,30,true) as $v=>$e)$out[]=['wersja'=>(string)$v,'data'=>(string)($e[0]??''),'zmiany'=>array_map(fn($i)=>self::txt(self::$lang==='pl'?($i[1]??''):($i[0]??''),500),(array)($e[1]??[]))];

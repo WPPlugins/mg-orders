@@ -4,7 +4,7 @@ Tags: woocommerce, orders, order management, pick list, tracking
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.9.3
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,7 +14,7 @@ Order fulfillment desk for WooCommerce: orders list with a status panel, quick v
 
 MG Orders is a free order fulfillment desk for small and medium WooCommerce shops. It helps with the daily work after an order comes in: what to pack today, what to ship and what is waiting too long.
 
-* **Orders list** – every order with its number, sales channel and customer, the products with pictures, the total, the status with the shipping method, icons (paid, cash on delivery, customer note, parcel) and the dates (placed, in the status since, ship by). A side panel shows the statuses with their numbers: drag an order (or the ticked ones) onto a status and WooCommerce changes it and sends its usual e-mails. Before a change that sends an e-mail to the customer you see which e-mail will go out, and right after a change you can undo it.
+* **Orders list** – every order with its number, sales channel and customer, the products with pictures, the total, the status with the shipping method, icons (paid, cash on delivery, customer note, parcel) and the dates (placed, in the status since, ship by). Click an order to open its quick view; point at a product thumbnail to see a bigger picture. A side panel shows the statuses with their numbers: drag an order (or the ticked ones) onto a status and WooCommerce changes it and sends its usual e-mails. Before a change that sends an e-mail to the customer you see which e-mail will go out, and right after a change you can undo it. "Hide statuses" gives the list the whole width, for example on a laptop.
 * **Order statuses and groups** – add your own order statuses (for example "Packed" or "Waiting for supplier") with a colour, group them like folders, set their order. A side panel shows the groups with the number of orders in each status. Own statuses are real WooCommerce statuses, send no e-mails and can be marked as paid.
 * **Automation rules** – WHEN an order is new, paid or gets a status, IF the source, shipping method, payment method, country, products (only digital or with products to ship), product category and total match, THEN change its status, add an internal note or a note to the customer (with placeholders such as the order number or the tracking link). Rules run in the background, only for new events, never start themselves again, and can be checked on an existing order without changing it.
 * **Operations log** – every order status change with the date, time and who did it (a person, a rule or the system), also changes made outside MG Orders, plus new and paid orders, notes, tracking numbers, rule runs and settings changes. Filter by operation, order and date; entries are kept for 90 days.
@@ -26,6 +26,7 @@ MG Orders is a free order fulfillment desk for small and medium WooCommerce shop
 * **Shipping plugins: Furgonetka, InPost, Apaczka** – parcels sent with the Furgonetka.pl, InPost PL (official) or Apaczka plugin show up on their own: carrier, tracking number with its link and the parcel state in the list (filter: with / without a tracking number) and in the quick view, with a button that opens the plugin (the yellow "Ship with InPost" works when the official InPost PL plugin is set up). MG Orders only reads what those plugins saved in the order; labels and sending stay there. Other plugins can be added with a filter, with their own button colour.
 * **Tracking number** – entered by hand, with a tracking link of the chosen carrier, shown in the "Completed order" e-mail, on the customer's account and on the order screen. No carrier accounts or API keys needed.
 * **Filters** – order number or customer, product (name, SKU or EAN), status, shipping method, payment method, shipping country and order source.
+* **Sales channels** – with a sales module such as MG Allegro, or with the official "Empik for WooCommerce" plugin, a channel badge next to each order and a "Channel" filter in the list. For Empik orders the quick view shows the Empik order number, delivery and pickup point, and every preview of a change to "Completed" says that the Empik plugin will send the shipping confirmation to Empik.
 * **Order source badge** – where each order came from: shop checkout, admin, REST API or another plugin (for example orders created by other plugins with their own `created_via` value).
 * **Bulk actions** in the list: status change with a preview (large sets are changed in the background in parts), pick lists and packing slips.
 * **MG OMS Center dashboard** – a tile with new orders (24 h), orders to pack, orders waiting too long and orders shipped today.
@@ -136,14 +137,34 @@ Yes. The plugin is written in English and ships with a Polish translation (MG Za
 
 == Screenshots ==
 
-1. Orders board: columns by status, a side panel with status groups and filters (shipping, payment, country, source, shipment).
-2. Quick view of an order: products with SKU and EAN, the customer and addresses, payment and shipping, the tracking number, notes and the order history.
+1. Orders list: tiles with numbers, products with pictures (a bigger one when you point at a thumbnail), totals, statuses with shipping, icons and dates; a side panel with the status groups, filters and an action bar at the bottom.
+2. Quick view of an order (click the order): products with pictures, SKU and EAN, the customer and addresses, payment and shipping, refunds and order actions.
 3. Printable pick list: the products of the ticked orders summed up, with SKU, EAN and the orders they come from.
-4. Order statuses: your own statuses with colours and groups, the board columns and their order.
-5. Automation rules: when an order is paid or gets a tracking number, change the status and write to the customer.
-6. Operations log: every status change, rule run, note and tracking number with the date, time and who did it.
+4. Packing with a barcode scanner: the queue of orders to pack, the status after packing and the station name.
+5. Settings: your own order statuses with colours and groups, in the order of the side panel.
+6. Automation rules: when an order is paid or gets a tracking number, change the status and write to the customer.
+7. Operations log: every status change, payment, new order and rule with the date, time and who did it.
 
 == Changelog ==
+
+= 1.1.0 =
+* MG OMS Center dashboard: the MG OMS apps (phone and computer) now come with MG Orders, so their security updates arrive through normal WordPress updates. Paired phones and computers keep working without pairing again.
+* Light, dark or like the system: a switch in the top bar of MG Orders. The choice is kept for your account and is the same in the MG OMS Center dashboard.
+
+= 1.0.0 =
+* New look: a title card on every tab, rounded buttons and fields, line icons and framed sections, like the other MG OMS modules.
+* Dark look: MG Orders follows the theme chosen in the MG OMS Center dashboard (light, dark or like the system).
+* Orders list: tiles at the top (all orders, new today, to pack, waiting too long, sent today) with their numbers; one click shows those orders.
+* Orders list: numbered rows, bigger product pictures with the SKU, and an action bar at the bottom of the screen with the number of ticked orders, the status change and printing.
+* Orders list: "More filters" with the order date (placed from / to); saved views are always shown under the filters.
+* Quick view: framed sections (status, products with pictures and the sum, customer, payment and delivery, shipments, notes, history) and the packing and printing buttons at the bottom.
+* Settings: a menu of sections on the left; units next to the fields and the default value under each field.
+* Orders list: click anywhere on an order to open its quick view; the order open in the quick view stays highlighted.
+* Orders list: a bigger product picture when you point at a thumbnail.
+* Orders list: "Hide statuses" gives the list the whole width (remembered on each computer); the list fits a laptop screen without scrolling sideways.
+* Orders list: when nothing matches the filters, a clear message with "Clear filters".
+* Settings: more room between the fields.
+* MG OMS apps: Empik orders show a black "Empik" badge, like in the list.
 
 = 0.9.3 =
 * Security fixes, recommended update.
@@ -163,7 +184,7 @@ Yes. The plugin is written in English and ships with a Polish translation (MG Za
 * Packing queue: an order with a "send by" time of its sales channel (for example Allegro) is sorted by that time, so the most urgent is on top.
 * "Sent today" counts also the status set after packing (for example an own "Sent"), not only "Completed".
 * The pick list of the MG OMS apps takes the same statuses as the packing queue and gives the number of all orders to pick.
-* MG OMS Center dashboard (connector 1.6.6): "Employees and apps" as a tab of the dashboard; in the MG OMS apps the packages of an account since the beginning, the results of the day right after packing, order details with the order's own currency, search by tracking number and MG Magazyn kits split in the pick list.
+* MG OMS Center dashboard: "Employees and apps" as a tab of the dashboard; in the MG OMS apps the packages of an account since the beginning, the results of the day right after packing, order details with the order's own currency, search by tracking number and MG Magazyn kits split in the pick list.
 
 = 0.9.0 =
 * New: packing assistant on the Packing tab. A queue of orders to pack (the ones waiting too long on top), "Next order" and a "being packed by …" marker, so two people never pack the same order (no status change; it ends 30 minutes after the last scan; a shop manager can take it over). An order opens by its number or by the tracking number from a label.
@@ -173,7 +194,7 @@ Yes. The plugin is written in English and ships with a Polish translation (MG Za
 * The yellow "Ship with InPost" button (your own InPost contract) works only when the official InPost PL plugin is switched on and set up; otherwise a greyed-out button says what is missing, only for orders sent with InPost. Other plugins can add their own coloured button (for example "Wysyłam z Allegro" of MG Allegro). The buttons are also in the List.
 * Sales channels: a channel badge next to the order and a "Channel" filter in the List, when a sales module (for example MG Allegro) reports its channel.
 * Paid own statuses count as sales in the MG OMS Mobile app.
-* MG OMS Center connector 1.6.1: data for the MG OMS Mobile and MG OMS Desktop apps (read only on the phone).
+* MG OMS Center dashboard: data for the MG OMS Mobile and MG OMS Desktop apps (read only on the phone).
 * New: refunds in the quick view, like on the WooCommerce order screen: products and quantities, shipping or an extra amount; the money goes back through the payment gateway when it can, otherwise the refund is recorded by hand. Products can go back on stock. A preview shows the amount and the e-mail to the customer before anything happens.
 * New: order actions in the quick view: send the order details to the customer or the new order e-mail to the shop again, plus the actions other plugins add to the WooCommerce order screen.
 * New: edit the customer's data and the billing and shipping addresses in the quick view, with a preview of the changes and "Undo" for the last change (for 24 hours). The Log keeps only which fields changed, not the data.
@@ -195,10 +216,10 @@ Yes. The plugin is written in English and ships with a Polish translation (MG Za
 * Rules: new events "Order waits in the status… for days" and "Parcel delivered"; conditions with several values (e.g. two countries), a carrier condition and a product SKU or EAN condition.
 
 = 0.7.3 =
-* MG OMS Center connector 1.1.4: the dashboard shows the latest version of every MG module, and the FAQ explains that paid MG modules include all future updates.
+* MG OMS Center dashboard: the dashboard shows the latest version of every MG module, and the FAQ explains that paid MG modules include all future updates.
 
 = 0.7.2 =
-* MG OMS Center connector 1.1.2: an old link to the MG OMS Center dashboard opens the dashboard at its new address instead of a "not allowed" page.
+* MG OMS Center dashboard: an old link to the MG OMS Center dashboard opens the dashboard at its new address instead of a "not allowed" page.
 
 = 0.7.1 =
 * Own order statuses get the "mgoms-" prefix (for example "wc-mgoms-packed"), like every other name of the plugin.
@@ -207,21 +228,21 @@ Yes. The plugin is written in English and ships with a Polish translation (MG Za
 = 0.7.0 =
 * New rule conditions: "Products in the order" (only without shipping, e.g. digital or virtual products, or with products to ship) and "Product category" (also matches its subcategories). For example: paid orders with only digital products go straight to "Completed", the others to packing.
 * Unique names in the code, as required by the WordPress.org plugin directory: all classes, constants, options, hooks, background tasks and order markers start with "mgoms_orders_" / "MGOMS_Orders_" (for developers: e.g. hooks "mgoms_orders_shipment_found", "mgoms_orders_pick_list_rows", tracking number meta "_mgoms_orders_tracking").
-* MG OMS Center connector 1.1.0: unique "mgoms_" names.
+* MG OMS Center dashboard: internal names follow the WordPress.org rules; nothing changes for you.
 
 = 0.6.0 =
 * Deleting the plugin keeps its data: your own statuses and groups, the rules, the Log and the automatic backups stay, so installing it again brings everything back. To delete them too, tick "Also delete the data when the plugin is deleted" in Backup & transfer (administrators only, off by default). Deactivating the plugin never deletes anything.
 * When the plugin is deleted, orders in your own statuses get a WooCommerce status: paid orders (with a payment date) go to "Processing" and the others to "On hold", so an unpaid order never looks paid. The order note names the old status and the customer gets no e-mail.
 * After the plugin was off or deleted, parcels added in the meantime no longer start "Tracking number added" rules late.
 * New look of the top bar, like the whole MG family: the family navy with the MG Orders pink in the corner, the version badge and the open tab (theme "MG Orders - pink"), with readable text contrast.
-* MG OMS Center connector 1.0.27: new dashboard with module cards in their own colours (three in a row) and a card order of its own, separate from the menu; new "About MG OMS" tab.
+* MG OMS Center dashboard: new dashboard with module cards in their own colours (three in a row) and a card order of its own, separate from the menu; new "About MG OMS" tab.
 
 = 0.5.0 =
 * New: Packing tab – scan the order number, then every product (EAN or SKU) with any USB or Bluetooth barcode scanner. A beep and a message tell you right away when a product is not in the order or one too many; products without a code are confirmed by hand. "Finish packing" works only when everything matches: it adds a note to the order (how many items were scanned and how many confirmed by hand) and can set the next status. Also "Pack with a scanner" in the quick view and on the board.
 * New: printable packing slips – one page per order with the shipping address, shipping method, payment, products with quantities and SKU (and warehouse location from a warehouse plugin) and the customer's note, without prices. From the board, the list and the quick view.
 * New for developers: action "mgoms_orders_packed", class MGOMS_Orders_Packing; order lookup by the shown order number (MGOMS_Orders_Service::order_by_ref).
 * MG Agent tasks (MG OMS Center task contract 1): find orders, order details, numbers, pick list, log, change status and save tracking number with preview, undo and the Agent operation in the Log. Used only by MG Agent, a separate plugin.
-* MG OMS Center connector 1.0.25.
+* MG OMS Center dashboard: small improvements.
 
 = 0.4.2 =
 * Plugin URI points to the plugin page (https://mgoms.pl/mg-orders/), the Author URI stays https://mgoms.pl (required by the WordPress.org directory).
@@ -229,7 +250,7 @@ Yes. The plugin is written in English and ships with a Polish translation (MG Za
 = 0.4.1 =
 * Ready for the WordPress.org directory: readme with screenshots, External services updated (the version check is switched in MG OMS Center → Settings), tested with WooCommerce 11.3.
 * Tables in the Statuses, Rules, Log and List tabs are easier to read (spacing and lines).
-* MG OMS Center connector 1.0.17: the MG OMS Center menu is collapsed by default (it can be kept open in its Settings), scripts are added the WordPress way; MG Reports card on the dashboard.
+* MG OMS Center dashboard: the MG OMS Center menu is collapsed by default (it can be kept open in its Settings), scripts are added the WordPress way; MG Reports card on the dashboard.
 
 = 0.4.0 =
 * New: parcels of the Furgonetka.pl, InPost PL and Apaczka plugins are shown in MG Orders (carrier, tracking number with link, parcel state) on the board, in the list and in the quick view, with a "Ship in …" button when such a plugin is active. Other shipping plugins can be added with the "mgoms_orders_shipment_sources" filter.
@@ -237,15 +258,15 @@ Yes. The plugin is written in English and ships with a Polish translation (MG Za
 * List: filter "Shipment" (with or without a tracking number). Log: new parcels with the plugin they came from.
 * Warehouse location of products (from a plugin such as MG Magazyn) in the quick view and in a pick list column; the pick list is then sorted by location.
 * Tests: an automatic weekly check of the newest Furgonetka, InPost and Apaczka versions.
-* Author shown as MG OMS (https://mgoms.pl). Contact address contact@mgoms.pl (Polish: kontakt@mgoms.pl) in the contact form and the FAQ. MG OMS Center connector 1.0.15: new MG OMS logo, dashboard tabs FAQ and About MG OMS, dashboard after login, hiding modules you do not have, who can see the dashboard.
+* Author shown as MG OMS (https://mgoms.pl). Contact address contact@mgoms.pl (Polish: kontakt@mgoms.pl) in the contact form and the FAQ. MG OMS Center dashboard: new MG OMS logo, dashboard tabs FAQ and About MG OMS, dashboard after login, hiding modules you do not have, who can see the dashboard.
 
 = 0.3.0 =
 * New: Backup & transfer tab. Download your statuses, groups and automation rules as one JSON file and load it in another shop.
 * Loading always shows a preview first: what will be added or changed, which statuses of other plugins are missing, and which rules come in turned off (missing status, shipping or payment method). A different currency is reported.
 * Loaded rules come in turned off by default; one button turns them on after a check. The last load can be undone (unless orders already use a status it added).
 * Automatic backups once a day (when something changed) and before every load, the last 14 in a protected folder of the shop.
-* MG OMS Center connector: the module offers export and import for the dashboard and MG Agent.
-* MG OMS Center connector 1.0.10: Settings, Changelog and About tabs on the dashboard, version in the header, side menu names without "MG".
+* MG OMS Center dashboard: the module offers export and import for the dashboard and MG Agent.
+* MG OMS Center dashboard: Settings, Changelog and About tabs on the dashboard, version in the header, side menu names without "MG".
 
 = 0.2.0 =
 * New: automation rules (Rules tab). WHEN an order is new, paid or gets a status, IF the source, shipping method, payment method, country and total match, THEN change the status, add an internal note or a note to the customer (placeholders: order number, first name, total, tracking number and link).
@@ -256,13 +277,13 @@ Yes. The plugin is written in English and ships with a Polish translation (MG Za
 * Uninstall also removes the rules and the operations log table.
 
 = 0.1.2 =
-* MG OMS Center connector 1.0.9: optional check for new versions of MG modules on the dashboard (only after you agree, can be turned off), module cards lead to the module page on mgoms.pl.
+* MG OMS Center dashboard: optional check for new versions of MG modules on the dashboard (only after you agree, can be turned off), module cards lead to the module page on mgoms.pl.
 * Readme: the optional version check is described under External services.
 
 = 0.1.1 =
-* Plugin Check: no errors or warnings (escaping in the MG OMS Center connector 1.0.7, pick list stylesheet enqueued, form and database checks).
+* Plugin Check: no errors or warnings (escaping in the MG OMS Center dashboard, pick list stylesheet enqueued, form and database checks).
 * Translations load automatically from the plugin's languages folder; Polish plugin name without the word WooCommerce.
-* MG OMS Center connector 1.0.7: MG Orders right under the Dashboard in the menu, new card description.
+* MG OMS Center dashboard: MG Orders right under the Dashboard in the menu, new card description.
 * Tests also pass with the WooCommerce posts order storage.
 
 = 0.1.0 =

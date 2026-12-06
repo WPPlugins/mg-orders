@@ -17,7 +17,8 @@ final class MGOMS_Orders_Help {
 				array( __( 'Can I save my filters?', 'mg-orders' ), __( 'Yes. Set the filters in the orders list, type a name and click “Save these filters as a view”. Your views are shown under the filters: one click opens a view. Every user has their own views; they change nothing in the shop.', 'mg-orders' ) ),
 				array( __( 'How do I print a pick list?', 'mg-orders' ), __( 'Tick orders in the list and click “Print pick list”. You get one page with the products of all chosen orders summed up, with SKU, EAN and order numbers.', 'mg-orders' ) ),
 				array( __( 'What does “Waiting too long” mean?', 'mg-orders' ), __( 'The order has the status “Processing” for more days than set in Settings → Orders list (2 by default).', 'mg-orders' ) ),
-				array( __( 'What does the orders list show?', 'mg-orders' ), __( 'Each order with its number, sales channel and customer, the products with pictures, the total, the status with the shipping method, icons (paid, cash on delivery, customer note, parcel) and the dates: placed, in the present status since, and “ship by” when a sales channel gives it. The side panel shows the statuses with the number of orders; click one to see only its orders.', 'mg-orders' ) ),
+				array( __( 'What does the orders list show?', 'mg-orders' ), __( 'Each order with its number, sales channel and customer, the products with pictures, the total, the status with the shipping method, icons (paid, cash on delivery, customer note, parcel) and the dates: placed, in the present status since, and “ship by” when a sales channel gives it. Click an order to open its quick view; point at a product thumbnail to see a bigger picture. The side panel shows the statuses with the number of orders; click one to see only its orders. “Hide statuses” above the list gives the list the whole width, for example on a laptop.', 'mg-orders' ) ),
+				array( __( 'What are the tiles above the list?', 'mg-orders' ), __( 'Quick views with their numbers: all orders, new today, to pack (“Processing”), waiting too long and sent today. Click a tile to see those orders; the number is always the same as the list after the click. “All orders” clears the filters.', 'mg-orders' ) ),
 				array( __( 'Can several people work at the same time?', 'mg-orders' ), __( 'Yes. Everybody who can manage WooCommerce orders (administrators and shop managers) can use MG Orders. The order notes show who changed what.', 'mg-orders' ) ),
 			),
 			__( 'Packing', 'mg-orders' ) => array(
@@ -64,11 +65,10 @@ final class MGOMS_Orders_Help {
 
 	public static function faq() {
 		?>
+		<?php MGOMS_Orders_Admin::hero( 'help', __( 'Questions and answers', 'mg-orders' ), __( 'Click a question to see the answer.', 'mg-orders' ) ); ?>
 		<section class="mgoms-orders-admin-panel mgoms-orders-faq" data-mgoms-orders-faq>
-			<h2><?php esc_html_e( 'Questions and answers', 'mg-orders' ); ?></h2>
-			<p class="mgoms-orders-admin-muted"><?php esc_html_e( 'Click a question to see the answer.', 'mg-orders' ); ?></p>
 			<label class="mgoms-orders-faq-search">
-				<span class="dashicons dashicons-search" aria-hidden="true"></span>
+				<?php echo MGOMS_Orders_Admin::icon( 'search' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup of ICONS. ?>
 				<input type="search" data-mgoms-orders-faq-search placeholder="<?php esc_attr_e( 'Search the questions…', 'mg-orders' ); ?>">
 			</label>
 			<nav class="mgoms-orders-faq-groups">
@@ -119,14 +119,12 @@ final class MGOMS_Orders_Help {
 
 	public static function about() {
 		$tiles = array(
-			array( MGOMS_Orders_Admin::url( 'orders' ), '🗂️', __( 'Orders', 'mg-orders' ), __( 'Orders with products, status and dates.', 'mg-orders' ) ),
-			array( MGOMS_Orders_Admin::url( 'faq' ), '❓', __( 'Questions and answers', 'mg-orders' ), __( 'Search box and the most common questions.', 'mg-orders' ) ),
-			array( '#mgoms-orders-contact', '✉️', __( 'Report a bug or an idea', 'mg-orders' ), __( 'A form, no passwords or tokens.', 'mg-orders' ) ),
-			array( '#mgoms-orders-changelog', '🕘', __( 'Changelog', 'mg-orders' ), __( 'What changed in each version.', 'mg-orders' ) ),
+			array( MGOMS_Orders_Admin::url( 'orders' ), 'box', __( 'Orders', 'mg-orders' ), __( 'Orders with products, status and dates.', 'mg-orders' ) ),
+			array( MGOMS_Orders_Admin::url( 'faq' ), 'help', __( 'Questions and answers', 'mg-orders' ), __( 'Search box and the most common questions.', 'mg-orders' ) ),
+			array( '#mgoms-orders-contact', 'mail', __( 'Report a bug or an idea', 'mg-orders' ), __( 'A form, no passwords or tokens.', 'mg-orders' ) ),
+			array( '#mgoms-orders-changelog', 'clock', __( 'Changelog', 'mg-orders' ), __( 'What changed in each version.', 'mg-orders' ) ),
 		);
 		?>
-		<div class="mgoms-orders-admin-page-title"><h2><?php esc_html_e( 'About', 'mg-orders' ); ?></h2></div>
-
 		<section class="mgoms-orders-admin-panel mgoms-orders-about-card">
 			<span class="mgoms-orders-monogram"><img src="<?php echo esc_url( MGOMS_ORDERS_URL . 'assets/mg-oms-logo.webp' ); ?>" alt="MG OMS" width="76" height="76"></span>
 			<div>
@@ -154,7 +152,7 @@ final class MGOMS_Orders_Help {
 		<nav class="mgoms-orders-about-tiles" aria-label="<?php esc_attr_e( 'Quick links', 'mg-orders' ); ?>">
 			<?php foreach ( $tiles as $tile ) : ?>
 				<a class="mgoms-orders-about-tile" href="<?php echo esc_url( $tile[0] ); ?>">
-					<span aria-hidden="true"><?php echo esc_html( $tile[1] ); ?></span>
+					<span class="mgoms-orders-sq"><?php echo MGOMS_Orders_Admin::icon( $tile[1] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup of ICONS. ?></span>
 					<strong><?php echo esc_html( $tile[2] ); ?></strong>
 					<small><?php echo esc_html( $tile[3] ); ?></small>
 				</a>
@@ -171,7 +169,7 @@ final class MGOMS_Orders_Help {
 		?>
 		<details class="mgoms-orders-fold" id="<?php echo esc_attr( $id ); ?>">
 			<summary>
-				<strong><span class="mgoms-orders-section-icon" aria-hidden="true"><?php echo esc_html( $icon ); ?></span><?php echo esc_html( $title ); ?></strong>
+				<strong><span class="mgoms-orders-sq"><?php echo MGOMS_Orders_Admin::icon( $icon, 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup of ICONS. ?></span><?php echo esc_html( $title ); ?></strong>
 				<?php if ( $hint ) : ?>
 					<small><?php echo esc_html( $hint ); ?></small>
 				<?php endif; ?>
@@ -185,7 +183,7 @@ final class MGOMS_Orders_Help {
 	}
 
 	private static function fold_data() {
-		self::fold_open( 'mgoms-orders-data', '🔌', __( 'Free plugin, data and connections', 'mg-orders' ) );
+		self::fold_open( 'mgoms-orders-data', 'info', __( 'Free plugin, data and connections', 'mg-orders' ) );
 		?>
 		<ul class="mgoms-orders-steps">
 			<li><?php esc_html_e( 'Free, licensed under GPL-2.0-or-later, without locked features and without a subscription.', 'mg-orders' ); ?></li>
@@ -204,7 +202,7 @@ final class MGOMS_Orders_Help {
 		$log = self::changelog();
 		self::fold_open(
 			'mgoms-orders-changelog',
-			'🕘',
+			'clock',
 			__( 'Changelog', 'mg-orders' ),
 			/* translators: %d: number of versions */
 			sprintf( _n( '%d version so far.', '%d versions so far.', count( $log ), 'mg-orders' ), count( $log ) )

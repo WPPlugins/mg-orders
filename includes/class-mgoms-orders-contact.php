@@ -40,7 +40,7 @@ final class MGOMS_Orders_Contact {
 		?>
 		<details class="mgoms-orders-fold mgoms-orders-contact" id="mgoms-orders-contact" <?php echo $saved ? 'open' : ''; ?>>
 			<summary>
-				<strong><span class="mgoms-orders-section-icon" aria-hidden="true">✉️</span><?php esc_html_e( 'Report a bug or an idea', 'mg-orders' ); ?></strong>
+				<strong><span class="mgoms-orders-sq"><?php echo MGOMS_Orders_Admin::icon( 'mail', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup of ICONS. ?></span><?php esc_html_e( 'Report a bug or an idea', 'mg-orders' ); ?></strong>
 				<small><?php esc_html_e( 'Write to the author without leaving the panel.', 'mg-orders' ); ?></small>
 			</summary>
 			<div class="mgoms-orders-fold-body">

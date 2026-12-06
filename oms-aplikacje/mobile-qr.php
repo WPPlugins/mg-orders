@@ -8,7 +8,7 @@ if(!defined('ABSPATH'))exit;
  * i dwoma niezależnymi dekoderami w przeglądzie 1.2.0 (wersje 1–20, granice pojemności); w testach łącznika nie ma dekodera,
  * więc każdą zmianę tego pliku trzeba sprawdzić dekoderem ponownie.
  */
-final class MGOMS_Center_Qr {
+final class MGOMS_Orders_Api_Qr {
     /** Poziom M: [kody korekcji na blok, bloki grupy 1, kody danych w bloku grupy 1, bloki grupy 2, kody danych w bloku grupy 2]. */
     const M=[1=>[10,1,16,0,0],[16,1,28,0,0],[26,1,44,0,0],[18,2,32,0,0],[24,2,43,0,0],[16,4,27,0,0],[18,4,31,0,0],[22,2,38,2,39],[22,3,36,2,37],[26,4,43,1,44],
         [30,1,50,4,51],[22,6,36,2,37],[22,8,37,1,38],[24,4,40,5,41],[24,5,41,5,42],[28,7,45,3,46],[28,10,46,1,47],[26,9,43,4,44],[26,3,44,11,45],[26,3,41,13,42]];

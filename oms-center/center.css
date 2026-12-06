@@ -579,3 +579,8 @@ button.mgoms-stat{cursor:pointer}.mgoms button.mgoms-stat:hover{border-color:#b8
 .mgoms.is-system .mgoms-badge{background:var(--c-teal-bg);color:var(--c-teal)}
 .mgoms.is-system .mgoms-update{background:var(--c-warn-bg);color:var(--c-warn)}
 }
+/* 2.0: ikony SVG zamiast emoji na „O MG OMS” (standard wyglądu „bez emoji”, MENADŻER 06.12.2026). */
+.mgoms .mgoms-about-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--c-red-bg);color:var(--c-red-ink);font-size:0}
+.mgoms .mgoms-about-help h3,.mgoms .mgoms-about-rule h3{display:flex;align-items:center;gap:8px}
+.mgoms .mgoms-about-help h3 svg{color:var(--c-teal)}
+.mgoms .mgoms-autoupdate{border-color:var(--c-edge)}.mgoms .mgoms-autoupdate p{margin:0 0 8px}.mgoms .mgoms-autoupdate p:last-child{margin:0}

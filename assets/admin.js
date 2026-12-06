@@ -185,15 +185,39 @@
 		if (!drawer) { return; }
 		drawer.hidden = true;
 		drawerId = null;
+		markViewed(null);
 		if (changed && list) { window.location.reload(); } // Changes made in the quick view: the list shows them after a reload.
 	}
 
-	function section(title, children) {
-		return el('section', { class: 'mgoms-orders-drawer-section' }, [el('h3', { text: title })].concat(children));
+	/* 1.0: one line icon of the set of the plugin (D.icons: fixed markup from PHP, never data). */
+	function ico(name, size) {
+		var s = String(size || 18);
+		var box = document.createElement('span');
+		box.innerHTML = '<svg class="mgoms-orders-i" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ((D.icons || {})[name] || '') + '</svg>';
+		return box.firstChild;
+	}
+
+	/* 1.0: a framed section with a coloured header (icon in a full colour square, title, a short note on the right). */
+	function section(title, children, tone, icon, note) {
+		return el('section', { class: 'mgoms-orders-box is-' + (tone || 'grey') }, [
+			el('div', { class: 'mgoms-orders-box-h' }, [
+				el('span', { class: 'mgoms-orders-sq' }, [ico(icon || 'info', 15)]),
+				el('h3', { text: title }),
+				note ? el('small', {}, [note]) : null
+			]),
+			el('div', { class: 'mgoms-orders-box-b' }, children)
+		]);
+	}
+
+	/* "Name: value" in a compact grid of two columns; empty values are left out. */
+	function kv(pairs) {
+		return el('div', { class: 'mgoms-orders-kv' }, pairs.filter(function (p) { return p[1] && (!p[1].length || p[1].length > 0); }).map(function (p) {
+			return el('div', {}, [el('small', { text: p[0] }), Array.isArray(p[1]) ? lines(p[1]) : el('span', {}, [p[1]])]);
+		}));
 	}
 
 	function lines(arr) {
-		return el('p', {}, (arr || []).reduce(function (out, line, i) {
+		return el('span', { class: 'mgoms-orders-lines' }, (arr || []).reduce(function (out, line, i) {
 			if (i) { out.push(el('br')); }
 			out.push(line);
 			return out;
@@ -335,21 +359,19 @@
 
 	function renderView(o) {
 		drawer.textContent = '';
-		var head = el('header', { class: 'mgoms-orders-drawer-head' }, [
+		var close = el('button', { type: 'button', class: 'mgoms-orders-row-act mgoms-orders-drawer-close', 'aria-label': T.close, title: T.close }, [ico('x')]);
+		close.addEventListener('click', closeView);
+		drawer.appendChild(el('header', { class: 'mgoms-orders-drawer-head' }, [
 			el('h2', { text: T.order + ' #' + o.number }),
-			el('button', { type: 'button', class: 'button-link mgoms-orders-drawer-close', 'aria-label': T.close, text: '×' })
-		]);
-		head.querySelector('button').addEventListener('click', closeView);
-		drawer.appendChild(head);
+			o.channel ? el('span', { class: 'mgoms-orders-channel' + (o.channel.solid ? ' is-solid' : ''), style: '--mgoms-orders-channel: ' + o.channel.color, text: o.channel.name }) : null,
+			!o.channel || String(o.channel.name).toLowerCase() !== String(o.source_label).toLowerCase() ? el('span', { class: 'mgoms-orders-source mgoms-orders-source-' + (o.source || 'unknown'), text: o.source_label }) : null,
+			close
+		]));
 		drawer.appendChild(el('p', { class: 'mgoms-orders-drawer-sub' }, [
 			o.date + ' · ',
-			o.channel ? el('span', { class: 'mgoms-orders-channel' + (o.channel.solid ? ' is-solid' : ''), style: '--mgoms-orders-channel: ' + o.channel.color, text: o.channel.name }) : null,
-			o.channel ? ' ' : '',
-			!o.channel || String(o.channel.name).toLowerCase() !== String(o.source_label).toLowerCase() ? el('span', { class: 'mgoms-orders-source mgoms-orders-source-' + (o.source || 'unknown'), text: o.source_label }) : null,
+			el('a', { href: o.edit_url }, [T.open + ' ', ico('ext', 13)]),
 			o.overdue ? ' ' : '',
-			o.overdue ? el('span', { class: 'mgoms-orders-tag is-warn', text: T.overdue }) : null,
-			' ',
-			el('a', { href: o.edit_url, text: T.open })
+			o.overdue ? el('span', { class: 'mgoms-orders-tag is-warn', text: T.overdue }) : null
 		]));
 
 		/* status */
@@ -367,55 +389,53 @@
 				if (c) { openView(o.id); } else { statusBtn.disabled = false; select.value = o.status; }
 			}).catch(function (e) { window.alert(e.message); statusBtn.disabled = false; });
 		});
-		drawer.appendChild(section(T.status, [el('div', { class: 'mgoms-orders-drawer-row' }, [select, statusBtn])]));
+		drawer.appendChild(section(T.status, [el('div', { class: 'mgoms-orders-drawer-row' }, [select, statusBtn])], 'teal', 'bolt', D.statuses[o.status] || ''));
 
-		/* products */
-		var rows = o.items.map(function (it) {
+		/* products: picture with the quantity, name (2 lines), codes, line total */
+		var items = o.items.map(function (it) {
 			var codes = [it.location ? T.location + ': ' + it.location : '', it.sku ? 'SKU ' + it.sku : '', it.ean ? 'EAN ' + it.ean : ''].filter(Boolean).join(' · ');
-			var pic = el('span', { class: 'mgoms-orders-thumb' }, [it.image ? el('img', { src: it.image, alt: '', width: '44', height: '44', loading: 'lazy' }) : el('span', { class: 'dashicons dashicons-format-image', 'aria-hidden': 'true' })]);
-			return el('tr', {}, [
-				el('td', { class: 'mgoms-orders-num', text: String(it.qty) }),
-				el('td', { class: 'mgoms-orders-items-pic' }, [pic]),
-				el('td', {}, [it.name, codes ? el('small', { text: codes }) : null]),
-				el('td', { class: 'mgoms-orders-num', text: it.total })
+			var pic = el('span', { class: 'mgoms-orders-thumb' }, [it.image ? el('img', { src: it.image, alt: '', width: '60', height: '60', loading: 'lazy' }) : ico('image', 22), Number(it.qty) > 1 ? el('b', { text: String(it.qty) }) : null]);
+			return el('div', { class: 'mgoms-orders-row-item' }, [
+				pic,
+				el('span', { class: 'mgoms-orders-row-item-t' }, [el('span', { text: it.qty + '× ' + it.name }), codes ? el('small', { text: codes }) : null]),
+				el('b', { class: 'mgoms-orders-item-total', text: it.total })
 			]);
 		});
-		rows.push(el('tr', { class: 'mgoms-orders-total' }, [el('td'), el('td'), el('td', { text: T.total }), el('td', { class: 'mgoms-orders-num', text: o.total })]));
-		drawer.appendChild(section(T.products, [el('table', { class: 'mgoms-orders-items' }, [
-			el('thead', {}, [el('tr', {}, [el('th', { class: 'mgoms-orders-num', text: T.qty }), el('th', { class: 'mgoms-orders-items-pic', 'aria-label': T.picture }), el('th', { text: T.products }), el('th', { class: 'mgoms-orders-num', text: T.total })])]),
-			el('tbody', {}, rows)
-		])]));
+		items.push(el('div', { class: 'mgoms-orders-items-sum' }, [el('span', { text: T.total }), el('b', { text: o.total })]));
+		drawer.appendChild(section(T.products, [el('div', { class: 'mgoms-orders-items-list' }, items)], 'grey', 'box', o.total));
 
 		/* customer */
-		var contact = [o.customer, o.email, o.phone].filter(Boolean);
 		var custBox = el('div');
 		var custEdit = el('button', { type: 'button', class: 'button-link', text: T.customerEdit });
 		custEdit.addEventListener('click', function () {
 			custEdit.disabled = true;
 			post('customer', { id: o.id }).then(function (c) { custEdit.hidden = true; custShow.hidden = true; customerForm(o, c, custBox); }).catch(function (e) { custEdit.disabled = false; window.alert(e.message); });
 		});
-		var custShow = el('div', {}, [
-			lines(contact),
-			el('h4', { text: T.billing }), lines(o.billing),
-			el('h4', { text: T.shipping }), o.shipping.length ? lines(o.shipping) : el('p', { text: T.sameAddress })
-		]);
+		var af = D.addressFields || {};
+		var custShow = el('div', {}, [kv([
+			[T.customer, o.customer],
+			[af.phone || 'Phone', o.phone],
+			[T.shipping, o.shipping.length ? o.shipping : T.sameAddress],
+			[af.email || 'Email', o.email],
+			[T.billing, o.billing]
+		])]);
 		drawer.appendChild(section(T.customer, [
-			custEdit,
 			custBox,
 			custShow,
 			o.note ? el('h4', { text: T.customerNote }) : null,
 			o.note ? el('p', { class: 'mgoms-orders-customer-note', text: o.note }) : null
-		]));
-		/* payment: transaction, payment link of an unpaid order (like the WooCommerce order screen) */
+		], 'violet', 'user', custEdit));
+
+		/* payment and delivery: transaction, payment link of an unpaid order (like the WooCommerce order screen) */
 		var pay = o.payment_info || {};
-		var payParts = [
-			el('p', { text: (o.payment || '—') + ' (' + (o.paid ? T.paid : T.notPaid) + ')' }),
-			pay.transaction_id ? el('p', { class: 'mgoms-orders-admin-muted', text: T.transaction + ': ' + pay.transaction_id }) : null,
-			el('p', { text: o.methods.join(', ') || '—' })
-		];
+		var payParts = [kv([
+			[T.payment, o.payment || '—'],
+			[T.delivery, o.methods.join(', ') || '—'],
+			[T.transaction, pay.transaction_id || '']
+		])];
 		if (pay.pay_url) {
 			var payInput = el('input', { type: 'text', readonly: 'readonly', value: pay.pay_url, 'aria-label': T.payLink });
-			var copyBtn = el('button', { type: 'button', class: 'button', text: T.copy });
+			var copyBtn = el('button', { type: 'button', class: 'button' }, [ico('copy', 16), T.copy]);
 			copyBtn.addEventListener('click', function () {
 				payInput.select();
 				try { (navigator.clipboard ? navigator.clipboard.writeText(pay.pay_url) : Promise.reject()).then(function () { toast(T.copied); }).catch(function () { document.execCommand('copy'); toast(T.copied); }); } catch (e) { /* the link stays selected */ }
@@ -426,17 +446,18 @@
 			}
 		}
 		if (o.refunded) { payParts.push(el('p', { class: 'mgoms-orders-tag is-warn', text: T.refunded + ': ' + o.refunded })); }
-		drawer.appendChild(section(T.payment + ' · ' + T.delivery, payParts));
+		drawer.appendChild(section(T.payment + ' · ' + T.delivery, payParts, o.paid ? 'ok' : 'warn', 'coin', (o.paid ? '✓ ' + T.paid : T.notPaid)));
 
 		/* Empik (read only, from the Empik plugin) */
 		if (o.empik) {
-			var ek = o.empik, eRows = [T.empikNumber + ': ' + ek.number];
-			if (ek.delivery) { eRows.push(T.delivery + ': ' + ek.delivery); }
-			if (ek.point) { eRows.push(T.empikPoint + ': ' + ek.point); }
-			if (ek.nip) { eRows.push('NIP: ' + ek.nip); }
-			if (ek.cod) { eRows.push(T.empikCod); }
-			eRows.push(ek.tracking ? T.empikTracking + ': ' + ek.tracking.number : T.empikNoTracking);
-			drawer.appendChild(section('Empik', [lines(eRows)]));
+			var ek = o.empik;
+			drawer.appendChild(section('Empik', [kv([
+				[T.empikNumber, ek.number],
+				[T.delivery, ek.delivery || ''],
+				[T.empikPoint, ek.point || ''],
+				['NIP', ek.nip || ''],
+				[T.empikTracking, ek.tracking ? ek.tracking.number : T.empikNoTracking]
+			]), ek.cod ? el('p', { class: 'mgoms-orders-tag is-warn', text: T.empikCod }) : null], 'grey', 'tag'));
 		}
 
 		/* refund: products and quantities, shipping, an amount; through the gateway or by hand; back on stock */
@@ -446,7 +467,7 @@
 			refundOpen.disabled = true;
 			post('refund_info', { id: o.id }).then(function (r) { refundOpen.hidden = true; refundForm(o, r, refundBox); }).catch(function (e) { refundOpen.disabled = false; window.alert(e.message); });
 		});
-		if (o.can_refund) { drawer.appendChild(section(T.refund, [refundOpen, refundBox])); }
+		if (o.can_refund) { drawer.appendChild(section(T.refund, [refundOpen, refundBox], 'err', 'undo')); }
 
 		/* order actions of WooCommerce and other plugins (e-mails again, download permissions) */
 		var actKeys = Object.keys(o.actions || {});
@@ -454,7 +475,7 @@
 			var actSel = el('select', { 'aria-label': T.orderActions }, actKeys.map(function (k) { return el('option', { value: k, text: o.actions[k] }); }));
 			var actRow = el('div', { class: 'mgoms-orders-drawer-row' }, [actSel]);
 			actRow.appendChild(confirmButton(T.run, function () { return actSel.value; }, function (a) { return post('order_action', { id: o.id, order_action: a, dry_run: 1 }); }, function (p) { return p.recipient ? fmt(T.actionConfirm, p.label, p.recipient) : fmt(T.actionConfirmNoMail, p.label); }, function (a) { return post('order_action', { id: o.id, order_action: a }); }, function () { toast(T.saved); openView(o.id); }, actRow));
-			drawer.appendChild(section(T.orderActions, [actRow]));
+			drawer.appendChild(section(T.orderActions, [actRow], 'grey', 'mail'));
 		}
 
 
@@ -467,7 +488,7 @@
 				var secs = pk.last.seconds === null || pk.last.seconds === undefined ? '' : Math.floor(pk.last.seconds / 60) + ':' + ('0' + (pk.last.seconds % 60)).slice(-2);
 				pkLines.push(el('p', { text: fmt(T.packedBy, pk.last.user, secs || '–', [pk.last.date, pk.last.station].filter(Boolean).join(', ')) }));
 			}
-			drawer.appendChild(section(T.packing, pkLines));
+			drawer.appendChild(section(T.packing, pkLines, 'blue', 'scan'));
 		}
 
 		/* shipments of shipping plugins (Furgonetka, InPost, Apaczka…) and "Ship in …" links */
@@ -496,7 +517,7 @@
 				shipList.length ? el('ul', { class: 'mgoms-orders-shipments' }, shipList) : null,
 				sendBtns.length ? el('p', { class: 'mgoms-orders-drawer-row' }, sendBtns) : null,
 				(o.send || []).some(function (l) { return !l.disabled; }) ? el('p', { class: 'mgoms-orders-admin-muted', text: T.shipHint }) : null
-			]));
+			], 'teal', 'truck'));
 		}
 
 		/* tracking */
@@ -523,7 +544,7 @@
 				.catch(function (e) { window.alert(e.message); trackBtn.disabled = false; });
 		});
 		var current = t.number ? el('p', {}, [t.label + ' ', t.url ? el('a', { href: t.url, target: '_blank', rel: 'noopener', text: t.number }) : t.number]) : null;
-		drawer.appendChild(section(T.tracking, [current, el('div', { class: 'mgoms-orders-drawer-row' }, [carrier, number]), url, trackBtn, el('p', { class: 'mgoms-orders-admin-muted', text: T.trackingHint })]));
+		drawer.appendChild(section(T.tracking, [current, el('div', { class: 'mgoms-orders-drawer-row' }, [carrier, number]), url, trackBtn, el('p', { class: 'mgoms-orders-admin-muted', text: T.trackingHint })], 'teal', 'pin'));
 
 		/* notes */
 		var noteText = el('textarea', { rows: '3', 'aria-label': T.addNote });
@@ -546,7 +567,7 @@
 			el('label', { class: 'mgoms-orders-check' }, [noteCustomer, ' ' + T.forCustomer]),
 			noteBtn,
 			list
-		]));
+		], 'grey', 'chat'));
 
 		/* history (MG Orders log) */
 		var hist = (o.history || []).length ? el('ul', { class: 'mgoms-orders-notes mgoms-orders-history' }, o.history.map(function (h) {
@@ -555,19 +576,28 @@
 				el('small', { text: h.date + ' · ' + h.who })
 			]);
 		})) : el('p', { class: 'mgoms-orders-admin-muted', text: T.noHistory });
-		drawer.appendChild(section(T.history, [hist, el('p', {}, [el('a', { href: D.logUrl + '&order=' + encodeURIComponent(o.id), text: T.fullHistory })])]));
+		drawer.appendChild(section(T.history, [hist, el('p', {}, [el('a', { href: D.logUrl + '&order=' + encodeURIComponent(o.id), text: T.fullHistory })])], 'grey', 'log'));
 
-		var pick = el('button', { type: 'button', class: 'button', text: T.pickOne });
+		var pick = el('button', { type: 'button', class: 'button' }, [ico('print', 16), T.pickOne]);
 		pick.addEventListener('click', function () { openPickList([o.id]); });
-		var slip = el('button', { type: 'button', class: 'button', text: T.slipOne });
+		var slip = el('button', { type: 'button', class: 'button' }, [ico('slip', 16), T.slipOne]);
 		slip.addEventListener('click', function () { openSlips([o.id]); });
-		var packLink = el('a', { class: 'button button-primary', href: D.packUrl + '&order=' + encodeURIComponent(o.id), text: T.packOne });
-		drawer.appendChild(el('p', { class: 'mgoms-orders-drawer-foot' }, [packLink, ' ', slip, ' ', pick]));
+		var packLink = el('a', { class: 'button button-primary', href: D.packUrl + '&order=' + encodeURIComponent(o.id) }, [ico('scan', 16), T.packOne]);
+		drawer.appendChild(el('div', { class: 'mgoms-orders-drawer-foot' }, [packLink, slip, pick]));
+	}
+
+	/* The row of the order open in the quick view stays highlighted (also when opened from its number or by keyboard). */
+	function markViewed(id) {
+		if (!list) { return; }
+		list.querySelectorAll('tr.is-viewed').forEach(function (r) { r.classList.remove('is-viewed'); });
+		var row = id ? list.querySelector('tr[data-mgoms-orders-row="' + String(id).replace(/[^0-9]/g, '') + '"]') : null;
+		if (row) { row.classList.add('is-viewed'); }
 	}
 
 	function openView(id) {
 		if (!drawer) { return; }
 		drawerId = id;
+		markViewed(id);
 		drawer.hidden = false;
 		drawer.textContent = T.loading;
 		post('view', { id: id }).then(function (o) {
@@ -590,9 +620,78 @@
 
 	/* ---------------------------------------------------------------- list */
 
+	/* Click anywhere on an order row opens the quick view (not on the tick box, the drag handle, links or buttons,
+	   and not when text was being selected). */
+	if (list && drawer) {
+		list.addEventListener('click', function (e) {
+			var row = e.target.closest && e.target.closest('tr[data-mgoms-orders-row]');
+			if (!row || e.target.closest('a, button, input, select, textarea, label, .check-column')) { return; }
+			var sel = window.getSelection && window.getSelection();
+			if (sel && String(sel).trim() && row.contains(sel.anchorNode)) { return; }
+			openView(row.getAttribute('data-mgoms-orders-row'));
+		});
+	}
+
+	/* Bigger product picture on hover over a thumbnail. */
+	if (list) {
+		var zoom = null;
+		var hideZoom = function () { if (zoom) { zoom.hidden = true; } };
+		list.addEventListener('mouseover', function (e) {
+			var th = e.target.closest && e.target.closest('[data-mgoms-orders-zoom]');
+			if (!th) { return; }
+			if (!zoom) {
+				zoom = el('div', { class: 'mgoms-orders-zoom', 'aria-hidden': 'true' }, [el('img', { alt: '' })]);
+				document.body.appendChild(zoom);
+			}
+			zoom.firstChild.removeAttribute('src'); // No flash of the previous picture.
+			zoom.firstChild.src = th.getAttribute('data-mgoms-orders-zoom');
+			var r = th.getBoundingClientRect();
+			var left = r.right + 10;
+			if (left + 260 > window.innerWidth) { left = Math.max(8, r.left - 260); }
+			zoom.style.left = left + 'px';
+			zoom.style.top = Math.max(40, Math.min(r.top - 100, window.innerHeight - 260)) + 'px';
+			zoom.hidden = false;
+		});
+		list.addEventListener('mouseout', function (e) {
+			var th = e.target.closest && e.target.closest('[data-mgoms-orders-zoom]');
+			if (th && !th.contains(e.relatedTarget)) { hideZoom(); }
+		});
+		window.addEventListener('scroll', hideZoom, { passive: true, capture: true }); // Also scrolling inside the table box.
+	}
+
+	/* Hide or show the side panel with statuses; remembered on this computer. Narrow screens start with it hidden. */
+	var panelToggle = document.querySelector('[data-mgoms-orders-panel-toggle]');
+	var layout = panel && panel.closest('.mgoms-orders-layout');
+	if (panelToggle && layout) {
+		var setPanel = function (show, remember) {
+			layout.classList.toggle('is-panel-hidden', !show);
+			panelToggle.setAttribute('aria-expanded', show ? 'true' : 'false');
+			(panelToggle.querySelector('[data-mgoms-orders-panel-toggle-label]') || panelToggle.lastElementChild).textContent = panelToggle.getAttribute(show ? 'data-hide' : 'data-show');
+			if (remember) { try { window.localStorage.setItem('mgomsOrdersPanel', show ? '1' : '0'); } catch (err) {} }
+		};
+		var saved = null;
+		try { saved = window.localStorage.getItem('mgomsOrdersPanel'); } catch (err) {}
+		setPanel(null === saved ? !window.matchMedia('(max-width: 1100px)').matches : '1' === saved, false);
+		panelToggle.setAttribute('data-mgoms-orders-ready', '1');
+		panelToggle.addEventListener('click', function () { setPanel(layout.classList.contains('is-panel-hidden'), true); });
+	}
+
+	/* 1.0: the navy action bar at the bottom counts the ticked orders. */
+	var actbar = document.querySelector('[data-mgoms-orders-actbar]');
+	var countTicked = function () {
+		if (!actbar) { return; }
+		var n = actbar.closest('form').querySelectorAll('tbody input[type="checkbox"]:checked').length;
+		actbar.querySelector('[data-mgoms-orders-ticked]').textContent = n;
+		actbar.classList.toggle('has-ticked', n > 0);
+	};
+	if (actbar) {
+		actbar.closest('form').addEventListener('change', countTicked);
+		countTicked(); // After "Back" the browser may keep the ticks.
+	}
 	document.querySelectorAll('[data-mgoms-orders-check-all]').forEach(function (all) {
 		all.addEventListener('change', function () {
 			all.closest('table').querySelectorAll('tbody input[type="checkbox"]').forEach(function (c) { c.checked = all.checked; });
+			countTicked();
 		});
 	});
 	var bulk = document.querySelector('[data-mgoms-orders-bulk-status]');

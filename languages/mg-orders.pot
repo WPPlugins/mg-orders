@@ -18,6 +18,11 @@ msgstr ""
 msgid "%1$s has been packing this order since %2$s."
 msgstr ""
 
+msgid "%1$s order · %2$d on a page"
+msgid_plural "%1$s orders · %2$d on a page"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "%1$s: the email goes to %2$s. Click again to confirm."
 msgstr ""
 
@@ -33,11 +38,6 @@ msgstr[1] ""
 
 msgid "%d field changed"
 msgid_plural "%d fields changed"
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "%d order"
-msgid_plural "%d orders"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -130,6 +130,9 @@ msgstr ""
 msgid "About"
 msgstr ""
 
+msgid "Actions"
+msgstr ""
+
 msgid "Add InPost tracking number 620012345678 to order 1024"
 msgstr ""
 
@@ -199,7 +202,7 @@ msgstr ""
 msgid "Also delete the data when the plugin is deleted"
 msgstr ""
 
-msgid "An order in “Processing” waits too long after (days)"
+msgid "An order in “Processing” waits too long after"
 msgstr ""
 
 msgid "Any"
@@ -322,6 +325,9 @@ msgstr ""
 msgid "Change status to…"
 msgstr ""
 
+msgid "Change the filters or the status in the side panel, or show all orders."
+msgstr ""
+
 msgid "Change the statuses"
 msgstr ""
 
@@ -400,10 +406,13 @@ msgstr ""
 msgid "Clear"
 msgstr ""
 
+msgid "Clear filters"
+msgstr ""
+
 msgid "Click a question to see the answer."
 msgstr ""
 
-msgid "Click the order number for the quick view."
+msgid "Click an order for the quick view; drag it onto a status in the side panel to change it."
 msgstr ""
 
 msgid "Close"
@@ -562,7 +571,7 @@ msgstr ""
 msgid "EAN"
 msgstr ""
 
-msgid "Each order with its number, sales channel and customer, the products with pictures, the total, the status with the shipping method, icons (paid, cash on delivery, customer note, parcel) and the dates: placed, in the present status since, and “ship by” when a sales channel gives it. The side panel shows the statuses with the number of orders; click one to see only its orders."
+msgid "Each order with its number, sales channel and customer, the products with pictures, the total, the status with the shipping method, icons (paid, cash on delivery, customer note, parcel) and the dates: placed, in the present status since, and “ship by” when a sales channel gives it. Click an order to open its quick view; point at a product thumbnail to see a bigger picture. The side panel shows the statuses with the number of orders; click one to see only its orders. “Hide statuses” above the list gives the list the whole width, for example on a laptop."
 msgstr ""
 
 msgid "Edit"
@@ -655,7 +664,7 @@ msgstr ""
 msgid "From"
 msgstr ""
 
-msgid "From 10 to 100. Default: 25."
+msgid "From 10 to 100."
 msgstr ""
 
 msgid "From this day."
@@ -686,6 +695,9 @@ msgid "Give the tracking number, or choose to remove it."
 msgstr ""
 
 msgid "Give the view a name."
+msgstr ""
+
+msgid "Go to the first page"
 msgstr ""
 
 msgid "Group"
@@ -719,6 +731,9 @@ msgid "Has a tracking number"
 msgstr ""
 
 msgid "Help: the contact form in the plugin and the support forum on WordPress.org, without a guaranteed reply time."
+msgstr ""
+
+msgid "Hide statuses"
 msgstr ""
 
 msgid "History"
@@ -894,6 +909,9 @@ msgstr ""
 msgid "Message limit reached. Your text is kept – try again in 15 minutes."
 msgstr ""
 
+msgid "More filters"
+msgstr ""
+
 msgid "More pieces than can still be refunded: %s."
 msgstr ""
 
@@ -939,6 +957,9 @@ msgstr ""
 msgid "New orders (24 h), to pack, overdue, shipped today and the number of orders in each status."
 msgstr ""
 
+msgid "New orders of the shop appear here on their own."
+msgstr ""
+
 msgid "New rule"
 msgstr ""
 
@@ -949,6 +970,9 @@ msgid "New status"
 msgstr ""
 
 msgid "New status (without \"wc-\")."
+msgstr ""
+
+msgid "New today"
 msgstr ""
 
 msgid "Next order"
@@ -976,6 +1000,9 @@ msgid "No orders are waiting to be packed."
 msgstr ""
 
 msgid "No orders match the filters."
+msgstr ""
+
+msgid "No orders yet."
 msgstr ""
 
 msgid "No rules yet. Example: when an order is paid and the shipping method is “Courier”, change the status to “Packed”."
@@ -1075,6 +1102,9 @@ msgid "Open"
 msgstr ""
 
 msgid "Open the order"
+msgstr ""
+
+msgid "Open the order in WooCommerce"
 msgstr ""
 
 msgid "Open the “Packing” tab (or “Pack with a scanner” in the quick view) and scan or type the order number. Then scan every product: a high beep means OK, a low beep means a product that is not in the order or one too many. When everything is packed, “Finish packing” saves a note in the order and can set the next status."
@@ -1310,10 +1340,16 @@ msgstr ""
 msgid "Picture"
 msgstr ""
 
+msgid "Placed from"
+msgstr ""
+
 msgid "Placed on or after this day."
 msgstr ""
 
 msgid "Placed on or before this day."
+msgstr ""
+
+msgid "Placed to"
 msgstr ""
 
 msgid "Position"
@@ -1391,6 +1427,15 @@ msgstr ""
 msgid "Quick links"
 msgstr ""
 
+msgid "Quick view"
+msgstr ""
+
+msgid "Quick views"
+msgstr ""
+
+msgid "Quick views with their numbers: all orders, new today, to pack (“Processing”), waiting too long and sent today. Click a tile to see those orders; the number is always the same as the list after the click. “All orders” clears the filters."
+msgstr ""
+
 msgid "REST API"
 msgstr ""
 
@@ -1422,6 +1467,9 @@ msgid "Regenerate download permissions"
 msgstr ""
 
 msgid "Remove the tracking number from order 1024"
+msgstr ""
+
+msgid "Remove this filter"
 msgstr ""
 
 msgid "Removed (before: %s)"
@@ -1502,6 +1550,9 @@ msgstr ""
 msgid "SKU"
 msgstr ""
 
+msgid "SKU %s"
+msgstr ""
+
 msgid "Sales channel: %1$s, account %2$s"
 msgstr ""
 
@@ -1580,6 +1631,9 @@ msgstr ""
 msgid "Sending could not be confirmed. Your text is kept – you can send the same message again."
 msgstr ""
 
+msgid "Sent today"
+msgstr ""
+
 msgid "Settings"
 msgstr ""
 
@@ -1629,6 +1683,9 @@ msgid "Shipping method ID, e.g. flat_rate."
 msgstr ""
 
 msgid "Shop"
+msgstr ""
+
+msgid "Show statuses"
 msgstr ""
 
 msgid "Show the orders from Allegro placed this week"
@@ -1717,13 +1774,16 @@ msgstr ""
 msgid "Statuses from before deleting the plugin"
 msgstr ""
 
+msgid "Statuses, packing, the orders list and the backup of the settings."
+msgstr ""
+
 msgid "Stop"
 msgstr ""
 
 msgid "Stop packing"
 msgstr ""
 
-msgid "Such orders are marked in the list, on the dashboard tile and in the packing queue. Default: 2."
+msgid "Such orders are marked in the list, on the dashboard tile and in the packing queue."
 msgstr ""
 
 msgid "System"
@@ -1754,6 +1814,9 @@ msgid "The backup could not be saved (check that the uploads folder is writable)
 msgstr ""
 
 msgid "The backup is loaded. You can undo it below."
+msgstr ""
+
+msgid "The change is kept in the Log."
 msgstr ""
 
 msgid "The change is still running in the background. Undo it when the \"stan\" step shows the end."
@@ -1877,6 +1940,9 @@ msgid "Then"
 msgstr ""
 
 msgid "There are no loaded rules to turn on."
+msgstr ""
+
+msgid "There are no orders on this page."
 msgstr ""
 
 msgid "There is no bulk change to undo."
@@ -2065,6 +2131,9 @@ msgid "Waiting too long"
 msgstr ""
 
 msgid "What are automation rules?"
+msgstr ""
+
+msgid "What are the tiles above the list?"
 msgstr ""
 
 msgid "What changed in each version."
@@ -2269,6 +2338,9 @@ msgstr ""
 msgid "cancelled"
 msgstr ""
 
+msgid "changed"
+msgstr ""
+
 msgid "collected from the sender"
 msgstr ""
 
@@ -2285,6 +2357,12 @@ msgid "customer first name"
 msgstr ""
 
 msgid "daily"
+msgstr ""
+
+msgid "days"
+msgstr ""
+
+msgid "default: %s"
 msgstr ""
 
 msgid "delivered"
@@ -2368,6 +2446,9 @@ msgstr ""
 msgid "none"
 msgstr ""
 
+msgid "none yet – choose filters and save them as a view."
+msgstr ""
+
 msgid "not paid yet"
 msgstr ""
 
@@ -2395,6 +2476,9 @@ msgstr ""
 msgid "paid"
 msgstr ""
 
+msgid "pcs"
+msgstr ""
+
 msgid "ready to pick up"
 msgstr ""
 
@@ -2414,6 +2498,9 @@ msgid "the status to set does not exist any more. Edit the rule."
 msgstr ""
 
 msgid "through the payment gateway"
+msgstr ""
+
+msgid "ticked"
 msgstr ""
 
 msgid "to the customer"

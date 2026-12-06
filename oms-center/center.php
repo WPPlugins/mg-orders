@@ -11,7 +11,9 @@ if(!defined('ABSPATH'))exit;
  * nie zależy od żadnego modułu i nie miesza domen tekstów wtyczki w katalogu WordPress.org.
  */
 final class MGOMS_Center {
-    const VERSION='1.7.0';
+    const VERSION='2.0.0';
+    /** 2.0: numer umowy pulpit ↔ aplikacje w MG Zamówieniach (MGOMS_Orders_Api::NEEDS_BRIDGE). Zmienia się tylko przy zmianie punktów styku. */
+    const BRIDGE=1;
     const SLUG='mgoms-center';
     const SHOP='https://mgoms.pl';
     /** Publiczna lista najnowszych wersji modułów (bez danych sklepu w zapytaniu). */
@@ -347,6 +349,8 @@ final class MGOMS_Center {
     /** Niemieckie nazwy zakładek (1.2.1): zgodne z aplikacją MG OMS Mobile i jej opisem w Google Play („Einstellungen → Telefone”). Reszta pulpitu po angielsku. */
     const DE=['Light'=>'Hell','Dark'=>'Dunkel','Like the system'=>'Wie das System','Look of the dashboard'=>'Aussehen des Dashboards','Settings sections'=>'Einstellungsbereiche','Menu and dashboard'=>'Menü und Dashboard','Order of modules'=>'Reihenfolge der Module','Access to the dashboard'=>'Zugriff auf das Dashboard','New versions'=>'Neue Versionen','AI key'=>'KI-Schlüssel','Settings backup'=>'Einstellungssicherung','Appearance'=>'Aussehen','Security'=>'Sicherheit','Connections'=>'Verbindungen','Tools'=>'Werkzeuge','No unsaved changes'=>'Keine ungespeicherten Änderungen','Unsaved changes: %d'=>'Ungespeicherte Änderungen: %d','Undo changes'=>'Änderungen verwerfen','Side menu'=>'Seitenmenü','New versions of modules'=>'Neue Modulversionen','Desktop app'=>'Desktop-App','Dashboard'=>'Dashboard','Employees and apps'=>'Mitarbeitende und Apps','Employees and apps - MG OMS Center'=>'Mitarbeitende und Apps - MG OMS Center','Phones, computers and employee accounts are in the tab'=>'Telefone, Computer und Mitarbeiterkonten finden Sie im Tab','Settings'=>'Einstellungen','Phone app'=>'Handy-App','Changelog'=>'Änderungsprotokoll','About MG OMS'=>'Über MG OMS'];
     private static $dir='';
+    /** Folder lekkiej części (changelog.php); czyta go część aplikacji w MG Zamówieniach. */
+    public static function dir(){return self::$dir;}
     private static $ready=false;
     /** Zadania zebrane w tym żądaniu (tasks() woła moduły raz na żądanie). */
     private static $tasks_cache=null;
@@ -372,75 +376,12 @@ final class MGOMS_Center {
         add_filter('admin_body_class',[__CLASS__,'body_class']);
         add_filter('login_redirect',[__CLASS__,'login_redirect'],20,3);
         add_action('load-toplevel_page_'.self::SLUG,[__CLASS__,'old_tabs'],1);
+        add_action('load-toplevel_page_'.self::SLUG,[__CLASS__,'single_module'],2);
         add_filter('admin_title',[__CLASS__,'apps_title']);
         add_action('wp_ajax_mgoms_center_tour',[__CLASS__,'tour_seen']);
-        // 1.2.0: telefony z aplikacją MG OMS Mobile. Część dla aplikacji (mobile.php) jest wczytywana tylko wtedy, gdy sklep ma telefon,
-        // który może jeszcze działać, oraz na stronie pulpitu: sklep bez telefonów nie płaci za nią ani zapytaniem, ani pamięcią (także
-        // w WP-CLI, gdzie start WordPressa ma limit pamięci z php.ini; kod, który jej potrzebuje, woła MGOMS_Center::mobile()).
-        if(self::mobile_on())self::mobile();
-        else{
-            add_action('load-toplevel_page_'.self::SLUG,[__CLASS__,'mobile'],5);
-            // Po odebraniu dostępu ostatniemu telefonowi: przez 30 dni sama bramka (401 „klucz”), żeby aplikacja usunęła sklep.
-            if(self::mobile_revoked())add_action('rest_api_init',[__CLASS__,'mobile_gate'],1);
-        }
-        add_action('rest_api_init',[__CLASS__,'mobile_nocache'],0);
-        // 1.4.0: konta „MG Pracownik” (aplikacja MG OMS Desktop) nie wchodzą do WordPressa: logowanie (wp-login, XML-RPC), hasła aplikacji,
-        // ciasteczko wydane wcześniej i pasek administracyjny. Sprawdzenie roli bez zapytań (rola jest w danych użytkownika).
-        add_filter('authenticate',[__CLASS__,'block_worker'],100);
-        add_filter('determine_current_user',[__CLASS__,'no_worker_cookie'],100);
-        add_filter('wp_is_application_passwords_available_for_user',[__CLASS__,'no_worker_app_passwords'],10,2);
-        // 1.5.1: dziennik pracy MG OMS Desktop: sprzątanie w tle i narzędzia prywatności WordPressa (fundament 13); desktop.php wczytywany dopiero wtedy.
-        add_action('mgoms_center_desktop_sprzatanie',[__CLASS__,'desktop_cleanup']);
-        add_action('mgoms_center_desktop_sprzatanie_dalej',[__CLASS__,'desktop_cleanup']);
-        add_filter('wp_privacy_personal_data_exporters',[__CLASS__,'privacy_exporters']);
-        add_filter('wp_privacy_personal_data_erasers',[__CLASS__,'privacy_erasers']);
-        add_action('admin_init',[__CLASS__,'privacy_policy']);
-    }
-    private static function desktop_ready(){ return get_option('mgoms_center_desktop_db','')!==''&&self::mobile()&&self::desktop(); }
-    public static function desktop_cleanup(){ if(self::desktop_ready())MGOMS_Center_Desktop::cleanup(); }
-    public static function privacy_exporters($list){
-        $list=is_array($list)?$list:[];
-        $list['mgoms-center-desktop']=['exporter_friendly_name'=>'MG OMS Desktop','callback'=>static fn($email,$page=1)=>self::mobile()&&self::desktop()?MGOMS_Center_Desktop::privacy_export($email,$page):['data'=>[],'done'=>true]];
-        return $list;
-    }
-    public static function privacy_erasers($list){
-        $list=is_array($list)?$list:[];
-        $list['mgoms-center-desktop']=['eraser_friendly_name'=>'MG OMS Desktop','callback'=>static fn($email,$page=1)=>self::mobile()&&self::desktop()?MGOMS_Center_Desktop::privacy_erase($email,$page):['items_removed'=>false,'items_retained'=>false,'messages'=>[],'done'=>true]];
-        return $list;
-    }
-    public static function privacy_policy(){
-        if(!function_exists('wp_add_privacy_policy_content')||get_option('mgoms_center_desktop_db','')==='')return;
-        if(self::mobile()&&self::desktop())wp_add_privacy_policy_content('MG OMS Center',MGOMS_Center_Desktop::privacy_policy_text());
     }
     /** Rola kont pracowników aplikacji MG OMS Desktop (bez uprawnień). */
     const WORKER_ROLE='mgoms_pracownik';
-    private static function worker($user){ return $user instanceof WP_User&&in_array(self::WORKER_ROLE,(array)$user->roles,true); }
-    public static function block_worker($user){
-        return self::worker($user)?new WP_Error('mgoms_worker',esc_html(self::t('This account works only in the MG OMS Desktop app.'))):$user;
-    }
-    public static function no_worker_cookie($user_id){
-        return $user_id&&self::worker(get_userdata((int)$user_id))?0:$user_id;
-    }
-    public static function no_worker_app_passwords($available,$user){
-        return self::worker($user)?false:$available;
-    }
-    /**
-     * Czy sklep ma telefon z aplikacją MG OMS Mobile, który może jeszcze działać. Znacznik „aktywne do” (znacznik czasu) jest
-     * w opcjach wczytywanych na start (autoload), więc sprawdzenie nie kosztuje zapytania, także gdy opcji nie ma.
-     */
-    public static function mobile_on(){
-        $all=function_exists('wp_load_alloptions')?wp_load_alloptions():[];
-        return is_array($all)&&(int)($all[self::OPT_MOBILE_ON]??0)>time();
-    }
-    /** Czy w ostatnich 30 dniach odebrano dostęp telefonowi (znacznik w opcjach wczytywanych na start, bez zapytania). */
-    public static function mobile_revoked(){
-        $all=function_exists('wp_load_alloptions')?wp_load_alloptions():[];
-        return is_array($all)&&(int)($all[self::OPT_MOBILE_REVOKED]??0)>time();
-    }
-    /** Sama bramka punktu aplikacji (bez tras), tylko dla żądań do niego: każdy klucz dostaje 401 „klucz”. */
-    public static function mobile_gate(){
-        if(self::mobile_request()&&self::mobile())MGOMS_Center_Mobile::routes();
-    }
     /** Wczytuje część dla aplikacji MG OMS Mobile (plik opcjonalny); jej błąd nie wyłącza pulpitu. */
     /**
      * Kanały sprzedaży (od 1.3.0, standard #42): opis w kanaly.php i zasady/lacznik.md. Moduł, który z nich korzysta (MG Magazyn,
@@ -476,65 +417,20 @@ final class MGOMS_Center {
     public static function channel_list($channel,$product_ids,$token){
         return self::channels_ready()?MGOMS_Center_Channels::list_add($channel,$product_ids,$token):null;
     }
-    /** 1.4.0: część dla aplikacji MG OMS Desktop (desktop.php: konta, logowanie, pakowanie); wczytywana razem z mobile.php, plik opcjonalny. */
-    public static function desktop(){
-        if(class_exists('MGOMS_Center_Desktop',false))return true;
-        if(self::$dir===''||!is_file(self::$dir.'/desktop.php')||!class_exists('MGOMS_Center_Mobile',false))return false;
-        try{
-            require_once self::$dir.'/desktop.php';
-            MGOMS_Center_Desktop::boot(self::$dir);
-            return true;
-        }catch(Throwable $e){
-            if(defined('WP_DEBUG')&&WP_DEBUG&&function_exists('error_log'))error_log('MG OMS Desktop: '.$e->getMessage()); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- tylko przy WP_DEBUG
-            return false;
-        }
-    }
-    public static function mobile(){
-        if(class_exists('MGOMS_Center_Mobile',false))return true;
-        if(self::$dir===''||!is_file(self::$dir.'/mobile.php'))return false;
-        try{
-            require_once self::$dir.'/mobile.php';
-            MGOMS_Center_Mobile::boot(self::$dir);
-            self::desktop();
-            return true;
-        }catch(Throwable $e){
-            if(defined('WP_DEBUG')&&WP_DEBUG&&function_exists('error_log'))error_log('MG OMS Mobile: '.$e->getMessage()); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- tylko przy WP_DEBUG
-            return false;
-        }
-    }
-    /** Czy bieżące żądanie idzie do punktu aplikacji MG OMS Mobile (/mgoms-mobile/v1/…), także przez ?rest_route=. */
-    public static function mobile_request(){
-        if(did_action('parse_request')){
-            $path=isset($GLOBALS['wp'])&&is_object($GLOBALS['wp'])?($GLOBALS['wp']->query_vars['rest_route']??''):'';
-            return is_string($path)&&(bool)preg_match('#^/mgoms-mobile/v1(?![a-z0-9_.-])#i',$path); // 1.6.10: wszystko, co zaczyna się od przestrzeni i nie jest inną nazwą
-        }
-        // Serwer REST zbudowany, zanim WordPress rozpoznał żądanie (inna wtyczka): decyduje adres.
-        $uri=isset($_SERVER['REQUEST_URI'])?rawurldecode(esc_url_raw(wp_unslash($_SERVER['REQUEST_URI']))):'';
-        return stripos($uri,'/mgoms-mobile/v1')!==false;
-    }
-    /**
-     * Odpowiedzi punktu aplikacji (także „nie ma takiego punktu”) nigdy nie trafiają do pamięci podręcznej stron: wtyczki cache,
-     * serwer, CDN. Klucz telefonu jest we własnym nagłówku, którego pamięć podręczna nie zna, więc bez tych sygnałów odpowiedź
-     * mogłaby zostać wydana komuś bez klucza (np. LiteSpeed Cache domyślnie pamięta odpowiedzi REST przez 7 dni).
+    /*
+     * 2.0 (projekt `pomysly/lacznik-2.0.md`, właściciel 06.12.2026): API aplikacji, klucze urządzeń, konta pracowników i bramka REST są tylko
+     * w MG Zamówieniach (WordPress.org, aktualizacje przez WordPress), w klasie MGOMS_Orders_Api. Pulpit pyta przez te cienkie metody;
+     * bez MG Zamówień odpowiadają „nie ma” i pulpit działa dalej bez aplikacji (fundament 6).
      */
-    public static function mobile_nocache(){
-        if(!self::mobile_request())return;
-        if(!defined('DONOTCACHEPAGE'))define('DONOTCACHEPAGE',true); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- umowna stała wtyczek pamięci podręcznej stron
-        do_action('litespeed_control_set_nocache','MG OMS Mobile'); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hak wtyczki LiteSpeed Cache: nie zapamiętuj tej odpowiedzi
-        self::mobile_nocache_headers();
-    }
-    public static function mobile_nocache_headers(){
-        static $vary=false;
-        if(headers_sent())return;
-        header('Cache-Control: no-store, private');
-        header('Pragma: no-cache');
-        header('Expires: 0');
-        header('X-Accel-Expires: 0');
-        header('CDN-Cache-Control: no-store');
-        header('Surrogate-Control: no-store');
-        header('X-LiteSpeed-Cache-Control: no-cache');
-        if(!$vary){header('Vary: X-MGOMS-Key, X-MGOMS-Session',false);$vary=true;}
-    }
+    public static function apps_ready(){ return class_exists('MGOMS_Orders_Api',false); }
+    public static function mobile(){ return self::apps_ready()&&MGOMS_Orders_Api::mobile(); }
+    public static function desktop(){ return self::apps_ready()&&MGOMS_Orders_Api::desktop(); }
+    public static function mobile_request(){ return self::apps_ready()&&MGOMS_Orders_Api::mobile_request(); }
+    public static function mobile_on(){ return self::apps_ready()&&MGOMS_Orders_Api::mobile_on(); }
+    public static function mobile_revoked(){ return self::apps_ready()&&MGOMS_Orders_Api::mobile_revoked(); }
+    public static function mobile_nocache(){ if(self::apps_ready())MGOMS_Orders_Api::mobile_nocache(); }
+    public static function mobile_nocache_headers(){ if(self::apps_ready())MGOMS_Orders_Api::mobile_nocache_headers(); }
+    public static function no_worker_cookie($user_id){ return self::apps_ready()?MGOMS_Orders_Api::no_worker_cookie($user_id):$user_id; }
     /** 1.7.0: wygląd pulpitu zalogowanej osoby: 'jasny', 'ciemny' albo 'system'. */
     public static function theme(){
         $t=function_exists('get_current_user_id')&&get_current_user_id()?(string)get_user_meta(get_current_user_id(),self::META_THEME,true):'';
@@ -543,27 +439,50 @@ final class MGOMS_Center {
     /** Klasa motywu na stronie pulpitu (tło całego panelu w ciemnym motywie; ekrany WordPressa poza pulpitem zostają jasne). */
     public static function body_class($classes){
         global $plugin_page;
-        if(($plugin_page??'')!==self::SLUG)return $classes;
+        if(!self::theme_page((string)($plugin_page??'')))return $classes;
         $t=self::theme();
         return $t==='jasny'?$classes:$classes.' mgoms-theme-'.$t;
     }
-    /** Zapis wyglądu pulpitu: tylko własne konto, każdy, kto widzi pulpit. */
+    /**
+     * 1.7.1: strona z motywem: pulpit albo strona modułu, który zgłosił 'motyw' => true w `mgoms_center_modules`
+     * (moduł ma już ciemne kolory swoich ekranów; bez tego tło panelu zostaje jasne).
+     */
+    public static function theme_page($page){
+        if($page==='')return false;
+        if($page===self::SLUG)return true;
+        foreach(self::modules() as $m)if(!empty($m['motyw'])&&(string)($m['page']??'')===$page)return true;
+        return false;
+    }
+    /** 1.7.1: klasy motywu dla kontenera strony modułu: '' (jasny), ' is-ciemny' albo ' is-system'. */
+    public static function theme_class(){
+        $t=self::theme();
+        return $t==='jasny'?'':' is-'.$t;
+    }
+    /** Zapis wyglądu: tylko własne konto (meta użytkownika), z pulpitu albo z paska modułu. */
     public static function save_theme(){
-        if(!current_user_can(self::capability()))wp_die(esc_html(self::t('Error')),403);
+        if(!current_user_can('read'))wp_die(esc_html(self::t('Error')),403);
         check_admin_referer('mgoms_center_theme');
         $t=isset($_POST['mgoms_motyw'])?sanitize_key(wp_unslash($_POST['mgoms_motyw'])):'jasny';
         if($t==='jasny')delete_user_meta(get_current_user_id(),self::META_THEME);
         elseif(in_array($t,['ciemny','system'],true))update_user_meta(get_current_user_id(),self::META_THEME,$t);
         $tab=isset($_POST['mgoms_tab'])?sanitize_key(wp_unslash($_POST['mgoms_tab'])):'';
         $sec=isset($_POST['mgoms_sekcja'])?sanitize_key(wp_unslash($_POST['mgoms_sekcja'])):'';
+        // 1.7.1: powrót na stronę modułu, z którego kliknięto (tylko adres panelu tego sklepu).
+        $back=isset($_POST['mgoms_wroc'])?esc_url_raw(wp_unslash($_POST['mgoms_wroc'])):'';
+        $back=$back!==''?wp_validate_redirect($back,''):'';
+        if($back!==''&&strpos($back,admin_url())===0){wp_safe_redirect($back);exit;}
         wp_safe_redirect(self::url().(isset(self::TABS[$tab])&&$tab!=='dashboard'?'&tab='.$tab:'').($sec!==''?'&sekcja='.$sec:''));
         exit;
     }
-    /** Przełącznik wyglądu przy zakładkach (formularz bez JavaScriptu). */
-    private static function theme_switch($tab){
+    /**
+     * Przełącznik wyglądu „Jasny / Ciemny / Jak system” (formularz bez JavaScriptu). 1.7.1: publiczny dla modułów:
+     * `MGOMS_Center::theme_switch('', admin_url('admin.php?page=<strona modułu>'))` w pasku modułu (sprawdź method_exists);
+     * po zapisie wraca na podany adres panelu. Wygląd przełącznika daje łącznik na stronach z motywem.
+     */
+    public static function theme_switch($tab='',$return=''){
         $cur=self::theme();
         $sec=isset($_GET['sekcja'])?sanitize_key(wp_unslash($_GET['sekcja'])):''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- tylko powrót do tej samej sekcji
-        $out='<form class="mgoms-theme" method="post" action="'.esc_url(admin_url('admin-post.php')).'" aria-label="'.esc_attr(self::t('Look of the dashboard')).'"><input type="hidden" name="action" value="mgoms_center_theme"><input type="hidden" name="mgoms_tab" value="'.esc_attr($tab).'"><input type="hidden" name="mgoms_sekcja" value="'.esc_attr($sec).'">'.wp_nonce_field('mgoms_center_theme','_wpnonce',true,false);
+        $out='<form class="mgoms-theme" method="post" action="'.esc_url(admin_url('admin-post.php')).'" aria-label="'.esc_attr(self::t('Look of the dashboard')).'"><input type="hidden" name="action" value="mgoms_center_theme"><input type="hidden" name="mgoms_tab" value="'.esc_attr($tab).'"><input type="hidden" name="mgoms_sekcja" value="'.esc_attr($sec).'">'.($return!==''?'<input type="hidden" name="mgoms_wroc" value="'.esc_url($return).'">':'').wp_nonce_field('mgoms_center_theme','_wpnonce',true,false);
         foreach(['jasny'=>['☀','Light'],'ciemny'=>['🌙','Dark'],'system'=>['◐','Like the system']] as $k=>[$ico,$label])$out.='<button name="mgoms_motyw" value="'.esc_attr($k).'"'.($k===$cur?' class="is-on" aria-pressed="true"':' aria-pressed="false"').'><span aria-hidden="true">'.esc_html($ico).'</span> '.esc_html(self::t($label)).'</button>';
         return $out.'</form>';
     }
@@ -727,6 +646,20 @@ final class MGOMS_Center {
             add_submenu_page(self::SLUG,(string)$m['name'],$label,(string)($m['capability']??$cap),(string)$m['page'],$m['callback']);
         }
     }
+    /**
+     * 2.0 (projekt łącznika 2.0, punkt 3): sklep z jednym modułem MG nie potrzebuje pulpitu. Pozycja „MG OMS” prowadzi prosto do modułu;
+     * Ustawienia, FAQ, Dziennik zmian i O MG OMS dalej działają pod swoimi adresami (zakładki). Od dwóch modułów pulpit jak dotąd.
+     */
+    public static function single_module(){
+        if(isset($_GET['tab'])||(isset($_SERVER['REQUEST_METHOD'])&&sanitize_key(wp_unslash($_SERVER['REQUEST_METHOD']))==='post'))return; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- tylko przekierowanie
+        $mods=self::modules();
+        if(count($mods)!==1)return;
+        $m=reset($mods);
+        $page=(string)($m['page']??'');
+        if($page===''||!current_user_can((string)($m['capability']??self::capability())))return;
+        wp_safe_redirect(admin_url('admin.php?page='.rawurlencode($page)));
+        exit;
+    }
     /** Tytuł karty przeglądarki w zakładce „Pracownicy i aplikacje” (zakładka strony Pulpitu). */
     public static function apps_title($title){
         global $plugin_page;
@@ -741,6 +674,14 @@ final class MGOMS_Center {
         wp_send_json_success();
     }
     public static function assets($hook){
+        // 1.7.1: na stronie modułu z motywem tylko wygląd przełącznika (moduł sam ma swoje kolory ciemne).
+        $page=isset($_GET['page'])?sanitize_key(wp_unslash($_GET['page'])):''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- tylko wybór stylu do wczytania
+        if($hook!=='toplevel_page_'.self::SLUG&&self::theme_page($page)){
+            wp_register_style('mgoms-center-motyw',false,[],self::VERSION);
+            wp_enqueue_style('mgoms-center-motyw');
+            wp_add_inline_style('mgoms-center-motyw','.mgoms-theme{display:inline-flex;align-self:center;margin:0;border:1px solid #ffffff33;border-radius:10px;overflow:hidden}.mgoms-theme button{padding:6px 11px;border:0;background:none;color:#cfe2ee;font:700 12.5px/1.2 inherit;cursor:pointer}.mgoms-theme button+button{border-left:1px solid #ffffff22}.mgoms-theme button.is-on,.mgoms-theme button:hover{background:#ffffff1f;color:#fff}.mgoms-theme button:focus-visible{outline:2px solid #ff8a8f;outline-offset:-2px}body.mgoms-theme-ciemny #wpcontent,body.mgoms-theme-ciemny #wpfooter{background:#0e141a}@media (prefers-color-scheme:dark){body.mgoms-theme-system #wpcontent,body.mgoms-theme-system #wpfooter{background:#0e141a}}');
+            return;
+        }
         if($hook!=='toplevel_page_'.self::SLUG)return;
         $base=plugins_url('',self::$dir.'/center.php');
         wp_enqueue_style('mgoms-center',$base.'/center.css',[],self::VERSION);
@@ -805,12 +746,12 @@ final class MGOMS_Center {
         $tiles=[];
         foreach($modules as $id=>$m)$tiles[$id]=self::tile($m);
         $theme=self::theme();
-        echo '<div class="wrap mgoms is-tab-'.esc_attr($tab).($theme==='jasny'?'':' is-'.esc_attr($theme)).'"><header class="mgoms-header"><div class="mgoms-brand"><img class="mgoms-logo" src="'.esc_url(plugins_url('logo.webp',self::$dir.'/center.php')).'" alt="" width="64" height="64"><div><p class="mgoms-kicker">'.esc_html(self::t('MG modules dashboard')).'</p><h1>MG OMS Center <a class="mgoms-head-version" href="'.esc_url($changelog).'" title="'.esc_attr(sprintf(self::t('Version %s - see the changelog'),self::VERSION)).'">'.esc_html(self::VERSION).'</a></h1><p class="mgoms-tagline">'.esc_html(self::t('OMS for WordPress - everything under control.')).'</p><p class="mgoms-head-apps"><a href="'.esc_url(self::url().'&tab=apps#mgoms-phones').'"><span aria-hidden="true">📱</span> '.esc_html(self::t('Phone app')).'</a> · <a href="'.esc_url(self::url().'&tab=apps#mgoms-computers').'"><span aria-hidden="true">💻</span> '.esc_html(self::t('Desktop app')).'</a></p></div></div>';
+        echo '<div class="wrap mgoms is-tab-'.esc_attr($tab).($theme==='jasny'?'':' is-'.esc_attr($theme)).'"><header class="mgoms-header"><div class="mgoms-brand"><img class="mgoms-logo" src="'.esc_url(plugins_url('logo.webp',self::$dir.'/center.php')).'" alt="" width="64" height="64"><div><p class="mgoms-kicker">'.esc_html(self::t('MG modules dashboard')).'</p><h1>MG OMS Center <a class="mgoms-head-version" href="'.esc_url($changelog).'" title="'.esc_attr(sprintf(self::t('Version %s - see the changelog'),self::VERSION)).'">'.esc_html(self::VERSION).'</a></h1><p class="mgoms-tagline">'.esc_html(self::t('OMS for WordPress - everything under control.')).'</p>'.(self::apps_ready()?'<p class="mgoms-head-apps"><a href="'.esc_url(self::url().'&tab=apps#mgoms-phones').'"><span aria-hidden="true">📱</span> '.esc_html(self::t('Phone app')).'</a> · <a href="'.esc_url(self::url().'&tab=apps#mgoms-computers').'"><span aria-hidden="true">💻</span> '.esc_html(self::t('Desktop app')).'</a></p>':'').'</div></div>';
         // 1.3.5 („Propozycja A”): trzy kafelki belki: do wysłania, sprzedaż dziś (z wczoraj), do uwagi. Tylko na pulpicie.
         if($tab==='dashboard')self::head_chips($tiles);
         echo '</header>';
         echo '<nav class="mgoms-nav" aria-label="'.esc_attr(self::t('MG OMS Center tabs')).'">';
-        foreach(self::TABS as $key=>$label)if($key!=='apps'||is_file(self::$dir.'/mobile.php'))echo '<a class="'.($key===$tab?'is-active':'').'" href="'.esc_url($key==='dashboard'?self::url():self::url().'&tab='.$key).'"'.($key===$tab?' aria-current="page"':'').'>'.($key==='apps'?'<span aria-hidden="true">👥</span> ':'').esc_html(self::t($label)).'</a>';
+        foreach(self::TABS as $key=>$label)if($key!=='apps'||self::apps_ready())echo '<a class="'.($key===$tab?'is-active':'').'" href="'.esc_url($key==='dashboard'?self::url():self::url().'&tab='.$key).'"'.($key===$tab?' aria-current="page"':'').'>'.($key==='apps'?'<span aria-hidden="true">👥</span> ':'').esc_html(self::t($label)).'</a>';
         echo self::theme_switch($tab); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- formularz: esc_url, esc_attr, esc_html, wp_nonce_field
         // Komunikaty WordPressa trafiają za ten znacznik: pod pasek zakładek, nie między nagłówek a zakładki.
         echo '</nav><hr class="wp-header-end">';
@@ -893,12 +834,12 @@ final class MGOMS_Center {
         echo '</ul></div>';
     }
     /**
-     * Kafelki belki (1.3.5). Liczby z MGOMS_Center_Mobile::head_stats() (pamięć 5 minut, te same stany sprzedaży co w aplikacji).
+     * Kafelki belki (1.3.5). Liczby z MGOMS_Orders_Api_Mobile::head_stats() (pamięć 5 minut, te same stany sprzedaży co w aplikacji).
      * Kwotę widzi tylko osoba z prawem do raportów WooCommerce (jak zakres „statystyki” w aplikacji); bez prawa sama liczba zamówień.
      * Bez WooCommerce, bez danych albo bez uprawnień: „—”.
      */
     private static function head_chips($tiles){
-        $st=self::mobile()?MGOMS_Center_Mobile::head_stats():null;
+        $st=self::mobile()?MGOMS_Orders_Api_Mobile::head_stats():null;
         $orders=current_user_can('edit_shop_orders');
         $money=current_user_can('view_woocommerce_reports');
         $dash='—';
@@ -926,9 +867,9 @@ final class MGOMS_Center {
     /** Zakładka „Pracownicy i aplikacje” (1.6.0): karta „Aplikacje MG OMS” wyjęta z Ustawień (telefony, komputery, pracownicy, profile, dziennik). */
     private static function apps_tab(){
         echo '<main class="mgoms-main">';
-        if(self::mobile()){
+        if(self::mobile()&&method_exists('MGOMS_Orders_Api_Mobile','apps_card')){
             self::desktop();
-            MGOMS_Center_Mobile::apps_card();
+            MGOMS_Orders_Api_Mobile::apps_card();
         }
         echo '</main>';
     }
@@ -954,6 +895,10 @@ final class MGOMS_Center {
             'off'=>'<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
             'search'=>'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
             'plus'=>'<path d="M12 5v14M5 12h14"/>',
+            'bolt'=>'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+            'gift'=>'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v9h14v-9M12 8S10 3 7.5 4.5 9 8 12 8m0 0s2-5 4.5-3.5S15 8 12 8"/>',
+            'chat'=>'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+            'book'=>'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6"/>',
         ][$name]??'';
         return '<svg aria-hidden="true" width="'.(int)$size.'" height="'.(int)$size.'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'.$p.'</svg>';
     }
@@ -1423,8 +1368,8 @@ final class MGOMS_Center {
         echo '</div>';
         if(get_option(self::OPT_HIDE_OTHERS,'no')!=='yes'){
             echo '<h3>'.esc_html(self::t('MG modules')).'</h3><ul class="mgoms-faq-modules">';
-            foreach(self::CATALOG as $c)echo '<li><a href="'.esc_url(self::SHOP.'/'.$c['page'].'/').'"'.$ext.'>'.esc_html(self::t($c['name'])).'</a> · '.esc_html(self::t($c['text'])).'</li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $ext to stałe atrybuty
-            echo '</ul><p><a class="button button-primary" href="'.esc_url(self::SHOP).'"'.$ext.'>'.esc_html(self::t('See all modules on mgoms.pl')).'</a></p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $ext to stałe atrybuty
+            foreach(self::CATALOG as $c)echo '<li><a href="'.esc_url(self::SHOP.'/'.$c['page'].'/').'"'.$ext.'>'.esc_html(self::t($c['name'])).'</a> · '.esc_html(self::t($c['text'])).'</li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $ext to stałe atrybuty, svg() to stała ikona SVG
+            echo '</ul><p><a class="button button-primary" href="'.esc_url(self::SHOP).'"'.$ext.'>'.esc_html(self::t('See all modules on mgoms.pl')).'</a></p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $ext to stałe atrybuty, svg() to stała ikona SVG
         }
         echo '</section>';
         echo '<h2>'.esc_html(self::t('Questions and answers')).'</h2><p><label class="screen-reader-text" for="mgoms-faq-search">'.esc_html(self::t('Search the FAQ')).'</label><input type="search" id="mgoms-faq-search" class="regular-text" placeholder="'.esc_attr(self::t('Search the FAQ')).'"></p>';
@@ -1484,24 +1429,24 @@ final class MGOMS_Center {
         echo '<a class="mgoms-about-btn is-main" href="'.esc_url($tab('changelog')).'">'.esc_html(self::t('What is new')).' <small>'.esc_html(self::t('Changelog')).' · '.esc_html(self::VERSION).'</small></a>';
         echo '<a class="mgoms-about-btn" href="'.esc_url($tab('faq')).'">'.esc_html(self::t('Questions and answers')).' <small>FAQ</small></a>';
         echo '<a class="mgoms-about-btn" href="'.esc_url($tab('settings')).'">'.esc_html(self::t('Dashboard settings')).'</a>';
-        echo '<a class="mgoms-about-btn" href="'.esc_url(self::SHOP).'"'.$ext.'>mgoms.pl ↗'.wp_kses($newtab,$sr).'</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $ext to stałe atrybuty
-        echo '</div><p class="mgoms-muted mgoms-about-meta">'.esc_html(self::t('Author')).': <a href="'.esc_url(self::SHOP).'"'.$ext.'>MG OMS</a>'.wp_kses($newtab,$sr).' · '.esc_html(self::t('Version')).' '.esc_html(self::VERSION).' · '.esc_html(self::t('Licence: GPL v2 or later.')).' '.esc_html(self::t('Polish team, support in Polish.')).'</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $ext to stałe atrybuty
+        echo '<a class="mgoms-about-btn" href="'.esc_url(self::SHOP).'"'.$ext.'>mgoms.pl ↗'.wp_kses($newtab,$sr).'</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $ext to stałe atrybuty, svg() to stała ikona SVG
+        echo '</div><p class="mgoms-muted mgoms-about-meta">'.esc_html(self::t('Author')).': <a href="'.esc_url(self::SHOP).'"'.$ext.'>MG OMS</a>'.wp_kses($newtab,$sr).' · '.esc_html(self::t('Version')).' '.esc_html(self::VERSION).' · '.esc_html(self::t('Licence: GPL v2 or later.')).' '.esc_html(self::t('Polish team, support in Polish.')).'</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $ext to stałe atrybuty, svg() to stała ikona SVG
         echo '</div></section>';
         // 2. Nasze zasady (fundament rodziny MG, wersja dla klienta).
         echo '<section aria-labelledby="mgoms-rules"><div class="mgoms-section-head"><h2 id="mgoms-rules">'.esc_html(self::t('Our principles')).'</h2><p class="mgoms-muted">'.esc_html(self::t('Promises we do not change. Every MG module, now and in the future, keeps them the same way.')).'</p></div><div class="mgoms-about-rules">';
         $rules=[
-            ['💳','The software is yours',['You pay once, with no subscription and no fees per order.','Unlimited updates: all future versions of the module included.','No licence key, no activation and no telemetry.']],
-            ['🛡️','Your store does not depend on us',['The version you bought always works, also without mgoms.pl.','You connect Allegro, AI and other services on your own accounts and keys, with no middleman.','From mgoms.pl only the list of new versions (with your consent) and the Contact form.']],
-            ['🧩','Each module works on its own, more together',['Install only what you need.','A missing module causes no error, it only takes away an extra feature.','Together: one menu, one dashboard, the same store data.']],
-            ['🔒','Your data under your control',['Data stays in WordPress and WooCommerce, with no parallel copy.','Bulk changes: preview, approval and undo.','Removing a module keeps its data unless you choose otherwise. GDPR in the WordPress privacy tools.']],
-            ['⚡','Your store comes first',['A module error will not stop the page, the cart or the checkout.','Heavy work runs in the background, in batches.','No pop-up ads in the WordPress admin.']],
-            ['🎁','The free MG Orders too',['The free module from the WordPress.org directory keeps the same principles, except those about payment.']],
+            ['card','The software is yours',['You pay once, with no subscription and no fees per order.','Unlimited updates: all future versions of the module included.','No licence key, no activation and no telemetry.']],
+            ['shield','Your store does not depend on us',['The version you bought always works, also without mgoms.pl.','You connect Allegro, AI and other services on your own accounts and keys, with no middleman.','From mgoms.pl only the list of new versions (with your consent) and the Contact form.']],
+            ['grid','Each module works on its own, more together',['Install only what you need.','A missing module causes no error, it only takes away an extra feature.','Together: one menu, one dashboard, the same store data.']],
+            ['lock','Your data under your control',['Data stays in WordPress and WooCommerce, with no parallel copy.','Bulk changes: preview, approval and undo.','Removing a module keeps its data unless you choose otherwise. GDPR in the WordPress privacy tools.']],
+            ['bolt','Your store comes first',['A module error will not stop the page, the cart or the checkout.','Heavy work runs in the background, in batches.','No pop-up ads in the WordPress admin.']],
+            ['gift','The free MG Orders too',['The free module from the WordPress.org directory keeps the same principles, except those about payment.']],
         ];
         foreach($rules as $i=>[$icon,$title,$items]){
-            echo '<article class="mgoms-tile mgoms-about-rule"><span class="mgoms-about-icon" aria-hidden="true">'.esc_html($icon).'</span><h3>'.esc_html(self::t($title)).'</h3><ul>';
+            echo '<article class="mgoms-tile mgoms-about-rule"><span class="mgoms-about-icon">'.self::svg($icon,22).'</span><h3>'.esc_html(self::t($title)).'</h3><ul>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- svg() to stała ikona SVG
             foreach($items as $item)echo '<li>'.esc_html(self::t($item)).'</li>';
             echo '</ul>';
-            if($i===count($rules)-1)echo '<a class="mgoms-about-more" href="'.esc_url(self::SHOP.'/nasze-zasady/').'"'.$ext.'>'.esc_html(self::t('Full text of our principles on mgoms.pl')).' ↗'.wp_kses($newtab,$sr).'</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $ext to stałe atrybuty
+            if($i===count($rules)-1)echo '<a class="mgoms-about-more" href="'.esc_url(self::SHOP.'/nasze-zasady/').'"'.$ext.'>'.esc_html(self::t('Full text of our principles on mgoms.pl')).' ↗'.wp_kses($newtab,$sr).'</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $ext to stałe atrybuty, svg() to stała ikona SVG
             echo '</article>';
         }
         echo '</div></section>';
@@ -1527,7 +1472,7 @@ final class MGOMS_Center {
             if($text!=='')echo '<p>'.esc_html($text).'</p>';
             if($have)echo '<a href="'.esc_url(self::url((string)$mine[$id]['page'])).'">'.esc_html(self::t('Open')).' →</a>';
             elseif($file!==''&&current_user_can('activate_plugins'))echo '<a href="'.esc_url(wp_nonce_url(admin_url('plugins.php?action=activate&plugin='.rawurlencode($file)),'activate-plugin_'.$file)).'">'.esc_html(sprintf(self::t('Enable %s'),$name)).'</a>';
-            elseif($file===''&&!empty($c['page']))echo '<a href="'.esc_url(self::SHOP.'/'.$c['page'].'/').'"'.$ext.'>'.esc_html(self::t('See on mgoms.pl')).' ↗'.wp_kses($newtab,$sr).'</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $ext to stałe atrybuty
+            elseif($file===''&&!empty($c['page']))echo '<a href="'.esc_url(self::SHOP.'/'.$c['page'].'/').'"'.$ext.'>'.esc_html(self::t('See on mgoms.pl')).' ↗'.wp_kses($newtab,$sr).'</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $ext to stałe atrybuty, svg() to stała ikona SVG
             echo '</div></article>';
         }
         echo '</div></section>';
@@ -1559,9 +1504,9 @@ final class MGOMS_Center {
         // 5. Pomoc i kontakt.
         echo '<section aria-labelledby="mgoms-help"><div class="mgoms-section-head"><h2 id="mgoms-help">'.esc_html(self::t('Help and contact')).'</h2></div><div class="mgoms-about-help">';
         $mail=self::t('contact@mgoms.pl');
-        echo '<article class="mgoms-tile"><h3>💬 '.esc_html(self::t('Write to us')).'</h3><ul class="mgoms-about-links"><li><a href="'.esc_url('mailto:'.$mail).'">'.esc_html($mail).'</a></li><li>'.esc_html(self::t('or the Contact tab in each module')).'</li><li>'.esc_html(self::t('We answer in Polish.')).'</li></ul></article>';
-        echo '<article class="mgoms-tile"><h3>📚 '.esc_html(self::t('Guides and FAQ')).'</h3><ul class="mgoms-about-links"><li><a href="'.esc_url($tab('faq')).'">'.esc_html(self::t('Questions and answers')).'</a> (FAQ)</li><li><a href="'.esc_url(self::SHOP.'/poradniki/').'"'.$ext.'>'.esc_html(self::t('Guides on mgoms.pl')).' ↗'.wp_kses($newtab,$sr).'</a></li><li><a href="'.esc_url($tab('changelog')).'">'.esc_html(self::t('Changelog')).'</a></li></ul></article>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $ext to stałe atrybuty
-        echo '<article class="mgoms-tile"><h3>👤 '.esc_html(self::t('Your account')).'</h3><ul class="mgoms-about-links"><li><a href="'.esc_url(self::ACCOUNT_URL).'"'.$ext.'>'.esc_html(self::t('My account on mgoms.pl')).' ↗'.wp_kses($newtab,$sr).'</a></li><li>'.esc_html(self::t('downloads of your modules')).'</li></ul></article>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $ext to stałe atrybuty
+        echo '<article class="mgoms-tile"><h3>'.self::svg('chat',18).' '.esc_html(self::t('Write to us')).'</h3><ul class="mgoms-about-links"><li><a href="'.esc_url('mailto:'.$mail).'">'.esc_html($mail).'</a></li><li>'.esc_html(self::t('or the Contact tab in each module')).'</li><li>'.esc_html(self::t('We answer in Polish.')).'</li></ul></article>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- svg() to stała ikona SVG
+        echo '<article class="mgoms-tile"><h3>'.self::svg('book',18).' '.esc_html(self::t('Guides and FAQ')).'</h3><ul class="mgoms-about-links"><li><a href="'.esc_url($tab('faq')).'">'.esc_html(self::t('Questions and answers')).'</a> (FAQ)</li><li><a href="'.esc_url(self::SHOP.'/poradniki/').'"'.$ext.'>'.esc_html(self::t('Guides on mgoms.pl')).' ↗'.wp_kses($newtab,$sr).'</a></li><li><a href="'.esc_url($tab('changelog')).'">'.esc_html(self::t('Changelog')).'</a></li></ul></article>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $ext to stałe atrybuty, svg() to stała ikona SVG
+        echo '<article class="mgoms-tile"><h3>'.self::svg('person',18).' '.esc_html(self::t('Your account')).'</h3><ul class="mgoms-about-links"><li><a href="'.esc_url(self::ACCOUNT_URL).'"'.$ext.'>'.esc_html(self::t('My account on mgoms.pl')).' ↗'.wp_kses($newtab,$sr).'</a></li><li>'.esc_html(self::t('downloads of your modules')).'</li></ul></article>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $ext to stałe atrybuty, svg() to stała ikona SVG
         echo '</div></section></main>';
     }
 }

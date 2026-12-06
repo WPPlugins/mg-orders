@@ -439,7 +439,7 @@ final class MGOMS_Orders_Service {
 
 	/** Allowed filter keys => label (used by the screen and documented for other code). */
 	public static function filter_keys() {
-		return array( 's', 'status', 'product', 'shipping', 'payment', 'country', 'source', 'shipment', 'channel', 'from', 'to' );
+		return array( 's', 'status', 'product', 'shipping', 'payment', 'country', 'source', 'shipment', 'channel', 'from', 'to', 'late', 'sent' );
 	}
 
 	/** Reads filters from an array (e.g. $_GET), keeping only known, sanitized values. */
@@ -456,6 +456,10 @@ final class MGOMS_Orders_Service {
 				$value = preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $value ) );
 			} elseif ( 'shipment' === $key ) {
 				$value = in_array( $value, array( 'yes', 'no' ), true ) ? $value : '';
+			} elseif ( 'late' === $key ) {
+				$value = 'yes' === $value ? 'yes' : ''; // 1.0: "Waiting too long" (is_overdue()), the tile of the list.
+			} elseif ( 'sent' === $key ) {
+				$value = 'today' === $value ? 'today' : ''; // 1.0: "Sent today" (shipped_rows()), the tile of the list.
 			} elseif ( 'country' === $key ) {
 				$value = strtoupper( preg_replace( '/[^A-Za-z]/', '', $value ) );
 			} elseif ( in_array( $key, array( 'from', 'to' ), true ) ) {
@@ -471,7 +475,8 @@ final class MGOMS_Orders_Service {
 	/**
 	 * Finds orders by filters: s (number, customer, e-mail…), status, product (name, SKU, EAN or ID),
 	 * shipping (method ID), payment (method ID), country (shipping country), source (created_via), from/to (Y-m-d),
-	 * channel (sales channel of the MG OMS Center connector 1.3.0: "sklep" = orders of no channel; ignored without channels).
+	 * channel (sales channel of the MG OMS Center connector 1.3.0: "sklep" = orders of no channel; ignored without channels),
+	 * late ("yes": waiting too long, see is_overdue()), sent ("today": moved into a "sent" status today, see shipped()).
 	 *
 	 * @param array    $filters  Filters (see clean_filters()).
 	 * @param int      $page     Page number.
@@ -516,6 +521,25 @@ final class MGOMS_Orders_Service {
 			$to                   = ! empty( $filters['to'] ) ? $filters['to'] : '2999-12-31';
 			$args['date_created'] = $from . '...' . $to;
 		}
+		if ( ! empty( $filters['late'] ) ) {
+			// "Waiting too long" (is_overdue()): "Processing" and placed before the limit; a query condition, not a list of IDs.
+			if ( ! in_array( 'processing', (array) $args['status'], true ) ) {
+				return $empty;
+			}
+			$args['status'] = array( 'processing' );
+			$cutoff         = time() - self::overdue_days() * DAY_IN_SECONDS;
+			if ( isset( $args['date_created'] ) ) {
+				$tz    = wp_timezone();
+				$start = ( new DateTime( $from . ' 00:00:00', $tz ) )->getTimestamp();
+				$end   = min( $cutoff - 1, self::day_end( ( new DateTime( $to . ' 00:00:00', $tz ) )->getTimestamp() ) - 1 );
+				if ( $end < $start ) {
+					return $empty;
+				}
+				$args['date_created'] = $start . '...' . $end;
+			} else {
+				$args['date_created'] = '<' . $cutoff;
+			}
+		}
 
 		// Filters that need order items or the search index give a list of order IDs; all lists must match.
 		$id_sets = array();
@@ -535,6 +559,11 @@ final class MGOMS_Orders_Service {
 			} elseif ( $with ) {
 				$args['exclude'] = $with; // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- only when the "no tracking number" filter is used; shops have far fewer shipped than all orders.
 			}
+		}
+		if ( ! empty( $filters['sent'] ) ) {
+			$today     = ( new DateTime( 'today', wp_timezone() ) )->getTimestamp();
+			$sent      = wp_list_pluck( self::shipped_rows( $today, self::day_end( $today ), false, false ), 'id' );
+			$id_sets[] = $sent ? $sent : array( 0 );
 		}
 		if ( ! empty( $filters['channel'] ) && isset( self::channel_choices()[ $filters['channel'] ] ) ) {
 			if ( 'sklep' === $filters['channel'] ) {
@@ -718,13 +747,18 @@ final class MGOMS_Orders_Service {
 		if ( ! is_array( $c ) || empty( $c['id'] ) || empty( $c['nazwa'] ) ) {
 			return MGOMS_Orders_Empik::channel( $order ); // Orders of the Empik plugin (no MG module behind them).
 		}
-		return array(
+		$out = array(
 			'id'      => (string) $c['id'],
 			'name'    => (string) $c['nazwa'],
 			'color'   => sanitize_hex_color( (string) ( $c['kolor'] ?? '' ) ) ? sanitize_hex_color( (string) $c['kolor'] ) : '#64748b',
 			'icon'    => (string) ( $c['ikona'] ?? '' ),
 			'account' => (string) ( $c['konto'] ?? '' ),
+			'solid'   => 'pelny' === ( $c['styl'] ?? '' ), // Full badge: background in the channel colour, white text.
 		);
+		if ( 'empik' === $out['id'] ) {
+			$out['number'] = MGOMS_Orders_Empik::order_id( $order );
+		}
+		return $out;
 	}
 
 	/**
@@ -770,6 +804,11 @@ final class MGOMS_Orders_Service {
 
 	/* ------------------------------------------------------------------ dashboard numbers */
 
+	/** Start of the next day in the shop's time zone (23 or 25 hours on clock-change days). */
+	public static function day_end( $start ) {
+		return ( new DateTime( '@' . (int) $start ) )->setTimezone( wp_timezone() )->modify( '+1 day' )->getTimestamp();
+	}
+
 	/** Days after which an order "To pack" counts as overdue (Settings → Orders list, default 2; filter "mgoms_orders_overdue_days"). */
 	public static function overdue_days() {
 		return max( 1, (int) apply_filters( 'mgoms_orders_overdue_days', (int) get_option( 'mgoms_orders_overdue_days', 2 ) ) ); // Settings → Orders list.
@@ -795,7 +834,7 @@ final class MGOMS_Orders_Service {
 			'new'           => $count( array( 'status' => array( 'pending', 'on-hold', 'processing' ), 'date_created' => '>' . ( time() - DAY_IN_SECONDS ) ) ),
 			'to_pack'       => $count( array( 'status' => array( 'processing' ) ) ),
 			'overdue'       => $count( array( 'status' => array( 'processing' ), 'date_created' => '<' . ( time() - self::overdue_days() * DAY_IN_SECONDS ) ) ),
-			'shipped_today' => self::shipped_rows( $today, $today + DAY_IN_SECONDS, true ),
+			'shipped_today' => self::shipped_rows( $today, self::day_end( $today ), true ),
 		);
 		return (array) apply_filters( 'mgoms_orders_counts', $c );
 	}
@@ -832,7 +871,7 @@ final class MGOMS_Orders_Service {
 		}
 		$date = preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', (string) $date, $m ) && checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ? (string) $date : wp_date( 'Y-m-d' );
 		$from = ( new DateTime( $date . ' 00:00:00', wp_timezone() ) )->getTimestamp();
-		$rows = self::shipped_rows( $from, $from + DAY_IN_SECONDS );
+		$rows = self::shipped_rows( $from, self::day_end( $from ) );
 		$secs = array_filter( wp_list_pluck( $rows, 'seconds' ), 'is_int' );
 		return array(
 			'date'    => $date,
@@ -842,8 +881,8 @@ final class MGOMS_Orders_Service {
 		);
 	}
 
-	/** Orders moved into a "sent" status between two times (Unix), once per order; with $count only their number. */
-	private static function shipped_rows( $from, $to, $count = false ) {
+	/** Orders moved into a "sent" status between two times (Unix), once per order; with $count only their number; $seconds false: only the IDs. */
+	private static function shipped_rows( $from, $to, $count = false, $seconds = true ) {
 		global $wpdb;
 		$sent = self::shipped_statuses();
 		$utc  = new DateTimeZone( 'UTC' );
@@ -860,6 +899,9 @@ final class MGOMS_Orders_Service {
 		}
 		if ( $count ) {
 			return count( $out );
+		}
+		if ( ! $seconds ) {
+			return array_values( $out );
 		}
 		foreach ( $out as $id => &$r ) {
 			$order   = wc_get_order( $id );

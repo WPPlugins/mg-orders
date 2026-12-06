@@ -26,6 +26,8 @@ final class MGOMS_Orders_Oms {
 			'capability' => MGOMS_Orders_Service::CAP,
 			'callback'   => array( 'MGOMS_Orders_Admin', 'render' ),
 			'tile'       => array( __CLASS__, 'tile' ),
+			// Dashboard 1.7.1: MG Orders has dark colours of its own; the dashboard gives the switch its look on this page.
+			'motyw'      => true,
 			// Backup & transfer for the dashboard ("backup of all modules") and MG Agent.
 			'backup'     => array(
 				'export' => array( 'MGOMS_Orders_Backup', 'export' ),
@@ -65,6 +67,19 @@ final class MGOMS_Orders_Oms {
 				),
 			),
 		);
+		// Orders of the Empik plugin as a sales channel of the MG OMS apps (rule of the family "channel of a plugin outside
+		// the MG family", 29.11.2026): MG Orders only declares the meta the Empik plugin saves; only while that plugin is on.
+		if ( class_exists( 'MGOMS_Orders_Empik' ) && MGOMS_Orders_Empik::active() ) {
+			$modules['zamowienia']['kanaly'] = array(
+				array(
+					'id'         => 'empik',
+					'nazwa'      => 'Empik',
+					'kolor'      => '#000000',
+					'styl'       => 'pelny',
+					'zamowienia' => array( 'meta' => MGOMS_Orders_Empik::ORDER_META ),
+				),
+			);
+		}
 		return $modules;
 	}
 

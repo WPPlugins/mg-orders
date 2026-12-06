@@ -194,7 +194,7 @@ final class MGOMS_Orders_Backup_Screen {
 		?>
 		<?php if ( $last ) : ?>
 			<section class="mgoms-orders-admin-card">
-				<h3><span class="dashicons dashicons-undo" aria-hidden="true"></span> <?php esc_html_e( 'Last load', 'mg-orders' ); ?></h3>
+				<h3><span class="mgoms-orders-sq"><?php echo MGOMS_Orders_Admin::icon( 'undo', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup of ICONS. ?></span> <?php esc_html_e( 'Last load', 'mg-orders' ); ?></h3>
 				<p>
 					<?php
 					/* translators: %s: date and time */
@@ -223,7 +223,7 @@ final class MGOMS_Orders_Backup_Screen {
 		<?php endif; ?>
 
 		<section class="mgoms-orders-admin-card">
-			<h3><span class="dashicons dashicons-download" aria-hidden="true"></span> <?php esc_html_e( 'Download a backup', 'mg-orders' ); ?></h3>
+			<h3><span class="mgoms-orders-sq"><?php echo MGOMS_Orders_Admin::icon( 'download', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup of ICONS. ?></span> <?php esc_html_e( 'Download a backup', 'mg-orders' ); ?></h3>
 			<?php self::form_open( 'download' ); ?>
 			<div class="mgoms-orders-statuses-new">
 				<?php self::part_boxes(); ?>
@@ -234,7 +234,7 @@ final class MGOMS_Orders_Backup_Screen {
 		</section>
 
 		<section class="mgoms-orders-admin-card">
-			<h3><span class="dashicons dashicons-upload" aria-hidden="true"></span> <?php esc_html_e( 'Load a backup', 'mg-orders' ); ?></h3>
+			<h3><span class="mgoms-orders-sq"><?php echo MGOMS_Orders_Admin::icon( 'upload', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup of ICONS. ?></span> <?php esc_html_e( 'Load a backup', 'mg-orders' ); ?></h3>
 			<?php self::form_open( 'preview', true ); ?>
 			<div class="mgoms-orders-statuses-new">
 				<label><span><?php esc_html_e( 'Backup file', 'mg-orders' ); ?></span><input type="file" name="file" accept=".json,application/json" required></label>
@@ -263,7 +263,7 @@ final class MGOMS_Orders_Backup_Screen {
 		$last = MGOMS_Orders_Backup::last_backup();
 		?>
 		<section class="mgoms-orders-admin-card">
-			<h3><span class="dashicons dashicons-backup" aria-hidden="true"></span> <?php esc_html_e( 'Automatic backups', 'mg-orders' ); ?></h3>
+			<h3><span class="mgoms-orders-sq"><?php echo MGOMS_Orders_Admin::icon( 'save', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup of ICONS. ?></span> <?php esc_html_e( 'Automatic backups', 'mg-orders' ); ?></h3>
 			<p>
 				<?php
 				echo esc_html( $last
@@ -303,7 +303,7 @@ final class MGOMS_Orders_Backup_Screen {
 		$saved = isset( $_GET['uninstall'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only a message.
 		?>
 		<section class="mgoms-orders-admin-card" id="mgoms-orders-uninstall">
-			<h3><span class="dashicons dashicons-trash" aria-hidden="true"></span> <?php esc_html_e( 'Deleting the plugin', 'mg-orders' ); ?></h3>
+			<h3><span class="mgoms-orders-sq"><?php echo MGOMS_Orders_Admin::icon( 'trash', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup of ICONS. ?></span> <?php esc_html_e( 'Deleting the plugin', 'mg-orders' ); ?></h3>
 			<?php if ( $saved ) : ?>
 				<p role="status" class="mgoms-orders-contact-notice is-ok">
 					<?php
@@ -342,7 +342,7 @@ final class MGOMS_Orders_Backup_Screen {
 		$parts  = MGOMS_Orders_Backup::parts();
 		?>
 		<section class="mgoms-orders-admin-card">
-			<h3><span class="dashicons dashicons-visibility" aria-hidden="true"></span> <?php esc_html_e( 'Preview: what will change', 'mg-orders' ); ?></h3>
+			<h3><span class="mgoms-orders-sq"><?php echo MGOMS_Orders_Admin::icon( 'eye', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup of ICONS. ?></span> <?php esc_html_e( 'Preview: what will change', 'mg-orders' ); ?></h3>
 			<p>
 				<?php
 				/* translators: 1: file name, 2: plugin version, 3: date */

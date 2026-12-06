@@ -3,7 +3,7 @@
  * Plugin Name:          MG Orders – Order Fulfillment Desk for WooCommerce
  * Description:          Order fulfillment desk for WooCommerce: orders list with a status panel, quick view, printable pick list, tracking numbers and order source badges.
  * Plugin URI:           https://mgoms.pl/mg-orders/
- * Version:              0.9.3
+ * Version:              1.1.0
  * Author:               MG OMS
  * Author URI:           https://mgoms.pl
  * Text Domain:          mg-orders
@@ -19,7 +19,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MGOMS_ORDERS_RELEASE', '0.9.3' );
+define( 'MGOMS_ORDERS_RELEASE', '1.1.0' );
 define( 'MGOMS_ORDERS_RELEASE_DATE', '2026-12-06' );
 // In WP_DEBUG the asset version changes with every edit (no stale browser cache while developing).
 define( 'MGOMS_ORDERS_VERSION', MGOMS_ORDERS_RELEASE . ( defined( 'WP_DEBUG' ) && WP_DEBUG ? '.' . max( array_map( 'filemtime', glob( __DIR__ . '/assets/*' ) ?: array( __FILE__ ) ) ) : '' ) );
@@ -50,6 +50,10 @@ require_once MGOMS_ORDERS_DIR . 'includes/class-mgoms-orders-empik.php';
 // Without it the plugin still works and keeps its page under WooCommerce.
 if ( is_file( MGOMS_ORDERS_DIR . 'oms-center/loader.php' ) ) {
 	require_once MGOMS_ORDERS_DIR . 'oms-center/loader.php';
+}
+// Phone and desktop apps API (dashboard 2.0): ships only in this plugin; it starts only next to a dashboard that can carry it.
+if ( is_file( MGOMS_ORDERS_DIR . 'oms-aplikacje/loader.php' ) ) {
+	require_once MGOMS_ORDERS_DIR . 'oms-aplikacje/loader.php';
 }
 
 // Activation: only remembers the time (rules never start late for parcels sent while the plugin was away).

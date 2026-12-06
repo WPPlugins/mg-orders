@@ -22,7 +22,7 @@ if(!defined('ABSPATH'))exit;
  * - Pierwszy zapis z aplikacji: tylko pakowanie (MG Zamówienia, klucz `desktop` → `pakowanie`), przy uprawnieniu komputera „pakowanie”
  *   (domyślnie wyłączone) i prawie profilu `pakowanie`. Zapis tylko POST z nagłówkiem Idempotency-Key; dane wychodzą wybranymi polami, bez HTML.
  */
-final class MGOMS_Center_Desktop {
+final class MGOMS_Orders_Api_Desktop {
     const ROLE='mgoms_pracownik';
     const META='_mgoms_center_desktop';
     const OPT_SET='mgoms_center_desktop_ustawienia';
@@ -448,11 +448,11 @@ final class MGOMS_Center_Desktop {
     /* ===================== Teksty i dane ===================== */
 
     public static function x($en){
-        $lang=MGOMS_Center_Mobile::lang()??MGOMS_Center_Mobile::admin_lang();
+        $lang=MGOMS_Orders_Api_Mobile::lang()??MGOMS_Orders_Api_Mobile::admin_lang();
         if($lang!=='en'&&isset(self::TR[$en])){$t=self::TR[$en][$lang==='pl'?0:1];return $t!==''?$t:$en;}
-        return MGOMS_Center_Mobile::x($en);
+        return MGOMS_Orders_Api_Mobile::x($en);
     }
-    private static function txt($s,$max=300){ return MGOMS_Center_Mobile::txt($s,$max); }
+    private static function txt($s,$max=300){ return MGOMS_Orders_Api_Mobile::txt($s,$max); }
     public static function settings(){
         $s=get_option(self::OPT_SET,[]);
         $s=is_array($s)?$s:[];
@@ -471,7 +471,7 @@ final class MGOMS_Center_Desktop {
         $p=get_option(self::OPT_PROFILES,[]);
         $p=is_array($p)?$p:[];
         // Pamięć w obrębie żądania (profiles() woła każde acc()); odświeża się sama, gdy zmieni się zapisana opcja.
-        $key=md5((string)maybe_serialize($p).'|'.(MGOMS_Center_Mobile::lang()??''));
+        $key=md5((string)maybe_serialize($p).'|'.(MGOMS_Orders_Api_Mobile::lang()??''));
         if(self::$prof_cache&&self::$prof_cache[0]===$key)return self::$prof_cache[1];
         $out=[];
         foreach(array_keys(self::PROFILES) as $id){
@@ -621,8 +621,8 @@ final class MGOMS_Center_Desktop {
     private static function tries($bump,$clear=[],$down=[]){
         for($try=0;$try<20;$try++){
             if($try)usleep(random_int(5000,40000)); // równoległe próby: krótka losowa przerwa przed ponowieniem
-            $raw=MGOMS_Center_Mobile::raw(self::OPT_TRIES);
-            $all=MGOMS_Center_Mobile::unpack($raw);
+            $raw=MGOMS_Orders_Api_Mobile::raw(self::OPT_TRIES);
+            $all=MGOMS_Orders_Api_Mobile::unpack($raw);
             $now=time();
             foreach($all as $k=>$e)if(!is_array($e)||$now-(int)($e['s']??0)>self::BLOCK)unset($all[$k]);
             $hit='';
@@ -630,7 +630,7 @@ final class MGOMS_Center_Desktop {
             if($hit==='')foreach($bump as $k=>$max)$all[$k]=['n'=>(int)($all[$k]['n']??0)+1,'s'=>(int)($all[$k]['s']??$now)];
             foreach($clear as $k)unset($all[$k]);
             foreach($down as $k)if(isset($all[$k]))$all[$k]['n']=max(0,(int)$all[$k]['n']-1);
-            if($all===MGOMS_Center_Mobile::unpack($raw)||MGOMS_Center_Mobile::swap(self::OPT_TRIES,$raw,$all))return [$hit,$all];
+            if($all===MGOMS_Orders_Api_Mobile::unpack($raw)||MGOMS_Orders_Api_Mobile::swap(self::OPT_TRIES,$raw,$all))return [$hit,$all];
         }
         return ['busy',[]];
     }
@@ -639,11 +639,11 @@ final class MGOMS_Center_Desktop {
         $uid=(int)$uid;
         for($try=0;$try<20;$try++){
             if($try)usleep(random_int(5000,40000));
-            $raw=MGOMS_Center_Mobile::raw(self::OPT_PIN_FAILS);
-            $all=MGOMS_Center_Mobile::unpack($raw);
+            $raw=MGOMS_Orders_Api_Mobile::raw(self::OPT_PIN_FAILS);
+            $all=MGOMS_Orders_Api_Mobile::unpack($raw);
             if(!$inc&&!isset($all[$uid]))return 0;
             if($inc)$all[$uid]=(int)($all[$uid]??0)+1;else unset($all[$uid]);
-            if(MGOMS_Center_Mobile::swap(self::OPT_PIN_FAILS,$raw,$all))return (int)($all[$uid]??0);
+            if(MGOMS_Orders_Api_Mobile::swap(self::OPT_PIN_FAILS,$raw,$all))return (int)($all[$uid]??0);
         }
         return $inc?self::PIN_FAILS:0; // stały konflikt zapisu: zamknięte bezpiecznie (jak przy wyczerpaniu limitu)
     }
@@ -666,8 +666,8 @@ final class MGOMS_Center_Desktop {
 
     private static function sessions_mutate($fn){
         for($try=0;$try<6;$try++){
-            $raw=MGOMS_Center_Mobile::raw(self::OPT_SESSIONS);
-            $all=MGOMS_Center_Mobile::unpack($raw);
+            $raw=MGOMS_Orders_Api_Mobile::raw(self::OPT_SESSIONS);
+            $all=MGOMS_Orders_Api_Mobile::unpack($raw);
             $now=time();
             $idle=self::settings()['bezczynnosc']*MINUTE_IN_SECONDS;
             // Ślad sesji zakończonej logowaniem na innym komputerze ('gdzie') zostaje 12 h, żeby stara sesja dostała 401 sesja_gdzie_indziej.
@@ -677,9 +677,9 @@ final class MGOMS_Center_Desktop {
                 unset($all[$id]);
             }
             $res=$fn($all);
-            if(MGOMS_Center_Mobile::swap(self::OPT_SESSIONS,$raw,$all)){
+            if(MGOMS_Orders_Api_Mobile::swap(self::OPT_SESSIONS,$raw,$all)){
                 // Sesja wygasła (bezczynność albo 12 h): wpis „wylogowano” z powodem, po udanym zapisie (bez powtórek przy ponowieniu).
-                if($gone){$devs=MGOMS_Center_Mobile::devices();foreach($gone as [$gu,$gk,$why,$gt])if($gu)self::work(['t'=>$gt,'urzadzenie'=>$gk,'rodzaj'=>'logowanie','akcja'=>'logout','konto'=>$gu,'komputer'=>(string)($devs[$gk]['nazwa']??''),'szczegol'=>$why]);}
+                if($gone){$devs=MGOMS_Orders_Api_Mobile::devices();foreach($gone as [$gu,$gk,$why,$gt])if($gu)self::work(['t'=>$gt,'urzadzenie'=>$gk,'rodzaj'=>'logowanie','akcja'=>'logout','konto'=>$gu,'komputer'=>(string)($devs[$gk]['nazwa']??''),'szczegol'=>$why]);}
                 return $res;
             }
         }
@@ -710,7 +710,7 @@ final class MGOMS_Center_Desktop {
         $h=(string)$req->get_header('x_mgoms_session');
         if($h==='')return self::$sess=null;
         if(!preg_match('/^mgs1_([a-f0-9]{12})_([A-Za-z0-9_-]{43})\z/',$h,$m))return self::$sess=false;
-        $all=MGOMS_Center_Mobile::unpack(MGOMS_Center_Mobile::raw(self::OPT_SESSIONS));
+        $all=MGOMS_Orders_Api_Mobile::unpack(MGOMS_Orders_Api_Mobile::raw(self::OPT_SESSIONS));
         $s=$all[$m[1]]??null;
         $now=time();
         if(!is_array($s)||!hash_equals((string)($s['h']??''),hash('sha256',$m[2]))||(string)($s['k']??'')!==(string)($d['id']??'-'))return self::$sess=false;
@@ -733,7 +733,7 @@ final class MGOMS_Center_Desktop {
      */
     public static function rights($a,$user,$d){
         $profile=self::profiles()[$a['profil']]['prawa'];
-        $scope=MGOMS_Center_Mobile::effective(MGOMS_Center_Mobile::scope($d),(int)$d['user']);
+        $scope=MGOMS_Orders_Api_Mobile::effective(MGOMS_Orders_Api_Mobile::scope($d),(int)$d['user']);
         $caps=['zamowienia'=>'edit_shop_orders','kompletacja'=>'edit_shop_orders','pakowanie'=>'edit_shop_orders','produkty'=>'edit_products','statystyki'=>'view_woocommerce_reports','kwoty'=>'edit_shop_orders','dane_kupujacych'=>'edit_shop_orders','dane_wysylki'=>'edit_shop_orders','zespol'=>'manage_woocommerce','dziennik_zespolu'=>'edit_shop_orders','aktywnosc_zespolu'=>'manage_options','stan'=>'manage_woocommerce','pulpit'=>'manage_woocommerce',
             'przejmowanie'=>'manage_woocommerce','zamowienia_zmiana'=>'edit_shop_orders','produkty_zmiana'=>'edit_products','ceny'=>'edit_products','oferty'=>'edit_products','tresci'=>'edit_posts'];
         $worker=self::is_worker($user);
@@ -760,7 +760,7 @@ final class MGOMS_Center_Desktop {
     /** Względna trasa przestrzeni (np. '/konto/logowanie') albo ''. */
     private static function rel($request){
         $route=(string)$request->get_route();
-        $base='/'.MGOMS_Center_Mobile::NS;
+        $base='/'.MGOMS_Orders_Api_Mobile::NS;
         return strpos($route,$base.'/')===0?substr($route,strlen($base)):'';
     }
     /** Czy to trasa tej części (desktop). 1.6.10: pierwszy człon brany z kluczy ROUTES (jedno źródło listy tras). */
@@ -780,27 +780,27 @@ final class MGOMS_Center_Desktop {
         }
         return null;
     }
-    private static function err($code,$status,$extra=[]){ return new WP_REST_Response(['api'=>MGOMS_Center_Mobile::API,'kod'=>$code]+$extra,$status); }
+    private static function err($code,$status,$extra=[]){ return new WP_REST_Response(['api'=>MGOMS_Orders_Api_Mobile::API,'kod'=>$code]+$extra,$status); }
     /** 401 dla złej sesji: `sesja_gdzie_indziej` z nazwą komputera, gdy konto zalogowało się gdzie indziej, inaczej `sesja`. */
     private static function no_session(){ return self::$elsewhere!==null?self::err('sesja_gdzie_indziej',401,['komputer'=>self::$elsewhere]):self::err('sesja',401); }
     /**
-     * Bramka tras tej części (wołana z MGOMS_Center_Mobile::gate po sprawdzeniu klucza): tylko komputer, tylko znana metoda,
+     * Bramka tras tej części (wołana z MGOMS_Orders_Api_Mobile::gate po sprawdzeniu klucza): tylko komputer, tylko znana metoda,
      * sesja tam, gdzie jest wymagana, limit zapisów 60 na minutę na komputer.
      */
     public static function gate($request,$d){
-        if(MGOMS_Center_Mobile::kind($d)!=='komputer')return self::err('nie_ma',404);
+        if(MGOMS_Orders_Api_Mobile::kind($d)!=='komputer')return self::err('nie_ma',404);
         $spec=self::spec(self::rel($request),$request->get_method());
         if(!$spec)return self::err('nie_ma',404);
         if($spec[2]&&!is_array(self::session($request,$d)))return self::no_session();
         if($spec[0]==='POST'){
             if(strlen((string)$request->get_body())>20000)return self::err('zle_parametry',400);
-            if(!MGOMS_Center_Mobile::throttle($d,'w',60))return self::err('limit',429);
+            if(!MGOMS_Orders_Api_Mobile::throttle($d,'w',60))return self::err('limit',429);
         }
         return null;
     }
     /** Bramka zwykłych tras (pulpit, zamówienia…) dla komputera: zła sesja = 401 `sesja`; przy „wymagaj logowania” bez sesji tylko /info. */
     public static function old_gate($request,$d){
-        if(MGOMS_Center_Mobile::kind($d)!=='komputer')return null;
+        if(MGOMS_Orders_Api_Mobile::kind($d)!=='komputer')return null;
         $s=self::session($request,$d);
         if($s===false)return self::no_session();
         if($s===null&&self::settings()['wymagaj']&&self::rel($request)!=='/info')return self::err('sesja',401);
@@ -809,42 +809,50 @@ final class MGOMS_Center_Desktop {
     /** Zakres zwykłej trasy dla zalogowanego pracownika: zakres komputera ∩ prawa profilu; karty modułów tylko z prawem `pulpit`. */
     public static function narrow($s,$method){
         if(!is_array(self::$sess))return $s;
-        foreach(array_merge(MGOMS_Center_Mobile::SCOPES,['dane_kupujacych','dane_wysylki']) as $k)$s[$k]=!empty($s[$k])&&self::has($k);
+        foreach(array_merge(MGOMS_Orders_Api_Mobile::SCOPES,['dane_kupujacych','dane_wysylki']) as $k)$s[$k]=!empty($s[$k])&&self::has($k);
         if(in_array($method,['pulpit','karta','dziennik'],true)&&!self::has('pulpit'))return self::err('poza_zakresem',403);
         return $s;
     }
     /** Pola /info dla komputera. */
     public static function info_fields($d){
         $set=self::settings();
-        $out=['konta'=>self::any_account(),'logowanie_wymagane'=>$set['wymagaj'],'tryb_logowania'=>$set['tryb'],'bezczynnosc'=>$set['bezczynnosc'],'pakowanie'=>!empty(MGOMS_Center_Mobile::scope($d)['pakowanie'])&&self::packing_cb('kolejka')!==null,'stanowisko'=>!empty(MGOMS_Center_Mobile::scope($d)['stanowisko'])];
+        $out=['konta'=>self::any_account(),'logowanie_wymagane'=>$set['wymagaj'],'tryb_logowania'=>$set['tryb'],'bezczynnosc'=>$set['bezczynnosc'],'pakowanie'=>!empty(MGOMS_Orders_Api_Mobile::scope($d)['pakowanie'])&&self::packing_cb('kolejka')!==null,'stanowisko'=>!empty(MGOMS_Orders_Api_Mobile::scope($d)['stanowisko'])];
         // 1.6.8 (prośba MG OMS Desktop): wersje modułów MG (bez prawa „pulpit”: to nie dane sklepu) i przyczyna wyłączonego pakowania.
         $ver=[];
-        foreach(MGOMS_Center_Mobile::modules() as $id=>$m){$v=trim((string)($m['version']??''));if($v!==''&&preg_match('/^[0-9A-Za-z.+-]{1,20}\z/',$v))$ver[(string)$id]=$v;}
+        foreach(MGOMS_Orders_Api_Mobile::modules() as $id=>$m){$v=trim((string)($m['version']??''));if($v!==''&&preg_match('/^[0-9A-Za-z.+-]{1,20}\z/',$v))$ver[(string)$id]=$v;}
         $out['wersje_modulow']=(object)$ver;
-        $sc=MGOMS_Center_Mobile::scope($d);
+        $sc=MGOMS_Orders_Api_Mobile::scope($d);
         $out['pakowanie_powod']=$out['pakowanie']?null:(empty($sc['pakowanie'])?'komputer':(self::packing_cb('kolejka')===null?'modul':(empty($sc['zamowienia'])?'zakres':null)));
         if(is_array(self::$sess))$out['konto']=self::me_out();
+        // 2.0 (prośba MG OMS Desktop, projekt łącznika 2.0): co ten sklep umie (zamiast zgadywania po numerach wersji modułów),
+        // lista kont do ekranu logowania w tym samym zapytaniu (bez drugiego) i adresy ekranów panelu do otwarcia z aplikacji.
+        $f=['konta','dziennik_pracy','karta_pracownika','aktywnosc','zadania','osiagniecia','karta_z_pinem'];
+        if($out['pakowanie'])$f[]='pakowanie';
+        if($out['pakowanie']&&has_filter('mgoms_order_labels'))$f[]='etykiety';
+        $out['funkcje']=$f;
+        if(!is_array(self::$sess)){$l=self::login_list(null,$d);$out['logowanie_konta']=$l['tryb']==='lista'?$l['konta']:[];}
+        $out['panel']=['komputery'=>MGOMS_Center::url().'&tab=apps#mgoms-pane-computers','konta'=>MGOMS_Center::url().'&tab=apps#mgoms-pane-accounts','telefony'=>MGOMS_Center::url().'&tab=apps#mgoms-pane-phones'];
         return $out;
     }
     public static function routes(){
         foreach(self::ROUTES as $route=>$list)foreach($list as $r){
             $fn=$r[1];
-            register_rest_route(MGOMS_Center_Mobile::NS,$route,['methods'=>$r[0],'callback'=>static fn($req)=>self::handle($fn,$req),'permission_callback'=>['MGOMS_Center_Mobile','permission'],'show_in_index'=>false]);
+            register_rest_route(MGOMS_Orders_Api_Mobile::NS,$route,['methods'=>$r[0],'callback'=>static fn($req)=>self::handle($fn,$req),'permission_callback'=>['MGOMS_Orders_Api_Mobile','permission'],'show_in_index'=>false]);
         }
     }
     private static function handle($fn,$req){
-        $d=MGOMS_Center_Mobile::device();
+        $d=MGOMS_Orders_Api_Mobile::device();
         if(!$d)return self::err('klucz',401);
         // 1.6.10: druga linia obrony na wejściu do handlera, niezależna od tego, jak rdzeń WordPressa dopasował trasę: ta sama decyzja
         // co w bramce (trasa z tabeli ROUTES prowadząca do tego handlera, urządzenie „komputer”, sesja tam, gdzie jest wymagana).
         $spec=self::spec(self::rel($req),$req->get_method());
-        if(!$spec||$spec[1]!==$fn||MGOMS_Center_Mobile::kind($d)!=='komputer')return self::err('nie_ma',404);
+        if(!$spec||$spec[1]!==$fn||MGOMS_Orders_Api_Mobile::kind($d)!=='komputer')return self::err('nie_ma',404);
         if($spec[2]&&!is_array(self::$sess))return self::no_session();
         self::$dev_id=preg_replace('/[^a-f0-9]/','',(string)$d['id']);
-        MGOMS_Center_Mobile::lang(MGOMS_Center_Mobile::request_lang($req));
+        MGOMS_Orders_Api_Mobile::lang(MGOMS_Orders_Api_Mobile::request_lang($req));
         $switched=false;
         try{
-            $loc=MGOMS_Center_Mobile::LOCALES[MGOMS_Center_Mobile::lang()]??'';
+            $loc=MGOMS_Orders_Api_Mobile::LOCALES[MGOMS_Orders_Api_Mobile::lang()]??'';
             $switched=$loc!==''&&function_exists('switch_to_locale')&&$loc!==get_locale()?switch_to_locale($loc):false;
             $out=self::$fn($req,$d);
         }catch(Throwable $e){
@@ -852,11 +860,11 @@ final class MGOMS_Center_Desktop {
             $out=self::err('blad',500);
         }finally{
             if($switched)restore_previous_locale();
-            MGOMS_Center_Mobile::lang('');
+            MGOMS_Orders_Api_Mobile::lang('');
             self::$dev_id='';
         }
         if($out instanceof WP_REST_Response)return $out;
-        return new WP_REST_Response(['api'=>MGOMS_Center_Mobile::API]+$out,200);
+        return new WP_REST_Response(['api'=>MGOMS_Orders_Api_Mobile::API]+$out,200);
     }
     private static function body($req){
         $b=$req->get_json_params();
@@ -1058,7 +1066,7 @@ final class MGOMS_Center_Desktop {
 
     /** Funkcja `desktop.pakowanie.<klucz>` modułu (pierwszy moduł, który ją daje) albo null. */
     private static function packing_cb($key){
-        foreach(MGOMS_Center_Mobile::modules() as $m){
+        foreach(MGOMS_Orders_Api_Mobile::modules() as $m){
             $p=is_array($m['desktop']??null)&&is_array($m['desktop']['pakowanie']??null)?$m['desktop']['pakowanie']:null;
             if($p&&isset($p[$key])&&is_callable($p[$key]))return $p[$key];
         }
@@ -1117,7 +1125,7 @@ final class MGOMS_Center_Desktop {
     private static function remember($req,$resp){
         $ik=(string)$req->get_header('idempotency_key');
         if($resp instanceof WP_REST_Response)$pair=[$resp->get_status(),$resp->get_data()];
-        else $pair=[200,['api'=>MGOMS_Center_Mobile::API]+$resp];
+        else $pair=[200,['api'=>MGOMS_Orders_Api_Mobile::API]+$resp];
         // Duża odpowiedź (wynik modułu) nie trafia do bazy w całości: powtórka dostaje to samo bez treści wyniku (najwyżej 16 KB).
         if(strlen((string)wp_json_encode($pair[1]))>16384&&is_array($pair[1]))$pair[1]=array_diff_key($pair[1],['wynik'=>1,'podglad'=>1,'stan'=>1])+['powtorka'=>true];
         $pair[]=self::fingerprint($req);
@@ -1149,17 +1157,17 @@ final class MGOMS_Center_Desktop {
         if(!$o instanceof WC_Order||$item_id<1)return null;
         $it=$o->get_item($item_id);
         $p=$it&&is_callable([$it,'get_product'])?$it->get_product():null;
-        return MGOMS_Center_Mobile::product_image($p,'medium_large');
+        return MGOMS_Orders_Api_Mobile::product_image($p,'medium_large');
     }
     /** 1.6.8: zakres tego komputera dla zalogowanego konta (jak w zwykłych trasach): zakres komputera ∩ prawa profilu. */
     private static function scope_now(){
-        $d=MGOMS_Center_Mobile::device();
-        $s=is_array($d)?MGOMS_Center_Mobile::effective(MGOMS_Center_Mobile::scope($d),(int)$d['user']):[];
+        $d=MGOMS_Orders_Api_Mobile::device();
+        $s=is_array($d)?MGOMS_Orders_Api_Mobile::effective(MGOMS_Orders_Api_Mobile::scope($d),(int)$d['user']):[];
         $n=is_array($s)&&$s?self::narrow($s,''):[];
         return is_array($n)&&isset($n['moduly'])?$n:['moduly'=>[],'dane_kupujacych'=>false,'dane_wysylki'=>false];
     }
     private static function image($u){
-        $u=MGOMS_Center_Mobile::link(is_string($u)?$u:'');
+        $u=MGOMS_Orders_Api_Mobile::link(is_string($u)?$u:'');
         return $u!==''?$u:null;
     }
     private static function buyer($order){
@@ -1187,12 +1195,12 @@ final class MGOMS_Center_Desktop {
         return ['id'=>(int)($p['id']??0),'numer'=>self::txt($p['number']??'',40),'stan'=>sanitize_key((string)($p['status']??'')),'stan_nazwa'=>self::txt($p['status_label']??'',60),
             'data'=>self::txt($p['date']??'',40),'zrodlo'=>self::txt($p['source_label']??'',60),'kupujacy'=>self::buyer($o),'wysylka'=>array_values(array_filter($methods,'strlen')),
             // 1.6.8: kanał (plakietka z kontem i znacznikami), „wyślij do”, metoda płatności, pobranie, punkt odbioru (tylko przy „Dane do wysyłki”).
-            'kanal'=>$o instanceof WC_Order?MGOMS_Center_Mobile::order_channel_for($o,self::scope_now()):null,
-            'wyslij_do'=>$o instanceof WC_Order&&($by=MGOMS_Center_Mobile::ship_by($o))?wp_date(DATE_ATOM,$by):null,
-            'platnosc'=>$o instanceof WC_Order?self::txt($o->get_payment_method_title(),80):'','pobranie'=>$o instanceof WC_Order&&MGOMS_Center_Mobile::is_cod($o),
-            'punkt_odbioru'=>self::has('dane_wysylki')&&$o instanceof WC_Order?MGOMS_Center_Mobile::pickup_point($o):null,
-            'oplacone'=>!empty($p['paid']),'uwaga_kupujacego'=>self::has('dane_wysylki')?MGOMS_Center_Mobile::note_text($p['note']??'',500,!self::has('kwoty')):null,'adres_dostawy'=>self::has('dane_wysylki')?MGOMS_Center_Mobile::shipping_address($o):null,'zalegle'=>!empty($p['overdue']),
-            'wartosc'=>self::has('kwoty')&&$o instanceof WC_Order?MGOMS_Center_Mobile::amount($o->get_total(),['kwoty'=>true],(string)$o->get_currency()):null,
+            'kanal'=>$o instanceof WC_Order?MGOMS_Orders_Api_Mobile::order_channel_for($o,self::scope_now()):null,
+            'wyslij_do'=>$o instanceof WC_Order&&($by=MGOMS_Orders_Api_Mobile::ship_by($o))?wp_date(DATE_ATOM,$by):null,
+            'platnosc'=>$o instanceof WC_Order?self::txt($o->get_payment_method_title(),80):'','pobranie'=>$o instanceof WC_Order&&MGOMS_Orders_Api_Mobile::is_cod($o),
+            'punkt_odbioru'=>self::has('dane_wysylki')&&$o instanceof WC_Order?MGOMS_Orders_Api_Mobile::pickup_point($o):null,
+            'oplacone'=>!empty($p['paid']),'uwaga_kupujacego'=>self::has('dane_wysylki')?MGOMS_Orders_Api_Mobile::note_text($p['note']??'',500,!self::has('kwoty')):null,'adres_dostawy'=>self::has('dane_wysylki')?MGOMS_Orders_Api_Mobile::shipping_address($o):null,'zalegle'=>!empty($p['overdue']),
+            'wartosc'=>self::has('kwoty')&&$o instanceof WC_Order?MGOMS_Orders_Api_Mobile::amount($o->get_total(),['kwoty'=>true],(string)$o->get_currency()):null,
             'pozycje'=>$items,'pakuje'=>self::lock_out($p['lock']??null),
             'spakowano'=>$h?['kto'=>self::txt($h['user']??'',60),'kiedy'=>!empty($h['time'])?gmdate('c',(int)$h['time']):null,'sekundy'=>isset($h['seconds'])?(int)$h['seconds']:null,'stanowisko'=>self::txt($h['station']??'',60),
                 'pozycje'=>(float)($h['items']??0),'zeskanowane'=>(float)($h['scanned']??0),'recznie'=>(float)($h['manual']??0),'wpisane'=>(float)($h['entered']??0),'bez_wysylki'=>(float)($h['auto']??0)]:null,
@@ -1206,7 +1214,7 @@ final class MGOMS_Center_Desktop {
     private static function filters($req){
         $f=[];
         foreach(['wysylka'=>'shipping','platnosc'=>'payment','kraj'=>'country','kanal'=>'channel'] as $pl=>$en){
-            $v=MGOMS_Center_Mobile::param($req,$pl);
+            $v=MGOMS_Orders_Api_Mobile::param($req,$pl);
             if($v===false)return null;
             if($v!==null&&$v!=='')$f[$en]=sanitize_text_field($v);
         }
@@ -1230,7 +1238,7 @@ final class MGOMS_Center_Desktop {
                 $o=self::has('dane_kupujacych')?$oc:null;
                 $out[]=['id'=>(int)$r['id'],'numer'=>self::txt($r['number']??'',40),'kupujacy'=>self::buyer($o),'data'=>self::txt($r['date']??'',40),'zalegle'=>!empty($r['overdue']),
                     'wysylka'=>self::txt($r['shipping']??'',80),'pozycje'=>(int)($r['items']??0),'pakuje'=>self::lock_out($r['lock']??null),'spakowane'=>!empty($r['packed']),
-                    'wyslij_do'=>is_string($r['ship_by']??null)&&$r['ship_by']!==''?self::txt($r['ship_by'],40):null,'kanal'=>$oc?MGOMS_Center_Mobile::order_channel_for($oc,$sc):null];
+                    'wyslij_do'=>is_string($r['ship_by']??null)&&$r['ship_by']!==''?self::txt($r['ship_by'],40):null,'kanal'=>$oc?MGOMS_Orders_Api_Mobile::order_channel_for($oc,$sc):null];
             }
             // 1.6.6: liczba całej kolejki z tymi samymi filtrami (MG Zamówienia, desktop.pakowanie.razem); bez funkcji: długość listy.
             $cb=self::packing_cb('razem');
@@ -1248,13 +1256,13 @@ final class MGOMS_Center_Desktop {
     }
     private static function p_order($req,$d){
         unset($d);
-        $id=(int)MGOMS_Center_Mobile::url_id($req);
+        $id=(int)MGOMS_Orders_Api_Mobile::url_id($req);
         return self::pack_result(self::pack_call('zamowienie',[$id]),static fn($p)=>['zamowienie'=>self::order_out($p)]);
     }
     private static function p_find($req,$d){
-        $kod=MGOMS_Center_Mobile::param($req,'kod');
+        $kod=MGOMS_Orders_Api_Mobile::param($req,'kod');
         if(!is_string($kod)||trim($kod)===''||strlen($kod)>100)return self::err('zle_parametry',400);
-        if(!MGOMS_Center_Mobile::throttle($d,'q',60))return self::err('limit',429);
+        if(!MGOMS_Orders_Api_Mobile::throttle($d,'q',60))return self::err('limit',429);
         return self::pack_result(self::pack_call('znajdz',[trim($kod)]),static fn($p)=>['zamowienie'=>self::order_out($p)]);
     }
     private static function id_from($b){ return isset($b['id'])&&is_numeric($b['id'])&&(int)$b['id']>0?(int)$b['id']:0; }
@@ -1331,7 +1339,7 @@ final class MGOMS_Center_Desktop {
     }
     private static function p_statuses($req,$d){
         unset($d);
-        $od=MGOMS_Center_Mobile::param($req,'od');
+        $od=MGOMS_Orders_Api_Mobile::param($req,'od');
         if($od===false)return self::err('zle_parametry',400);
         return self::pack_result(self::pack_call('statusy',[$od!==null&&$od!==''?sanitize_key($od):'processing']),static function($list){
             $out=[];
@@ -1350,7 +1358,7 @@ final class MGOMS_Center_Desktop {
     }
     private static function p_day($req,$d){
         unset($d);
-        $date=MGOMS_Center_Mobile::param($req,'data');
+        $date=MGOMS_Orders_Api_Mobile::param($req,'data');
         if($date===false||($date!==null&&$date!==''&&!preg_match('/^\d{4}-\d{2}-\d{2}\z/',$date)))return self::err('zle_parametry',400);
         return self::pack_result(self::pack_call('dzien',[(string)$date]),static fn($x)=>['dzien'=>self::day_out($x)]);
     }
@@ -1394,9 +1402,9 @@ final class MGOMS_Center_Desktop {
      */
     private static function p_label($req,$d){
         if(!self::has('pakowanie')||!self::has('dane_wysylki'))return self::err('poza_zakresem',403);
-        $roz=MGOMS_Center_Mobile::param($req,'rozmiar');
+        $roz=MGOMS_Orders_Api_Mobile::param($req,'rozmiar');
         if($roz===false||($roz!==null&&$roz!==''&&!in_array($roz,['A6','A4','10x15'],true)))return self::err('zle_parametry',400);
-        $o=wc_get_order((int)MGOMS_Center_Mobile::url_id($req));
+        $o=wc_get_order((int)MGOMS_Orders_Api_Mobile::url_id($req));
         if(!$o instanceof WC_Order||$o->get_type()!=='shop_order')return self::err('nie_ma',404);
         $args=['rozmiar'=>$roz?:'10x15'];
         self::$ctx=self::ctx_of($d,'pakowanie.etykieta');
@@ -1420,7 +1428,7 @@ final class MGOMS_Center_Desktop {
      */
     private static function employee_card($req,$d){
         unset($d);
-        $k=MGOMS_Center_Mobile::param($req,'konto');
+        $k=MGOMS_Orders_Api_Mobile::param($req,'konto');
         if($k===false||($k!==null&&$k!==''&&!ctype_digit($k)))return self::err('zle_parametry',400);
         $uid=$k===null||$k===''?(int)self::$sess['u']:(int)$k;
         $own=$uid===(int)self::$sess['u'];
@@ -1595,13 +1603,13 @@ final class MGOMS_Center_Desktop {
     private static function module_panels($s){
         $out=[];
         $start=microtime(true);
-        foreach(MGOMS_Center_Mobile::modules() as $id=>$m){
+        foreach(MGOMS_Orders_Api_Mobile::modules() as $id=>$m){
             if(microtime(true)-$start>5)break; // wolny moduł nie zawiesi aplikacji
             $cb=is_array($m['desktop']??null)?($m['desktop']['panel']??null):null;
-            if(!is_callable($cb)||!MGOMS_Center_Mobile::visible($s,$id)||(!empty($m['capability'])&&is_string($m['capability'])&&!current_user_can($m['capability'])))continue;
+            if(!is_callable($cb)||!MGOMS_Orders_Api_Mobile::visible($s,$id)||(!empty($m['capability'])&&is_string($m['capability'])&&!current_user_can($m['capability'])))continue;
             try{$raw=call_user_func($cb);}catch(Throwable $e){continue;}
             $raw=self::for_profile($raw);
-            $sec=MGOMS_Center_Mobile::sections($raw,$s);
+            $sec=MGOMS_Orders_Api_Mobile::sections($raw,$s);
             if($sec)$out[]=['modul'=>(string)$id,'nazwa'=>self::txt($m['name']??$id,60),'sekcje'=>$sec];
         }
         return $out;
@@ -1660,9 +1668,9 @@ final class MGOMS_Center_Desktop {
     private static function panel($req,$d){
         unset($req);
         if(!self::has('zamowienia'))return self::err('poza_zakresem',403);
-        if(!MGOMS_Center_Mobile::wc())return self::err('nie_ma',404);
-        $s=MGOMS_Center_Mobile::scope($d);
-        $s=self::narrow(MGOMS_Center_Mobile::effective($s,(int)$d['user']),'panel');
+        if(!MGOMS_Orders_Api_Mobile::wc())return self::err('nie_ma',404);
+        $s=MGOMS_Orders_Api_Mobile::scope($d);
+        $s=self::narrow(MGOMS_Orders_Api_Mobile::effective($s,(int)$d['user']),'panel');
         $mag=null;
         if(self::has('produkty')){
             // Funkcje modułów jak w zwykłych trasach: jako osoba, która dodała komputer, w zakresie modułów komputera.
@@ -1703,7 +1711,7 @@ final class MGOMS_Center_Desktop {
     private static function my_work($req,$d){
         unset($req,$d);
         if(!self::has('zamowienia'))return self::err('poza_zakresem',403);
-        if(!MGOMS_Center_Mobile::wc())return self::err('nie_ma',404);
+        if(!MGOMS_Orders_Api_Mobile::wc())return self::err('nie_ma',404);
         $z=self::orders_block();
         $out=['do_spakowania'=>$z['do_spakowania'],'zalegle'=>$z['zalegle'],'moje'=>null];
         if(self::has('pakowanie')){
@@ -1743,8 +1751,8 @@ final class MGOMS_Center_Desktop {
         // 1.6.9 (R2 MG Allegro): 'kwota' => 'sam' = moduł sam pomija kwoty, gdy w context()['prawa'] nie ma `kwoty` (od 1.6.9 kontekst je podaje).
         $kw=$t['kwota']??null;
         if($kw!==false&&$kw!=='sam'&&!self::has('kwoty'))return false;
-        $scope=MGOMS_Center_Mobile::scope($d);
-        if(!MGOMS_Center_Mobile::visible($scope,(string)$t['modul']))return false;
+        $scope=MGOMS_Orders_Api_Mobile::scope($d);
+        if(!MGOMS_Orders_Api_Mobile::visible($scope,(string)$t['modul']))return false;
         if((int)($t['poziom']??1)>2)return false; // ustawienia wtyczek i cały WordPress (poziom 3–4) tylko w panelu
         // Komputer nie może więcej niż osoba, która go dodała (jak odczyt w MG OMS Mobile).
         if(!user_can((int)$d['user'],(string)$t['uprawnienie']))return false;
@@ -1813,7 +1821,7 @@ final class MGOMS_Center_Desktop {
     }
     private static function unlock($name){ if($name!=='')delete_option($name); }
     /**
-     * Kontekst wywołania z aplikacji dla modułu (MGOMS_Center_Desktop::context()): konto, nazwa, komputer, zadanie; od 1.6.9 (R1 MG Allegro)
+     * Kontekst wywołania z aplikacji dla modułu (MGOMS_Orders_Api_Desktop::context()): konto, nazwa, komputer, zadanie; od 1.6.9 (R1 MG Allegro)
      * także profil, jego nazwa i `prawa` tego wywołania (prawa profilu ∩ zakres komputera), np. żeby moduł sam pominął kwoty bez prawa `kwoty`.
      */
     private static function ctx_of($d,$zadanie){
@@ -1868,7 +1876,7 @@ final class MGOMS_Center_Desktop {
      * (numer operacji tego konta). Zapis i cofnięcie: prawo zapisu i uprawnienie komputera „zapis”. Każde żądanie z Idempotency-Key.
      */
     private static function task_run($req,$d){
-        $id=(string)MGOMS_Center_Mobile::url_id($req);
+        $id=(string)MGOMS_Orders_Api_Mobile::url_id($req);
         $all=method_exists('MGOMS_Center','task')?MGOMS_Center::task($id):null;
         if(!is_array($all))return self::err('nie_ma',404);
         $tasks=self::visible_tasks($d);
@@ -2047,7 +2055,7 @@ final class MGOMS_Center_Desktop {
         global $wpdb;
         $team=self::has('dziennik_zespolu');
         $p=[];
-        foreach(['konto','modul','rodzaj','od','do','szukaj','strona'] as $k){$v=MGOMS_Center_Mobile::param($req,$k);if($v===false)return self::err('zle_parametry',400);$p[$k]=$v===null?'':trim($v);}
+        foreach(['konto','modul','rodzaj','od','do','szukaj','strona'] as $k){$v=MGOMS_Orders_Api_Mobile::param($req,$k);if($v===false)return self::err('zle_parametry',400);$p[$k]=$v===null?'':trim($v);}
         foreach(['od','do'] as $k)if($p[$k]!==''&&(!preg_match('/^(\d{4})-(\d{2})-(\d{2})\z/',$p[$k],$m)||!checkdate((int)$m[2],(int)$m[3],(int)$m[1])))return self::err('zle_parametry',400);
         if($p['rodzaj']!==''&&!in_array($p['rodzaj'],['zmiany','logowania'],true))return self::err('zle_parametry',400);
         if($p['modul']!==''&&!preg_match('/^[a-z0-9_-]{1,40}\z/',$p['modul']))return self::err('zle_parametry',400);
@@ -2129,7 +2137,7 @@ final class MGOMS_Center_Desktop {
         $old=$wpdb->prefix.'mgoms_desktop_aktywnosc';
         if($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s',$wpdb->esc_like($old)))!==$old)return; // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- czy jest tabela sprzed 1.5.2
         $ids=[];
-        foreach(MGOMS_Center_Mobile::devices() as $id=>$x)if(MGOMS_Center_Mobile::kind($x)==='komputer'&&!isset($ids[(string)($x['nazwa']??'')]))$ids[(string)($x['nazwa']??'')]=(string)$id;
+        foreach(MGOMS_Orders_Api_Mobile::devices() as $id=>$x)if(MGOMS_Orders_Api_Mobile::kind($x)==='komputer'&&!isset($ids[(string)($x['nazwa']??'')]))$ids[(string)($x['nazwa']??'')]=(string)$id;
         // phpcs:disable WordPress.DB.DirectDatabaseQuery -- jednorazowe przeniesienie własnych tabel łącznika
         foreach((array)$wpdb->get_col("SELECT DISTINCT komputer FROM {$wpdb->prefix}mgoms_desktop_aktywnosc") as $name){
             $id=$ids[$name]??'n'.substr(md5((string)$name),0,11);
@@ -2153,7 +2161,7 @@ final class MGOMS_Center_Desktop {
         if(!self::has('aktywnosc_zespolu'))return self::err('poza_zakresem',403);
         global $wpdb;
         $p=[];
-        foreach(['od','do','konto','komputer','urzadzenie'] as $k){$v=MGOMS_Center_Mobile::param($req,$k);if($v===false)return self::err('zle_parametry',400);$p[$k]=$v===null?'':trim($v);}
+        foreach(['od','do','konto','komputer','urzadzenie'] as $k){$v=MGOMS_Orders_Api_Mobile::param($req,$k);if($v===false)return self::err('zle_parametry',400);$p[$k]=$v===null?'':trim($v);}
         foreach(['od','do'] as $k)if($p[$k]!==''&&(!preg_match('/^(\d{4})-(\d{2})-(\d{2})\z/',$p[$k],$m)||!checkdate((int)$m[2],(int)$m[3],(int)$m[1])))return self::err('zle_parametry',400);
         if(($p['konto']!==''&&!ctype_digit($p['konto']))||strlen($p['komputer'])>60||($p['urzadzenie']!==''&&!preg_match('/^[a-z0-9]{12}\z/',$p['urzadzenie'])))return self::err('zle_parametry',400);
         $tz=wp_timezone();
@@ -2164,7 +2172,7 @@ final class MGOMS_Center_Desktop {
         $konto=(int)($p['konto']!==''?$p['konto']:0);
         $dev=preg_replace('/[^a-z0-9]/','',$p['urzadzenie']);
         // Filtr „komputer” (nazwa) zamieniany na identyfikator, gdy taki komputer jest; inaczej szuka po zapisanej nazwie.
-        $pcs=MGOMS_Center_Mobile::devices();
+        $pcs=MGOMS_Orders_Api_Mobile::devices();
         $pc=self::txt($p['komputer'],60);
         if($pc!==''&&$dev===''){foreach($pcs as $id=>$x)if((string)($x['nazwa']??'')===$pc){$dev=(string)$id;$pc='';break;}}
         $out=['zapis_wlaczony'=>self::settings()['aktywnosc'],'od'=>$od,'do'=>$do,'podsumowanie'=>[],'zdarzenia'=>[]];
@@ -2280,7 +2288,7 @@ final class MGOMS_Center_Desktop {
     }
     private static function computers_from_post(){
         if(self::pstr('mgoms_desktop_kompy_wszystkie',2)==='1')return null;
-        $known=array_keys(array_filter(MGOMS_Center_Mobile::devices(),static fn($x)=>MGOMS_Center_Mobile::kind($x)==='komputer'));
+        $known=array_keys(array_filter(MGOMS_Orders_Api_Mobile::devices(),static fn($x)=>MGOMS_Orders_Api_Mobile::kind($x)==='komputer'));
         $picked=self::post('mgoms_desktop_kompy');
         $picked=is_array($picked)?array_map(static fn($v)=>preg_replace('/[^a-f0-9]/','',(string)$v),array_filter($picked,'is_scalar')):[];
         return array_values(array_intersect(array_map('strval',$known),$picked));
@@ -2537,7 +2545,7 @@ final class MGOMS_Center_Desktop {
     /** Zmiana praw profili: sesje zostają, ale prawa liczą się przy każdym żądaniu od nowa (nic do zrobienia; miejsce na przyszłe pamięci). */
     private static function rights_changed(){ delete_transient('mgoms_dk_panel_z'); }
     private static function fmt($t){ return $t?wp_date(get_option('date_format').' '.get_option('time_format'),(int)$t):self::x('never'); }
-    private static function computers(){ return array_filter(MGOMS_Center_Mobile::devices(),static fn($x)=>MGOMS_Center_Mobile::kind($x)==='komputer'); }
+    private static function computers(){ return array_filter(MGOMS_Orders_Api_Mobile::devices(),static fn($x)=>MGOMS_Orders_Api_Mobile::kind($x)==='komputer'); }
     private static function computers_fields($sel){
         $pcs=self::computers();
         echo '<fieldset class="mgoms-option"><legend><strong>'.esc_html(self::x('Computers this account may use')).'</strong></legend>';
@@ -2662,7 +2670,7 @@ final class MGOMS_Center_Desktop {
         $now=time();
         $online=[];
         $idle=$set['bezczynnosc']*MINUTE_IN_SECONDS;
-        foreach(MGOMS_Center_Mobile::unpack(MGOMS_Center_Mobile::raw(self::OPT_SESSIONS)) as $ss){
+        foreach(MGOMS_Orders_Api_Mobile::unpack(MGOMS_Orders_Api_Mobile::raw(self::OPT_SESSIONS)) as $ss){
             if(!is_array($ss)||isset($ss['gdzie'])||$now-(int)($ss['t']??0)>self::TTL||$now-(int)($ss['w']??0)>$idle)continue;
             $online[(int)($ss['u']??0)]=(string)($pcs[(string)($ss['k']??'')]['nazwa']??'');
         }
